@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eKhizmat icons</title>
+<link rel="stylesheet" href="/design-system/tokens/color.css">
+<link rel="stylesheet" href="/design-system/tokens/type.css">
+<link rel="stylesheet" href="/design-system/tokens/space.css">
+<link rel="stylesheet" href="/design-system/tokens/shape.css">
+<link rel="stylesheet" href="/design-system/tokens/motion.css">
+<style>
+.ic .b{fill:currentColor;fill-rule:evenodd}.ic .k{fill:var(--icon-key,currentColor);fill-rule:evenodd}.ic .bs,.ic .ks{fill:none;stroke-linecap:round;stroke-linejoin:round}.ic .bs{stroke:currentColor}.ic .ks{stroke:var(--icon-key,currentColor)}
+:root{--ic-rose:#d04a69; --ic-rose-2:#fba5b2; --ic-terra:#be6438; --ic-terra-2:#ecb297; --ic-amber:#ca8a10; --ic-amber-2:#e1ba83; --ic-olive:#7e8832; --ic-olive-2:#bfc796; --ic-green:#2a9754; --ic-green-2:#98d1a6; --ic-teal:#14938d; --ic-teal-2:#94cec9; --ic-cyan:#008eb6; --ic-cyan-2:#8ecbe4; --ic-blue:#2a80e2; --ic-blue-2:#94c4ff; --ic-indigo:#6971e3; --ic-indigo-2:#b0bbff; --ic-violet:#9561d2; --ic-violet-2:#ceb1f8; --ic-pink:#ca449a; --ic-pink-2:#f6a3d2; --ic-steel:#6084a9; --ic-steel-2:#adc4dc; --ic-slate:#718295; --ic-slate-2:#b7c2ce; --ic-gray:#7d8085; --ic-gray-2:#bfc1c4;}
+[data-theme="dark"]{--ic-rose:#fa8a9d; --ic-rose-2:#9a4e5b; --ic-terra:#e99c79; --ic-terra-2:#8e5a42; --ic-amber:#dba65b; --ic-amber-2:#85612c; --ic-olive:#afb876; --ic-olive-2:#676e40; --ic-green:#78c68e; --ic-green-2:#417751; --ic-teal:#71c2bc; --ic-teal-2:#3c7471; --ic-cyan:#67bedf; --ic-cyan-2:#357288; --ic-blue:#73b4ff; --ic-blue-2:#3e6aa2; --ic-indigo:#9ca8ff; --ic-indigo-2:#5a62a3; --ic-violet:#c39bf8; --ic-violet-2:#755999; --ic-pink:#f487c7; --ic-pink-2:#964b78; --ic-steel:#97b4d4; --ic-steel-2:#576b81; --ic-slate:#a4b3c3; --ic-slate-2:#606a75; --ic-gray:#afb1b5; --ic-gray-2:#67696c;}
+*{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:1rem; line-height:1.5}
+main{max-width:1040px; margin:0 auto; padding:var(--s-16) var(--s-6) calc(var(--s-16) * 2)}
+h1{margin:0; font-size:2.25rem; line-height:1.1; font-weight:600; letter-spacing:-.01em}
+h2{margin:0 0 var(--s-2); font-size:1.5rem; line-height:1.2; font-weight:600}
+p{margin:0}
+.lead{max-width:60ch; margin-top:var(--s-4); color:var(--ink-2); text-wrap:pretty}
+.note{max-width:65ch; color:var(--ink-2); text-wrap:pretty}
+section{margin-top:calc(var(--s-16) + var(--s-4))}
+.controls{display:flex; gap:var(--s-3); flex-wrap:wrap; margin-top:var(--s-8)}
+.seg{display:flex; gap:4px; padding:4px; background:var(--field); border-radius:999px}
+.seg button{appearance:none; border:0; background:none; color:var(--ink-2); font:inherit; font-size:var(--fs-14); font-weight:500;
+  padding:6px 14px; border-radius:999px; cursor:pointer; white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--panel); color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--focus); outline-offset:2px}
+
+/* each glyph takes its service's colour; the key piece takes the lighter tone */
+.glyph{display:grid; place-items:center; flex:none; width:24px; height:24px}
+.glyph svg{display:block; width:24px; height:24px}
+.glyph.big, .glyph.big svg{width:56px; height:56px}
+.h-rose{color:var(--ic-rose); --icon-key:var(--ic-rose-2)}.h-terra{color:var(--ic-terra); --icon-key:var(--ic-terra-2)}.h-amber{color:var(--ic-amber); --icon-key:var(--ic-amber-2)}.h-olive{color:var(--ic-olive); --icon-key:var(--ic-olive-2)}.h-green{color:var(--ic-green); --icon-key:var(--ic-green-2)}.h-teal{color:var(--ic-teal); --icon-key:var(--ic-teal-2)}.h-cyan{color:var(--ic-cyan); --icon-key:var(--ic-cyan-2)}.h-blue{color:var(--ic-blue); --icon-key:var(--ic-blue-2)}.h-indigo{color:var(--ic-indigo); --icon-key:var(--ic-indigo-2)}.h-violet{color:var(--ic-violet); --icon-key:var(--ic-violet-2)}.h-pink{color:var(--ic-pink); --icon-key:var(--ic-pink-2)}.h-steel{color:var(--ic-steel); --icon-key:var(--ic-steel-2)}.h-slate{color:var(--ic-slate); --icon-key:var(--ic-slate-2)}.h-gray{color:var(--ic-gray); --icon-key:var(--ic-gray-2)}
+.mark{width:40px; height:40px}
+[data-colour="one"] .glyph, [data-colour="one"] .mark{color:var(--ink); --icon-key:currentColor}
+.old{fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round}
+.chip .glyph.h-rose:has(.old){color:var(--h-rose-fg)}.chip .glyph.h-terra:has(.old){color:var(--h-terra-fg)}.chip .glyph.h-amber:has(.old){color:var(--h-amber-fg)}.chip .glyph.h-olive:has(.old){color:var(--h-olive-fg)}.chip .glyph.h-green:has(.old){color:var(--h-green-fg)}.chip .glyph.h-teal:has(.old){color:var(--h-teal-fg)}.chip .glyph.h-cyan:has(.old){color:var(--h-slate-fg)}.chip .glyph.h-blue:has(.old){color:var(--h-blue-fg)}.chip .glyph.h-indigo:has(.old){color:var(--h-indigo-fg)}.chip .glyph.h-violet:has(.old){color:var(--h-violet-fg)}.chip .glyph.h-pink:has(.old){color:var(--h-pink-fg)}.chip .glyph.h-steel:has(.old){color:var(--h-steel-fg)}.chip .glyph.h-slate:has(.old){color:var(--h-slate-fg)}.chip .glyph.h-gray:has(.old){color:var(--h-gray-fg)}
+
+/* the home catalogue, as apps/citizen/app.css draws it */
+.pair{display:grid; gap:var(--s-8); margin-top:var(--s-6)}
+.pair h3{margin:0 0 var(--s-3); font-size:var(--fs-14); font-weight:500; color:var(--ink-2)}
+.cats{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--s-2); max-width:760px}
+.chip{display:flex; align-items:center; gap:var(--s-4); min-height:56px; padding:var(--s-2) var(--s-3);
+  background:var(--panel); border-radius:var(--r-m); font-size:var(--fs-14); line-height:1.3}
+.chip span:last-child{max-width:7.5em; text-wrap:balance}
+
+.set{list-style:none; margin:var(--s-6) 0 0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--s-2)}
+.card{position:relative; padding:var(--s-6) var(--s-4) var(--s-4); background:var(--panel); border-radius:var(--r-l)}
+.card .name{margin-top:var(--s-4); font-size:var(--fs-14); font-weight:500}
+.card .draws{margin-top:2px; font-size:.8125rem; line-height:1.4; color:var(--ink-2); text-wrap:pretty}
+.was{position:absolute; top:var(--s-4); right:var(--s-4); color:var(--ink-3); opacity:.7}
+.was svg{display:block; width:20px; height:20px}
+.sub{margin:var(--s-10) 0 0; font-size:1.125rem; line-height:1.3; font-weight:600}
+
+.why{list-style:none; margin:var(--s-6) 0 0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--s-2)}
+.why li{display:grid; grid-template-columns:24px 1fr; gap:var(--s-4); align-items:center; padding:var(--s-3) var(--s-4); background:var(--panel); border-radius:var(--r-m)}
+.why b{display:block; font-size:var(--fs-14); font-weight:500}
+.why span span, .why div span{display:block; font-size:.8125rem; line-height:1.4; color:var(--ink-2); text-wrap:pretty}
+.marks{list-style:none; margin:var(--s-6) 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s-8) var(--s-6)}
+.marks li{display:grid; grid-template-columns:40px 1fr; gap:var(--s-4); align-items:start}
+.marks b{display:block; font-weight:500}
+.marks span{display:block; font-size:var(--fs-14); line-height:1.4; color:var(--ink-2); text-wrap:pretty}
+
+.sizes{margin-top:var(--s-6); display:grid; gap:var(--s-2); max-width:640px}
+.sizes .row{display:grid; grid-template-columns:repeat(6, 1fr); align-items:center; justify-items:center; padding:var(--s-3) var(--s-4); background:var(--panel); border-radius:var(--r-m)}
+.sizes .row.hd{background:none; padding-block:0; font-size:.8125rem; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.sizes .glyph{width:auto; height:auto}
+.sizes .glyph svg{width:var(--sz); height:var(--sz)}
+@media (max-width:820px){ .cats,.set{grid-template-columns:repeat(2, minmax(0, 1fr))} .marks,.why{grid-template-columns:1fr} }
+</style>
+</head>
+<body data-colour="hue">
+<main>
+  <h1>eKhizmat icons</h1>
+  <p class="lead">Each icon is a solid shape with its details cut out of it, in the colour of its service. One piece in a lighter tone carries the meaning: the seal, the coin, the child, the dome. The colour says what kind of matter it is before the shape is read.</p>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Colour">
+      <button type="button" data-set="colour" data-v="hue" aria-pressed="true">Service colours</button>
+      <button type="button" data-set="colour" data-v="one" aria-pressed="false">One colour</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button type="button" data-set="theme" data-v="light" aria-pressed="true">Light</button>
+      <button type="button" data-set="theme" data-v="dark" aria-pressed="false">Dark</button>
+    </div>
+  </div>
+
+  <section>
+    <h2>On the home page</h2>
+    <p class="note">The catalogue under the search, at its real size.</p>
+    <div class="pair">
+      <div><h3>Drawn for eKhizmat</h3><div class="cats"><div class="chip"><span class="glyph h-blue"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span><span>Документы и паспорт</span></div><div class="chip"><span class="glyph h-rose"><svg aria-hidden="true"><use href="sprite.svg#i-cat-family"/></svg></span><span>Семья и дети</span></div><div class="chip"><span class="glyph h-indigo"><svg aria-hidden="true"><use href="sprite.svg#i-cat-edu"/></svg></span><span>Образование</span></div><div class="chip"><span class="glyph h-green"><svg aria-hidden="true"><use href="sprite.svg#i-cat-health"/></svg></span><span>Здоровье</span></div><div class="chip"><span class="glyph h-amber"><svg aria-hidden="true"><use href="sprite.svg#i-cat-tax"/></svg></span><span>Налоги и штрафы</span></div><div class="chip"><span class="glyph h-violet"><svg aria-hidden="true"><use href="sprite.svg#i-cat-justice"/></svg></span><span>Юстиция и нотариат</span></div><div class="chip"><span class="glyph h-teal"><svg aria-hidden="true"><use href="sprite.svg#i-cat-cert"/></svg></span><span>Справки</span></div><div class="chip"><span class="glyph h-cyan"><svg aria-hidden="true"><use href="sprite.svg#i-cat-transport"/></svg></span><span>Транспорт и права</span></div><div class="chip"><span class="glyph h-terra"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span><span>Земля и недвижимость</span></div><div class="chip"><span class="glyph h-pink"><svg aria-hidden="true"><use href="sprite.svg#i-cat-culture"/></svg></span><span>Культура и спорт</span></div><div class="chip"><span class="glyph h-steel"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span><span>Ведомства</span></div><div class="chip"><span class="glyph h-gray"><svg aria-hidden="true"><use href="sprite.svg#i-cat-other"/></svg></span><span>Другие услуги</span></div></div></div>
+      <div><h3>Today, from the stock library</h3><div class="cats"><div class="chip"><span class="glyph h-blue"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-passport"/></svg></span><span>Документы и паспорт</span></div><div class="chip"><span class="glyph h-rose"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-family"/></svg></span><span>Семья и дети</span></div><div class="chip"><span class="glyph h-indigo"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-edu"/></svg></span><span>Образование</span></div><div class="chip"><span class="glyph h-green"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-health"/></svg></span><span>Здоровье</span></div><div class="chip"><span class="glyph h-amber"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-tax"/></svg></span><span>Налоги и штрафы</span></div><div class="chip"><span class="glyph h-violet"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-justice"/></svg></span><span>Юстиция и нотариат</span></div><div class="chip"><span class="glyph h-teal"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-cert"/></svg></span><span>Справки</span></div><div class="chip"><span class="glyph h-cyan"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-transport"/></svg></span><span>Транспорт и права</span></div><div class="chip"><span class="glyph h-terra"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-land"/></svg></span><span>Земля и недвижимость</span></div><div class="chip"><span class="glyph h-pink"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-culture"/></svg></span><span>Культура и спорт</span></div><div class="chip"><span class="glyph h-steel"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-gov"/></svg></span><span>Ведомства</span></div><div class="chip"><span class="glyph h-gray"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-other"/></svg></span><span>Другие услуги</span></div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>What each colour says</h2>
+    <p class="note">Warm colours are people and what they own, the blues are the state and its papers, the greens are wellbeing and “all in order”. Every colour sits at one lightness, so none shouts over the others, and none is red: red already means an error here.</p>
+    <ul class="why"><li><span class="glyph h-blue"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span><div><b>Документы и паспорт</b><span>Trust and the state itself: the colour people already tie to identity papers.</span></div></li><li><span class="glyph h-rose"><svg aria-hidden="true"><use href="sprite.svg#i-cat-family"/></svg></span><div><b>Семья и дети</b><span>Warmth and care, without the alarm of red.</span></div></li><li><span class="glyph h-indigo"><svg aria-hidden="true"><use href="sprite.svg#i-cat-edu"/></svg></span><div><b>Образование</b><span>Depth and concentration: the colour of ink.</span></div></li><li><span class="glyph h-green"><svg aria-hidden="true"><use href="sprite.svg#i-cat-health"/></svg></span><div><b>Здоровье</b><span>The pharmacy cross: safety and recovery.</span></div></li><li><span class="glyph h-amber"><svg aria-hidden="true"><use href="sprite.svg#i-cat-tax"/></svg></span><div><b>Налоги и штрафы</b><span>Money, and a gentle “something is due”.</span></div></li><li><span class="glyph h-violet"><svg aria-hidden="true"><use href="sprite.svg#i-cat-justice"/></svg></span><div><b>Юстиция и нотариат</b><span>Dignity and impartiality: the colour of the robe.</span></div></li><li><span class="glyph h-teal"><svg aria-hidden="true"><use href="sprite.svg#i-cat-cert"/></svg></span><div><b>Справки</b><span>Calm and routine: everything is in order.</span></div></li><li><span class="glyph h-cyan"><svg aria-hidden="true"><use href="sprite.svg#i-cat-transport"/></svg></span><div><b>Транспорт и права</b><span>Open road and sky: movement.</span></div></li><li><span class="glyph h-terra"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span><div><b>Земля и недвижимость</b><span>Earth, clay and brick.</span></div></li><li><span class="glyph h-pink"><svg aria-hidden="true"><use href="sprite.svg#i-cat-culture"/></svg></span><div><b>Культура и спорт</b><span>Celebration and energy.</span></div></li><li><span class="glyph h-steel"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span><div><b>Ведомства</b><span>Institutional and even-handed: it takes no side.</span></div></li><li><span class="glyph h-gray"><svg aria-hidden="true"><use href="sprite.svg#i-cat-other"/></svg></span><div><b>Другие услуги</b><span>Neutral: it makes no claim.</span></div></li><li><span class="glyph h-slate"><svg aria-hidden="true"><use href="sprite.svg#i-cat-license"/></svg></span><div><b>Лицензии</b><span>Formal and regulated.</span></div></li><li><span class="glyph h-olive"><svg aria-hidden="true"><use href="sprite.svg#i-cat-accred"/></svg></span><div><b>Аккредитация</b><span>The laurel: merit that was earned.</span></div></li></ul>
+  </section>
+
+  <section>
+    <h2>The set</h2>
+    <p class="note">The grey glyph in each corner is the icon it replaces.</p>
+    <h3 class="sub">Service categories</h3>
+    <ul class="set"><li class="card"><span class="glyph big h-blue"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span>
+      <p class="name">Документы и паспорт</p><p class="draws">A passport with the state seal on its cover</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-passport"/></svg></span></li><li class="card"><span class="glyph big h-rose"><svg aria-hidden="true"><use href="sprite.svg#i-cat-family"/></svg></span>
+      <p class="name">Семья и дети</p><p class="draws">A parent, and the child beside them</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-family"/></svg></span></li><li class="card"><span class="glyph big h-indigo"><svg aria-hidden="true"><use href="sprite.svg#i-cat-edu"/></svg></span>
+      <p class="name">Образование</p><p class="draws">An open book with one illuminated page</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-edu"/></svg></span></li><li class="card"><span class="glyph big h-green"><svg aria-hidden="true"><use href="sprite.svg#i-cat-health"/></svg></span>
+      <p class="name">Здоровье</p><p class="draws">The medical cross with a heart at its centre</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-health"/></svg></span></li><li class="card"><span class="glyph big h-amber"><svg aria-hidden="true"><use href="sprite.svg#i-cat-tax"/></svg></span>
+      <p class="name">Налоги и штрафы</p><p class="draws">A torn-off receipt and the percent owed</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-tax"/></svg></span></li><li class="card"><span class="glyph big h-violet"><svg aria-hidden="true"><use href="sprite.svg#i-cat-justice"/></svg></span>
+      <p class="name">Юстиция и нотариат</p><p class="draws">Scales, level, under a finial</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-justice"/></svg></span></li><li class="card"><span class="glyph big h-teal"><svg aria-hidden="true"><use href="sprite.svg#i-cat-cert"/></svg></span>
+      <p class="name">Справки</p><p class="draws">A sheet with the seal set into its corner</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-cert"/></svg></span></li><li class="card"><span class="glyph big h-cyan"><svg aria-hidden="true"><use href="sprite.svg#i-cat-transport"/></svg></span>
+      <p class="name">Транспорт и права</p><p class="draws">A car, number plate forward</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-transport"/></svg></span></li><li class="card"><span class="glyph big h-terra"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span>
+      <p class="name">Земля и недвижимость</p><p class="draws">A house with a lit arched door, and a poplar on its land</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-land"/></svg></span></li><li class="card"><span class="glyph big h-pink"><svg aria-hidden="true"><use href="sprite.svg#i-cat-culture"/></svg></span>
+      <p class="name">Культура и спорт</p><p class="draws">A theatre mask, and a medal behind it</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-culture"/></svg></span></li><li class="card"><span class="glyph big h-steel"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span>
+      <p class="name">Ведомства</p><p class="draws">The state building: a dome over pointed arches</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-gov"/></svg></span></li><li class="card"><span class="glyph big h-gray"><svg aria-hidden="true"><use href="sprite.svg#i-cat-other"/></svg></span>
+      <p class="name">Другие услуги</p><p class="draws">Three tiles and the eight-pointed star: everything else</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-other"/></svg></span></li><li class="card"><span class="glyph big h-slate"><svg aria-hidden="true"><use href="sprite.svg#i-cat-license"/></svg></span>
+      <p class="name">Лицензии</p><p class="draws">A permit, its medal hanging on a ribbon</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-license"/></svg></span></li><li class="card"><span class="glyph big h-olive"><svg aria-hidden="true"><use href="sprite.svg#i-cat-accred"/></svg></span>
+      <p class="name">Аккредитация</p><p class="draws">The seal itself, checked</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-accred"/></svg></span></li></ul>
+    <h3 class="sub">Life situations</h3>
+    <ul class="set"><li class="card"><span class="glyph big h-rose"><svg aria-hidden="true"><use href="sprite.svg#i-baby"/></svg></span>
+      <p class="name">Рождение ребёнка</p><p class="draws">A gahvora, the rocking cradle, with the baby in it</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-baby"/></svg></span></li><li class="card"><span class="glyph big h-pink"><svg aria-hidden="true"><use href="sprite.svg#i-rings"/></svg></span>
+      <p class="name">Свадьба</p><p class="draws">Two rings, one set with a stone</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-rings"/></svg></span></li><li class="card"><span class="glyph big h-cyan"><svg aria-hidden="true"><use href="sprite.svg#i-move"/></svg></span>
+      <p class="name">Переезд</p><p class="draws">A car with the household on its roof</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-move"/></svg></span></li><li class="card"><span class="glyph big h-blue"><svg aria-hidden="true"><use href="sprite.svg#i-job"/></svg></span>
+      <p class="name">Поиск работы</p><p class="draws">A briefcase under a lens</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-job"/></svg></span></li><li class="card"><span class="glyph big h-amber"><svg aria-hidden="true"><use href="sprite.svg#i-retire"/></svg></span>
+      <p class="name">Выход на пенсию</p><p class="draws">An elder in a toqi, and his coin</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-retire"/></svg></span></li><li class="card"><span class="glyph big h-teal"><svg aria-hidden="true"><use href="sprite.svg#i-biz"/></svg></span>
+      <p class="name">Открытие бизнеса</p><p class="draws">A bazaar stall, fruit on the counter</p>
+      <span class="was" title="Current icon"><svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-biz"/></svg></span></li></ul>
+  </section>
+
+  <section>
+    <h2>How the meaning carries</h2>
+    <p class="note">The key piece never touches the body: a thin gap of paper always runs round it, so every icon still reads in a single colour. A few marks keep one meaning wherever they appear, so a sheet with a seal and a receipt with a percent are told apart at a glance.</p>
+    <ul class="marks"><li><svg class="mark h-teal" viewBox="0 0 24 24" aria-hidden="true"><g class="ic"><path class="b" d="M18.96 14.88A3.46 3.46 0 0 1 14.88 18.96A3.46 3.46 0 0 1 9.12 18.96A3.46 3.46 0 0 1 5.04 14.88A3.46 3.46 0 0 1 5.04 9.12A3.46 3.46 0 0 1 9.12 5.04A3.46 3.46 0 0 1 14.88 5.04A3.46 3.46 0 0 1 18.96 9.12A3.46 3.46 0 0 1 18.96 14.88zM9.6 12a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0z"/></g></svg><div><b>Seal</b><span>Issued by the state. On the passport, the certificate, the accreditation.</span></div></li><li><svg class="mark h-amber" viewBox="0 0 24 24" aria-hidden="true"><g class="ic"><path class="b" d="M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM12 8.4l3.6 3.6-3.6 3.6-3.6-3.6z"/></g></svg><div><b>Coin</b><span>Money that is yours: the pension, later payments and benefits.</span></div></li><li><svg class="mark h-amber" viewBox="0 0 24 24" aria-hidden="true"><g class="ic"><path class="b" d="M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM10.11 15.31L15.31 10.11A1 1 0 0 0 13.89 8.69L8.69 13.89A1 1 0 0 0 10.11 15.31zM7.5 9.2a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0zM13.5 14.8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z"/></g></svg><div><b>Percent</b><span>Money the state is owed: taxes and fines.</span></div></li><li><svg class="mark h-slate" viewBox="0 0 24 24" aria-hidden="true"><g class="ic"><path class="b" d="M6 9a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z"/><path class="b" d="M8.6 12.5v9l3.4-2.1 3.4 2.1v-9z"/></g></svg><div><b>Medal</b><span>A permission granted: licences.</span></div></li><li><svg class="mark h-indigo" viewBox="0 0 24 24" aria-hidden="true"><g class="ic"><path class="b" d="M12 3.5L14.49 5.99L18.01 5.99L18.01 9.51L20.5 12L18.01 14.49L18.01 18.01L14.49 18.01L12 20.5L9.51 18.01L5.99 18.01L5.99 14.49L3.5 12L5.99 9.51L5.99 5.99L9.51 5.99z"/></g></svg><div><b>Star</b><span>The brand’s eight points: the lit page of a book, and “everything else”.</span></div></li><li><svg class="mark h-rose" viewBox="0 0 24 24" aria-hidden="true"><g class="ic"><path class="b" d="M10 7.8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM5.8 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM14.2 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM10 16.2a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"/></g></svg><div><b>Four dots</b><span>The small ornament from the illustrations. It appears as the icon grows: on the cradle, the counter, the toqi.</span></div></li></ul>
+  </section>
+
+  <section>
+    <h2>Sizes</h2>
+    <p class="note">One drawing on a 24 grid. The silhouette holds at 16; the ornament shows as the icon grows.</p>
+    <div class="sizes">
+      <div class="row hd"><span>16</span><span>20</span><span>24</span><span>32</span><span>48</span><span>72</span></div>
+      <div class="row"><span class="glyph" style="--sz:16px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span><span class="glyph" style="--sz:20px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span><span class="glyph" style="--sz:24px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span><span class="glyph" style="--sz:32px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span><span class="glyph" style="--sz:48px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span><span class="glyph" style="--sz:72px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-passport"/></svg></span></div>
+      <div class="row"><span class="glyph" style="--sz:16px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span><span class="glyph" style="--sz:20px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span><span class="glyph" style="--sz:24px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span><span class="glyph" style="--sz:32px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span><span class="glyph" style="--sz:48px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span><span class="glyph" style="--sz:72px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-gov"/></svg></span></div>
+      <div class="row"><span class="glyph" style="--sz:16px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span><span class="glyph" style="--sz:20px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span><span class="glyph" style="--sz:24px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span><span class="glyph" style="--sz:32px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span><span class="glyph" style="--sz:48px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span><span class="glyph" style="--sz:72px"><svg aria-hidden="true"><use href="sprite.svg#i-cat-land"/></svg></span></div>
+      <div class="row"><span class="glyph" style="--sz:16px"><svg aria-hidden="true"><use href="sprite.svg#i-baby"/></svg></span><span class="glyph" style="--sz:20px"><svg aria-hidden="true"><use href="sprite.svg#i-baby"/></svg></span><span class="glyph" style="--sz:24px"><svg aria-hidden="true"><use href="sprite.svg#i-baby"/></svg></span><span class="glyph" style="--sz:32px"><svg aria-hidden="true"><use href="sprite.svg#i-baby"/></svg></span><span class="glyph" style="--sz:48px"><svg aria-hidden="true"><use href="sprite.svg#i-baby"/></svg></span><span class="glyph" style="--sz:72px"><svg aria-hidden="true"><use href="sprite.svg#i-baby"/></svg></span></div>
+      <div class="row"><span class="glyph" style="--sz:16px"><svg aria-hidden="true"><use href="sprite.svg#i-retire"/></svg></span><span class="glyph" style="--sz:20px"><svg aria-hidden="true"><use href="sprite.svg#i-retire"/></svg></span><span class="glyph" style="--sz:24px"><svg aria-hidden="true"><use href="sprite.svg#i-retire"/></svg></span><span class="glyph" style="--sz:32px"><svg aria-hidden="true"><use href="sprite.svg#i-retire"/></svg></span><span class="glyph" style="--sz:48px"><svg aria-hidden="true"><use href="sprite.svg#i-retire"/></svg></span><span class="glyph" style="--sz:72px"><svg aria-hidden="true"><use href="sprite.svg#i-retire"/></svg></span></div>
+    </div>
+  </section>
+</main>
+<script>
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button[data-set]'); if (!b) return;
+    if (b.dataset.set === 'colour') document.body.dataset.colour = b.dataset.v;
+    else document.documentElement.dataset.theme = b.dataset.v;
+    b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  });
+</script>
+</body>
+</html>
