@@ -14,7 +14,7 @@
    ============================================================ */
 
 export const LIFE = [
-  { id:"wedding", art:"service-marriage", glyph:"i-rings", home:true, next:["baby", "home", "move"],
+  { id:"wedding", art:"service-marriage", glyph:"i-rings", home:1, next:["baby", "home", "move"],
     kw:"свадьба свадьбу свадьбе брак жениться замуж загс тӯй тӯйро никоҳ издивоҷ wedding marriage marry",
     t:{ tg:"Тӯйро ба нақша мегирем", ru:"Планируем свадьбу", en:"Planning a wedding" },
     p:{ tg:"САҲШ, хизматҳои тиббӣ ва маълумотномаҳои муфид", ru:"ЗАГС, медицинские услуги и полезные справки", en:"Civil registry, medical check and useful certificates" },
@@ -68,7 +68,7 @@ export const LIFE = [
             en:"You can move the date in My applications until the day itself — there's no need to apply again." } }
     ] },
 
-  { id:"baby", art:"life-new-baby", glyph:"i-baby", home:true, next:["kindergarten", "wedding", "move"],
+  { id:"baby", art:"life-new-baby", glyph:"i-baby", home:2, next:["kindergarten", "wedding", "move"],
     kw:"ребенок ребёнок родился рождение малыш свидетельство о рождении пособие кӯдак фарзанд таваллуд baby born birth child",
     t:{ tg:"Фарзанддор шудам", ru:"У меня родился ребёнок", en:"I just had a baby" },
     p:{ tg:"Шаҳодатнома, рақами андоз ва кумакпулӣ", ru:"Свидетельство, ИНН и пособие", en:"Certificate, taxpayer ID and child benefit" },
@@ -116,7 +116,7 @@ export const LIFE = [
             en:"Paternity is established by a joint statement from both parents — it can be filed together with the birth registration." } }
     ] },
 
-  { id:"biz", art:"service-business-trade", glyph:"i-biz", home:true, next:["home", "car", "abroad"],
+  { id:"biz", art:"service-business-trade", glyph:"i-biz", home:3, next:["home", "car", "abroad"],
     kw:"бизнес ип предприниматель открыть фирма регистрация бизнеса тиҷорат тичорат соҳибкор business company startup sole proprietor",
     t:{ tg:"Тиҷорат мекушоям", ru:"Открываю бизнес", en:"I'm starting a business" },
     p:{ tg:"Бақайдгирӣ, андоз ва суратҳисоби бонкӣ", ru:"Регистрация, налоги и банковский счёт", en:"Registration, taxes and a bank account" },
@@ -160,7 +160,7 @@ export const LIFE = [
             en:"A patent suits working alone, without employees — the tax is fixed. A certificate lets you hire staff, and tax is based on income." } }
     ] },
 
-  { id:"move", art:"life-moving-city", glyph:"i-move", home:true, next:["school", "home", "kindergarten"],
+  { id:"move", art:"life-moving-city", glyph:"i-move", next:["school", "home", "kindergarten"],
     kw:"переезд переезжаю другой город прописка регистрация по месту жительства адрес мекӯчам кӯчидан move moving relocate address",
     t:{ tg:"Ба шаҳри нав мекӯчам", ru:"Переезжаю в другой город", en:"I'm moving to a new city" },
     p:{ tg:"Қайд, мактаб ва духтури оилавӣ", ru:"Регистрация, школа и семейный врач", en:"Registration, school and a family doctor" },
@@ -194,7 +194,7 @@ export const LIFE = [
         svc:[{ cat:"tax", re:/^Справка налогоплательщикам об отсутствии задолженности по налогам на недвижимость/, t:{ tg:"Маълумотнома дар бораи набудани қарзи андоз", ru:"Справка об отсутствии долгов по налогам", en:"No tax arrears certificate" } }] }
     ] },
 
-  { id:"job", art:"life-job-search", glyph:"i-job", home:true, next:["abroad", "biz", "move"],
+  { id:"job", art:"life-job-search", glyph:"i-job", next:["abroad", "biz", "move"],
     kw:"работа работу ищу безработица пособие вакансии обучение кор ҷустуҷӯ бекор job work unemployed vacancy training",
     t:{ tg:"Кор меҷӯям", ru:"Ищу работу", en:"I'm looking for a job" },
     p:{ tg:"Кумак, бозомӯзӣ ва ҷустуҷӯи кор", ru:"Поддержка, обучение и поиск работы", en:"Support, training and job search" },
@@ -227,7 +227,7 @@ export const LIFE = [
              { cat:"health", re:/^Личная медицинская книжка/, t:{ tg:"Дафтарчаи шахсии тиббӣ", ru:"Личная медицинская книжка", en:"Health record book" } }] }
     ] },
 
-  { id:"ret", art:"service-pension", glyph:"i-retire", home:true, next:["home", "move", "lost"],
+  { id:"ret", art:"service-pension", glyph:"i-retire", home:5, next:["home", "move", "lost"],
     kw:"пенсия пенсию стаж выход на пенсию нафақа собиқа pension retire retirement",
     t:{ tg:"Ба нафақа мебароям", ru:"Выхожу на пенсию", en:"I'm retiring" },
     p:{ tg:"Ҳисоби собиқа ва таъини нафақа", ru:"Расчёт стажа и оформление пенсии", en:"Work record check and pension setup" },
@@ -254,10 +254,10 @@ export const LIFE = [
             en:"To a bank card or through the post office. Add the card in your profile and the pension arrives on it automatically." } }
     ] },
 
-  { id:"home", art:"service-housing-utilities", glyph:"i-cat-land", home:true, next:["move", "wedding", "biz"],
+  { id:"home", art:"service-housing-utilities", glyph:"i-cat-land", home:6, next:["move", "wedding", "biz"],
     kw:"квартира квартиру жильё жилье дом купить недвижимость нотариус манзил хона амвол home house apartment property buy",
     t:{ tg:"Манзил мехарам", ru:"Покупаю жильё", en:"I'm buying a home" },
-    p:{ tg:"Бақайдгирии моликият, нотариус ва андози амвол", ru:"Регистрация права, нотариус и налог на имущество", en:"Title registration, notary and property tax" },
+    p:{ tg:"Бақайдгирии моликият, нотариус ва андози амвол", ru:"Регистрация права, нотариус и налог", en:"Title registration, notary and property tax" },
     lead:{
       tg:"Хона аз лаҳзаи бақайдгирии давлатии ҳуқуқ аз они шумо мешавад. Объектро пеш аз аҳд санҷед — як рӯз вақт мегирад ва аз баҳсҳо эмин медорад.",
       ru:"Квартира или дом становится вашим с момента государственной регистрации права. Проверьте объект до сделки — это день времени и защита от споров.",
@@ -288,7 +288,7 @@ export const LIFE = [
         svc:[{ cat:"tax", re:/^Уведомление об уплате начисленных сумм налогов на недвижимость/, t:{ tg:"Огоҳӣ дар бораи андози амвол", ru:"Уведомление о налоге на недвижимость", en:"Property tax notice" } }] }
     ] },
 
-  { id:"car", art:"service-transport-roads", glyph:"i-cat-transport", home:true, next:["home", "move", "lost"],
+  { id:"car", art:"service-transport-roads", glyph:"i-cat-transport", home:4, next:["home", "move", "lost"],
     kw:"машина машину автомобиль купить регистрация авто госномер техосмотр мошин автомобил car vehicle buy plates inspection",
     t:{ tg:"Автомобил мехарам", ru:"Покупаю автомобиль", en:"I'm buying a car" },
     p:{ tg:"Бақайдгирӣ, муоинаи техникӣ ва рақами давлатӣ", ru:"Регистрация, техосмотр и госномера", en:"Registration, inspection and number plates" },

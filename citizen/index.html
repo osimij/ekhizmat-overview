@@ -10,13 +10,8 @@
 <script>try{var q=new URLSearchParams(location.search),t=q.get("theme")||localStorage.getItem("ekh.preferences.theme");document.documentElement.dataset.theme=(t==="dark"||t==="light")?t:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}</script>
 <link rel="icon" href="/design-system/assets/logo.svg" type="image/svg+xml">
 <link rel="preload" href="/design-system/assets/fonts/GoogleSans.woff2" as="font" type="font/woff2" crossorigin>
-<!-- the hero painting: day or night by the device scheme the theme script above defaults to -->
-<link rel="preload" as="image" type="image/webp" imagesrcset="/apps/citizen/assets/home-hero-desktop-wide.webp 1x, /apps/citizen/assets/home-hero-desktop-wide@2x.webp 2x" media="(min-width:1680px) and (prefers-color-scheme:light)">
-<link rel="preload" as="image" type="image/webp" imagesrcset="/apps/citizen/assets/home-hero-desktop-wide-dark.webp 1x, /apps/citizen/assets/home-hero-desktop-wide-dark@2x.webp 2x" media="(min-width:1680px) and (prefers-color-scheme:dark)">
-<link rel="preload" as="image" type="image/webp" imagesrcset="/apps/citizen/assets/home-hero-desktop.webp 1x, /apps/citizen/assets/home-hero-desktop@2x.webp 2x" media="(min-width:1081px) and (max-width:1679px) and (prefers-color-scheme:light)">
-<link rel="preload" as="image" type="image/webp" imagesrcset="/apps/citizen/assets/home-hero-desktop-dark.webp 1x, /apps/citizen/assets/home-hero-desktop-dark@2x.webp 2x" media="(min-width:1081px) and (max-width:1679px) and (prefers-color-scheme:dark)">
-<link rel="preload" as="image" type="image/webp" imagesrcset="/apps/citizen/assets/home-hero-strip.webp 1x, /apps/citizen/assets/home-hero-strip@2x.webp 2x" media="(max-width:1080px) and (prefers-color-scheme:light)">
-<link rel="preload" as="image" type="image/webp" imagesrcset="/apps/citizen/assets/home-hero-strip-dark.webp 1x, /apps/citizen/assets/home-hero-strip-dark@2x.webp 2x" media="(max-width:1080px) and (prefers-color-scheme:dark)">
+<!-- the hero palace (one transparent picture for both themes) -->
+<link rel="preload" as="image" type="image/webp" imagesrcset="/apps/citizen/assets/home-palace.webp 1x, /apps/citizen/assets/home-palace@2x.webp 2x">
 <link rel="stylesheet" href="/design-system/global.css">
 <link rel="stylesheet" href="/apps/citizen/app.css">
 </head>
@@ -95,7 +90,7 @@
       <!-- 12 service categories per audience, rendered from services-data.js -->
       <div class="cats" id="cats"></div>
 
-      <!-- Dushanbe photo: anchored to the band's right edge, its baked haze melts into the wash -->
+      <!-- the palace: its left wall 64px past the catalogue, standing on the band's foot -->
       <div class="hero-art" aria-hidden="true"></div>
     </div>
   </div>

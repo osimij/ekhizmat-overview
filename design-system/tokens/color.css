@@ -9,13 +9,15 @@
   --panel: #ffffff;
   --panel-hover: #fafafa;
   --raised: #ffffff;
-  /* Citizen home wash (Figma «Web» 130:4065): a near-flat sky gradient whose
-     lighter end sits under the copy; the photo's baked haze melts into it. */
+  /* Citizen home wash (Figma landing 17:4766): a sky gradient from
+     --hero-light-top under the bar down to --hero-light-soft at the band's foot. */
+  --hero-light-top: #d5e7ff;
   --hero-light: #e4edf8;
   --hero-light-soft: #e9f2fb;
   --hero-dark: #090d15;
   --hero: var(--hero-light);
   --hero-soft: var(--hero-light-soft);
+  --hero-top: var(--hero-light-top);
   /* Workstation login is a flat canvas: the controls provide hierarchy, not
      a card-on-wash composition. The semantic alias keeps both themes aligned. */
   --login-bg: var(--panel);
@@ -49,6 +51,10 @@
   /* Шаг наведения для чипов на синем тинте: раньше это делал
      filter: brightness(), который не знает ни темы, ни палитры (§3). */
   --blue-tint-hover: #dceafd;
+  /* the citizen landing page's tinted cards (life situations, the
+     getting-started folder, the app card); dark repaints them neutral */
+  --home-card-tint: #e7f2fc;
+  --home-card-tint-hover: #dae9fa;
   --on-blue: #ffffff;
 
   /* Пара «заливка/глиф» и пара «текст» — разные роли одного состояния.
@@ -147,6 +153,7 @@
   --raised: #1a1a1b;
   --hero: var(--hero-dark);
   --hero-soft: var(--hero-dark);
+  --hero-top: var(--hero-dark);
   --login-bg: var(--panel);
   --launch-bg: var(--bg);
   --field: #26272b;

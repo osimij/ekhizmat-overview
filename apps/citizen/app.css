@@ -14,7 +14,7 @@ body[data-platform="citizen"]{--maxw:var(--maxw-portal)}
    corners — so «for you», the life situations and the news read as one page,
    not three stacked strips */
 #scr-home,#scr-life{--home-band:var(--s-20); --home-gap:var(--s-4); --home-pad:var(--s-6); --home-r:var(--r-l); --home-pill:var(--panel);
-  --home-tint:var(--blue-tint); --home-tint-hover:var(--blue-tint-hover)}
+  --home-tint:var(--home-card-tint); --home-tint-hover:var(--home-card-tint-hover)}
 /* a quiet action sits a step above its card: paper in light; in dark, paper is
    darker than any card, so the step is a veil of ink instead — the same
    lift on the grey «for you» cards and the blue life-situation cards */
@@ -132,53 +132,46 @@ body:has(#scr-home:not([hidden]), #scr-life:not([hidden])) .hdr:not(.is-scrolled
 .dd.acct .dd-menu{box-shadow:var(--shadow-1)}
 
 /* ============ HOME / HERO ============ */
-/* The band is one flat colour that starts under the transparent header (it
-   pulls itself up by the bar's height). The painting — by day in light, by
-   night in dark — is rendered per screen class with Spatial
-   (scripts/render-hero-art.mjs): its sky and its faded sides are real
-   transparency, so it melts into the band with no seam. */
+/* The band starts under the transparent header (it pulls itself up by the
+   bar's height) and washes from a deeper sky at the top to the soft blue the
+   paper sections meet (Figma 17:4766). The palace (new-hero-img.png, cut to
+   home-palace(@2x).webp) is a transparent picture: sky and clouds are the
+   band's own colour, so it needs no baked haze. */
 .hero{
   --hero-copy:720px; /* the search + catalogue column */
+  --hero-foot:var(--s-16); /* the band's foot under the catalogue; the palace stands on it */
   position:relative; isolation:isolate; /* keeps the z-index:-1 art above the band bg */
   z-index:1; /* the search list hangs below the band: it must paint over the clip-path paper section after it */
-  overflow-x:clip; /* the painting may run past the viewport's right edge */
+  overflow-x:clip; /* the palace runs past the viewport's right edge */
   margin-top:calc(-1 * var(--h-portalbar));
-  padding:calc(var(--h-portalbar) + var(--s-8)) 0 var(--s-10);
-  background:var(--hero-soft);
+  padding:calc(var(--h-portalbar) + var(--s-8)) 0 var(--hero-foot);
+  background:linear-gradient(var(--hero-top), var(--hero-soft));
 }
-.hero-in > .search{max-width:var(--hero-copy)}
-/* Beside the copy the tower stands 80px (--art-shift) right of the midpoint
-   between the catalogue's right edge and the container's — where the header
-   ends; with the content inset equal on both sides that midpoint is always
-   50% + half the copy column. Its crown meets the title's top line, its plaza
-   the band's foot, and its width follows its height. Its trees soften and
-   fade toward the catalogue and are gone before its edge (335px left of the
-   tower at 384px tall), so nothing shows behind or between the tiles; where
-   the column narrows below ~1300px the painting scales down with it to keep
-   that true. They run to the viewport edge; from 1680px, where the painting
-   stops inside the viewport, the wide cut lets them go into the band instead.
-   (The portal hides its scrollbars, so 100vw is the layout width.) */
+.hero-in{position:relative}
+.hero-in > .search{max-width:var(--hero-copy); margin-block:var(--s-4)} /* one 16px step to the line above and the catalogue below */
+/* Beside the copy the palace's left wall stands 64px past the catalogue's
+   right edge and its plaza on the band's foot; the right wing runs off the
+   viewport. --art-w is 900px wherever the free column allows it (≥1300px);
+   below that the palace shrinks with the column so the dome stays on screen
+   (dome = 74% across the free column, as at 1440). The picture's plaza is cut
+   square at both ends, so its outer 4% fades into the band — the wall itself
+   starts 4.13% in (88 of 2132 source px). (The portal hides its scrollbars, so
+   100vw is the layout width.) */
 .hero-art{
-  --art-shift:80px;
-  position:absolute; z-index:-1; bottom:0;
-  left:calc(50% + var(--hero-copy) / 2 + var(--art-shift));
-  height:min(100% - var(--h-portalbar) - var(--s-8), (min(100vw, var(--maxw)) - 2 * var(--s-6) - var(--hero-copy) + 2 * var(--art-shift)) * .573);
-  aspect-ratio:1536 / 768;
-  translate:-45.502% 0; /* the tower's axis: 1558 of the painting's 3424 source px */
-  background:image-set(url("./assets/home-hero-desktop.webp") 1x, url("./assets/home-hero-desktop@2x.webp") 2x) 0 0 / 100% 100% no-repeat;
-}
-[data-theme="dark"] .hero-art{
-  background-image:image-set(url("./assets/home-hero-desktop-dark.webp") 1x, url("./assets/home-hero-desktop-dark@2x.webp") 2x);
-}
-@media (min-width:1680px){
-  .hero-art{background-image:image-set(url("./assets/home-hero-desktop-wide.webp") 1x, url("./assets/home-hero-desktop-wide@2x.webp") 2x)}
-  [data-theme="dark"] .hero-art{
-    background-image:image-set(url("./assets/home-hero-desktop-wide-dark.webp") 1x, url("./assets/home-hero-desktop-wide-dark@2x.webp") 2x);
-  }
+  --art-free:calc(100vw - max(0px, (100vw - var(--maxw)) / 2) - var(--s-6) - var(--hero-copy) - var(--s-16));
+  --art-w:min(900px, var(--art-free) * 1.615);
+  position:absolute; z-index:-1;
+  bottom:calc(-1 * var(--hero-foot));
+  left:calc(var(--s-6) + var(--hero-copy) + var(--s-16));
+  width:var(--art-w); aspect-ratio:2132 / 1018;
+  translate:-4.13% 0;
+  background:image-set(url("./assets/home-palace.webp") 1x, url("./assets/home-palace@2x.webp") 2x) center bottom / 100% auto no-repeat;
+  -webkit-mask-image:linear-gradient(90deg, transparent, var(--pure-black) 4%, var(--pure-black) 96%, transparent);
+  mask-image:linear-gradient(90deg, transparent, var(--pure-black) 4%, var(--pure-black) 96%, transparent);
 }
 .hero h1{font-size:var(--fs-32); line-height:1.2}
 #heroTitle{letter-spacing:-0.02em;}
-.hero .sub{color:var(--ink-2); font-size:var(--fs-16); line-height:1.5; margin:var(--s-1) 0 0}
+.hero .sub{color:var(--ink-2); font-size:var(--fs-18); line-height:1.35; margin:var(--s-1) 0 0}
 
 /* auth states are keyed off <html data-auth>, set inline in <head>,
    so the first paint already matches the stored session */
@@ -198,7 +191,6 @@ body:has(#scr-home:not([hidden]), #scr-life:not([hidden])) .hdr:not(.is-scrolled
 
 /* hero search — the portal's main verb (Figma 130:4110: a 64px field, blue glyph,
    a 48px button inset 8px so its 12px corners stay concentric with the field's 20) */
-/* one 24px step between the title and its line, the search and the catalogue */
 .search{position:relative; margin:var(--s-6) 0; z-index:5; text-align:left}
 .search input{
   width:100%; height:64px; border:1px solid var(--line); border-radius:calc(20px * var(--corner-k));
@@ -247,19 +239,19 @@ body:has(#scr-home:not([hidden]), #scr-life:not([hidden])) .hdr:not(.is-scrolled
 .s-item--svc .meta{flex:0 1 auto; max-width:36%; margin-top:2px; overflow:hidden; text-overflow:ellipsis}
 .s-group{padding:var(--s-3) 14px var(--s-1); font-size:var(--fs-13); color:var(--ink-3)}
 
-/* category tiles — white chips on the wash, hue on the icon well (Figma 152:2932).
-   Four equal columns spanning the search field, so the grid's right edge is the
-   search's; every group is a tile, three rows of four */
+/* category tiles — white chips on the wash, the hue on a bare glyph, no well
+   (Figma 17:4782). Four equal columns spanning the search field, so the grid's
+   right edge is the search's; every group is a tile, three rows of four */
 .cats{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); max-width:var(--hero-copy); gap:var(--s-2)}
 .cat{
-  display:flex; align-items:center; gap:var(--s-3); min-width:0;
-  padding:var(--s-2); border-radius:var(--r-m); /* equal columns leave no hug slack: an even inset keeps «недвижимость» (104px) on one line */
+  display:flex; align-items:center; gap:var(--s-4); min-width:0; min-height:56px;
+  padding:var(--s-2) var(--s-3); border-radius:var(--r-m);
   background:var(--panel); color:var(--ink); text-align:left;
   font-size:var(--fs-14); font-weight:var(--weight-regular); line-height:1.3;
   transition:background var(--t-fast) var(--ease);
 }
-.cat .tile{width:40px; height:40px; border-radius:var(--r-s)}
-.cat .tile svg{width:20px; height:20px}
+.cat .tile{width:24px; height:24px; background:none; border-radius:0}
+.cat .tile svg{width:24px; height:24px}
 /* long names wrap at the Figma 116px measure (× .85); short ones stay on one line */
 .cat span:last-child{max-width:7.5em; text-wrap:balance; overflow-wrap:anywhere}
 .cat:hover{background-image:linear-gradient(var(--hover),var(--hover))}
@@ -614,35 +606,31 @@ main:has(> #scr-home:not([hidden])) + footer{margin-top:0; padding-top:calc(var(
 }
 .sect-more:hover{text-decoration:underline; text-underline-offset:3px}
 @media (pointer:coarse){ .sect-more{padding-block:10px; margin-block:-10px} } /* 44px target, same line */
-/* every situation is visible at once — no pager: four columns, two rows */
-.moments{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-auto-rows:1fr; gap:var(--home-gap)} /* one box for every card, whichever row a long title is in */
-/* A compact card (2026-11-23; the 224px cards made the row the tallest band on
-   the page): the moment's name across the card's full width on one line, the
-   two-line «what is inside» under it, and the moment's scene, small, flush in
-   the bottom-right corner, where the drawing's own 18% margin is the card's
-   inset. The description keeps clear of the scene; the title runs over its
-   top margin. The whole tinted card is the link to the situation's page (never
+/* every situation is visible at once — no pager: three columns, two rows (Figma 17:4938) */
+.moments{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:1fr; gap:var(--home-gap)} /* one box for every card, whichever row a long title is in */
+/* A compact card: the moment's name and its two-line «what is inside» on the
+   left, the moment's scene on the right, both centred on the card's height.
+   The drawing keeps its own 18% margin, so the card's thin block inset is
+   enough. The whole tinted card is the link to the situation's page (never
    straight into a service): the tint and its hover say so, so there is no
-   separate «go» control. Its inset is a step tighter than the bento's
-   --home-pad (a compact card), and the hover only deepens the tint: nothing
-   moves or lifts. */
+   separate «go» control, and the hover only deepens the tint: nothing moves
+   or lifts. */
 .moment{
-  --art:80px; --pad:var(--s-5);
-  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:flex-start; gap:var(--s-1); min-width:0;
-  padding:var(--pad); overflow:hidden;
+  --art:90px; --pad:var(--home-pad); /* the bento's own side inset */
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s-4); min-width:0;
+  padding:var(--s-2) var(--pad); overflow:hidden;
   background:var(--home-tint); border-radius:var(--home-r); color:var(--ink); text-align:left; scroll-snap-align:start;
   transition:background var(--t-fast) var(--ease);
 }
 .moment:hover,.moment:focus-visible{background:var(--home-tint-hover)}
-.moment-copy{display:grid; gap:var(--s-1); width:100%}
+.moment-copy{display:grid; gap:var(--s-1); flex:1; min-width:0}
 .moment-title{font-size:var(--fs-17); font-weight:var(--weight-medium); line-height:1.35; text-wrap:balance}
-/* clear of the scene: its lines start 82% of --art in from the card's right edge, the inset is part of that */
 .moment-text{
-  padding-right:calc(var(--art) * .82 - var(--pad) + var(--s-3));
+  max-width:14.5em; /* Figma's 203px measure: «what is inside» reads as two lines */
   color:var(--ink-2); font-size:var(--fs-14); line-height:1.5; text-wrap:pretty; overflow:hidden;
   display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
 }
-.moment-art{position:absolute; z-index:-1; right:0; bottom:0; width:var(--art); height:var(--art); pointer-events:none}
+.moment-art{flex:none; width:var(--art); height:var(--art); pointer-events:none}
 
 /* ============ NEWS ============ */
 /* A preview of the latest stories, one at a time (home-news.js): the words on
@@ -1777,18 +1765,11 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
 
 /* ============ RESPONSIVE ============ */
 @media (max-width:1080px){
-  /* the tower would meet the copy: the art moves below the catalogue, a
-     full-bleed strip on the band's foot, centred on the tower, its landscape
-     fading out both ways */
+  /* the palace would meet the copy: it moves below the catalogue, centred
+     and standing on the band's foot, never wider than the viewport */
   .hero-art{
-    position:relative; inset:auto; translate:none; width:auto; aspect-ratio:auto;
-    height:clamp(220px, 40vw, 360px);
-    margin:var(--s-6) calc(-1 * var(--gutter)) calc(-1 * var(--s-10));
-    background-image:image-set(url("./assets/home-hero-strip.webp") 1x, url("./assets/home-hero-strip@2x.webp") 2x);
-    background-size:auto 100%; background-position:center bottom;
-  }
-  [data-theme="dark"] .hero-art{
-    background-image:image-set(url("./assets/home-hero-strip-dark.webp") 1x, url("./assets/home-hero-strip-dark@2x.webp") 2x);
+    position:relative; inset:auto; translate:none;
+    width:min(100%, 640px); margin:var(--s-6) auto calc(-1 * var(--hero-foot));
   }
   .moments{grid-template-columns:repeat(2, minmax(0, 1fr))}
   /* two columns of «other situations»: the third would sit alone */
@@ -1867,8 +1848,18 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
   #acctCur{min-width:0; overflow:hidden; text-overflow:ellipsis}
   .hdr-acts{flex:none}
   .hero h1{font-size:var(--fs-28)}
+  /* the phone's first screen is the band: title, search, catalogue, then the
+     palace scaled past both edges, its dome on the screen's axis and its plaza
+     on the fold. The band is at least the screen's height and the palace
+     takes whatever is left at its foot (margin-top:auto), so a tall phone
+     gets more sky, never a gap under the plaza. A flex item wider than its
+     column overflows both sides equally; the band clips it. */
+  .hero{display:flex; flex-direction:column; min-height:100svh}
+  .hero-in{flex:1}
+  .hero-in > .cats{margin-bottom:var(--s-4)} /* the least sky between the catalogue and the palace */
+  .hero-art{width:220vw; max-width:none; align-self:center; margin:auto 0 calc(-1 * var(--hero-foot))}
   #scr-home,#scr-life{--home-band:var(--s-16); --home-gap:var(--s-3); --home-pad:var(--s-5)}
-  .moment{--art:72px; --pad:var(--s-4)}
+  .moment{--art:64px; --pad:var(--s-4); gap:var(--s-3)} /* a 303px card: the description keeps its two lines */
   /* the home's row: two cards stacked per column, the next column peeking */
   #moments{grid-template-rows:repeat(2, minmax(0, 1fr)); grid-auto-rows:auto}
   /* a swipe row has room for every «other situation» */
@@ -1906,11 +1897,10 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
   .app-card__phone{top:170px; right:calc(-1 * var(--s-6)); width:200px}
   .dd-btn{padding:7px 10px; font-size:var(--fs-13)}
   .j-acts{flex-direction:column-reverse}
-  .search input{height:56px; padding:0 64px 0 48px; font-size:var(--fs-16)}
+  .search input{height:56px; padding:0 100px 0 48px; font-size:var(--fs-16); text-overflow:ellipsis} /* a long placeholder ends in «…», not mid-letter */
   .search .ic{left:17px; top:28px; width:20px; height:20px}
-  .search-btn{top:28px; right:6px; width:44px; height:44px; padding:0; justify-content:center; border-radius:var(--r-s)}
-  .search-btn span{display:none}
-  .search-btn svg{display:block}
+  /* the verb stays a word on a phone too: «Найти», 44px tall, inset 6px */
+  .search-btn{top:28px; right:6px; height:44px; padding:0 var(--s-4); border-radius:var(--r-s)}
   .frow{padding:var(--s-4)}
   .cp-head h1,.e-hero h1,.prof-head h1,.svc-head h1,.help-head h1,.life-hero h1{font-size:var(--fs-24)}
   .help-head > .ekh-ill{display:none} /* on a phone the title keeps the width */

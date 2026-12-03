@@ -9,14 +9,14 @@ test('life situations are two rows of illustrated cards that open their page, «
   await expect(page.locator('#momH')).toHaveCSS('font-size', '24px');
   await expect(page.locator('#momH')).toHaveCSS('font-weight', '600');
   const cards = page.locator('#moments > .moment');
-  await expect(cards).toHaveCount(8);
+  await expect(cards).toHaveCount(6);
   // every card is a link to its situation's page — never straight into a service
   const hrefs = await cards.evaluateAll((items) => items.map((card) => card.getAttribute('href')));
   expect(hrefs.every((href) => /^#\/life\/[a-z]+$/.test(href))).toBe(true);
   // every card carries its brand scene from the illustration sprite; the glyph wells and text pills are gone
   const scenes = await cards.evaluateAll((items) => items.map((card) => card.querySelector('.moment-art use')?.getAttribute('href')));
   expect(scenes.every((href) => /^\/design-system\/assets\/illustrations\.svg#ill-[a-z-]+$/.test(href))).toBe(true);
-  expect(new Set(scenes).size).toBe(8);
+  expect(new Set(scenes).size).toBe(6);
   await expect(page.locator('#moments .moment-ic, #moments .moment-cta')).toHaveCount(0);
   await expect(cards.first().locator('.moment-title')).toHaveText('Планируем свадьбу');
   await expect(cards.first().locator('.moment-text')).toHaveText('ЗАГС, медицинские услуги и полезные справки');
@@ -31,21 +31,21 @@ test('life situations are two rows of illustrated cards that open their page, «
       top: Math.round(c.top), left: Math.round(c.left), right: Math.round(c.right),
       width: Math.round(c.width), height: Math.round(c.height),
       title: [Math.round(title.left - c.left), Math.round(title.top - c.top)],
-      art: [Math.round(c.right - art.right), Math.round(c.bottom - art.bottom), art.width, art.height],
+      art: [Math.round(c.right - art.right), Math.round(art.top - c.top), Math.round(c.bottom - art.bottom), art.width, art.height],
     };
   }));
-  // four columns, two rows, every card the same box
+  // three columns, two rows, every card the same box (Figma 17:4938)
   const rows = [...new Set(layout.map(({ top }) => top))];
   expect(rows).toHaveLength(2);
-  expect(new Set(layout.map(({ left }) => left)).size).toBe(4);
+  expect(new Set(layout.map(({ left }) => left)).size).toBe(3);
   expect(new Set(layout.map(({ width }) => width)).size).toBe(1);
   expect(new Set(layout.map(({ height }) => height)).size).toBe(1);
   // compact (2026-11-23): about half the old 224px card
   expect(layout[0].height).toBeLessThanOrEqual(130);
-  // the copy opens on the compact card's 20px inset; the small scene's box is flush in the corner
-  // (its drawing keeps its own margin); there is no separate «go» control, the card is the link
-  expect(layout.every(({ title }) => title.join() === '20,20')).toBe(true);
-  expect(layout.every(({ art }) => art.join() === '0,0,80,80')).toBe(true);
+  // the copy and the 90px scene sit on the card's 24px side inset, both centred on its height;
+  // there is no separate «go» control, the card is the link
+  expect(layout.every(({ title }) => title[0] === 24)).toBe(true);
+  expect(layout.every(({ art: [right, top, bottom, w, h] }) => right === 24 && Math.abs(top - bottom) <= 1 && w === 90 && h === 90)).toBe(true);
   await expect(page.locator('#moments .moment-go')).toHaveCount(0);
 
   // the section is a full-bleed paper band: white edge to edge, 64 above the title and below the cards

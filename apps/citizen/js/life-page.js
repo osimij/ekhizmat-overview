@@ -45,7 +45,7 @@ export function initLifePage(ctx){
   }
   function renderHome(){
     const row = $("#moments");
-    if (row) row.innerHTML = LIFE.filter(l => l.home).map(cardHtml).join("");
+    if (row) row.innerHTML = LIFE.filter(l => l.home).sort((a, b) => a.home - b.home).map(cardHtml).join("");
   }
 
   const crumbs = trail => `<nav class="ekh-crumbs" aria-label="${esc(C().crumbs)}"><ol>` +

@@ -160,7 +160,7 @@ test('canonical stroke icons never fall back to a black SVG fill', async ({ page
 test('citizen category tiles show every group in an aligned 3×4 grid', async ({ page }) => {
   await page.setViewportSize({ width: 1512, height: 982 });
   await page.goto('/citizen/?lang=ru&theme=light');
-  // all twelve groups, catch-all last, no disclosure (Figma «Web» 152:2932)
+  // all twelve groups, catch-all last, no disclosure (Figma landing 17:4782)
   await expect(page.locator('#cats .cat')).toHaveCount(12);
   await expect(page.locator('#cats .cat').last()).toHaveText('Другие услуги');
   await expect(page.locator('#cats .cat').nth(7)).toHaveText('Транспорт и права');
@@ -197,7 +197,7 @@ test('citizen category tiles show every group in an aligned 3×4 grid', async ({
   // the grid ends where the search field ends
   const search = await page.locator('.hero-in > .search').evaluate((element) => Math.round(element.getBoundingClientRect().right));
   expect(tiles[3].right).toBe(search);
-  expect(tiles.every(({ iconWidth }) => iconWidth === 40)).toBe(true);
+  expect(tiles.every(({ iconWidth }) => iconWidth === 24)).toBe(true); // a bare hued glyph, no well
   expect(tiles.every(({ iconCenterOffset }) => Math.abs(iconCenterOffset) <= 1)).toBe(true);
   expect(Math.max(...tiles.map(({ titleLines }) => titleLines))).toBeLessThanOrEqual(2);
   expect(tiles.some(({ titleOverflows }) => titleOverflows)).toBe(false);
