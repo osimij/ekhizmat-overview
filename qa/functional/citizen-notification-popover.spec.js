@@ -220,15 +220,15 @@ test('the home is one rhythm: every band 80 in and out, one card corner, one gap
     return {
       bands: sections.map((el) => [px(el, 'paddingTop'), px(el, 'paddingBottom')]),
       corners: [...new Set(['.fy-card', '.moment'].map((sel) => ((v) => `${Math.round(Number.parseFloat(v) / (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--corner-k')) || 1) * 100) / 100}px`)(getComputedStyle(document.querySelector(sel)).borderTopLeftRadius) /* the designed radius (§5 Corners) */))],
-      gaps: [...new Set(['.fy-grid', '.moments'] /* card grids; news and questions share the 5fr : 8fr line instead */.map((sel) => px(document.querySelector(sel), 'columnGap')))],
-      insets: [...new Set(['.fy-card'].map((sel) => px(document.querySelector(sel), 'paddingLeft')))],
+      gaps: [...new Set(['.fy-grid', '.pop-grid', '.moments'] /* card grids; news and questions share the 5fr : 8fr line instead */.map((sel) => px(document.querySelector(sel), 'columnGap')))],
+      insets: [...new Set(['.fy-card', '.pop-card'].map((sel) => px(document.querySelector(sel), 'paddingLeft')))],
       compactInset: px(document.querySelector('.moment'), 'paddingLeft') /* the life-situation card keeps the bento's side inset */,
       /* the footer's floor meets the last band edge to edge; its first line sits the same 64 + 64 below */
       footerEdge: Math.round(document.querySelector('footer').getBoundingClientRect().top - sections.at(-1).getBoundingClientRect().bottom),
       footer: Math.round(document.querySelector('.ft-grid').getBoundingClientRect().top - last),
     };
   });
-  expect(rhythm.bands).toEqual([['80px', '80px'], ['80px', '80px'], ['80px', '80px'], ['80px', '80px']]);
+  expect(rhythm.bands).toEqual([['80px', '80px'], ['80px', '16px'], ['48px', '80px'], ['80px', '80px'], ['80px', '80px']]);
   expect(rhythm.corners).toEqual(['18px']);
   expect(rhythm.gaps).toEqual(['16px']);
   expect(rhythm.insets).toEqual(['24px']);

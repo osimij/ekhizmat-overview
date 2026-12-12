@@ -59,6 +59,7 @@ function applyLang(){
   if (acct === "guest") $("#acctCur").textContent = (COPY_GUEST[lang] || COPY_GUEST.tg).replace(/^./, ch => ch.toUpperCase());
   if (searchPop.classList.contains("open")) renderSearch(searchInput.value);
   renderCats();
+  renderPopular();
   if (currentCat && !$("#scr-category").hidden) renderCategory(currentCat);
   if (!$("#scr-service").hidden) servicePage?.renderService(currentRoute);
   if (!$("#scr-help").hidden){ servicePage?.renderHelp(); servicePage?.syncToc(); }
@@ -131,6 +132,7 @@ $$("[data-acct]").forEach(b => b.addEventListener("click", () => {
   applyAuth();
   expansion?.render();
   renderCats();
+  renderPopular();
   /* switching to guest while inside the cabinet: the personal route is gone, go home */
   if (needsAuth(currentRoute)){ navigate("#/", { replace:true }); return; }
   if (currentRoute.screen === "category"){
@@ -359,6 +361,7 @@ function finishSignIn(){
     $("#acctCur").dataset.i18n = "acct.person";
     $("#acctCur").textContent = t("acct.person");
     renderCats();
+    renderPopular();
   }
   try { localStorage.setItem(AUTH_KEY, "1"); } catch(e){}
   applyAuth();
@@ -781,18 +784,42 @@ const CAT_ICONS = {
   certs:"i-cat-cert", culture:"i-cat-culture", gov:"i-cat-gov", other:"i-cat-other",
   license:"i-cat-license", accred:"i-cat-accred"
 };
-/* each category keeps its own hue; the well is one rounded square (Figma «Web» 131:4575) */
+/* each category keeps its own semantic gouache hue (ekhizmat-icons/icons3.mjs
+   `why`): midnight navy for identity, bright sky blue for family, rose for
+   health, deep treasury emerald for taxes & fines, sunny marigold for culture
+   & sport, terracotta for hearth & land, calm slates and blues for agencies and law. */
 const CAT_TILES = {
-  docs:"t-blue", family:"t-rose", edu:"t-indigo", health:"t-green",
-  transport:"t-slate", land:"t-terra", tax:"t-amber", justice:"t-violet",
-  certs:"t-teal", culture:"t-pink", gov:"t-steel", other:"t-gray",
-  license:"t-cyan", accred:"t-olive"
+  docs:"t-navy", family:"t-sky", edu:"t-indigo", health:"t-rose",
+  transport:"t-cyan", land:"t-terra", tax:"t-emerald", justice:"t-violet",
+  certs:"t-teal", culture:"t-amber", gov:"t-steel", other:"t-gray",
+  license:"t-slate", accred:"t-olive"
 };
 /* the hero shows every group in a 3×4 grid, most-used first and the catch-all
    last (Figma «Web» 152:2932) — no category hides behind a disclosure */
 const HOME_CATS = {
   person:["docs", "family", "edu", "health", "tax", "justice", "certs", "transport", "land", "culture", "gov", "other"],
   biz:["license", "tax", "justice", "accred", "land", "transport", "certs", "edu", "health", "culture", "gov", "other"]
+};
+/* six everyday requests for the «Popular services» band right below the hero:
+   each resolves against the active audience's official registry entry, using six
+   distinct categories so every card carries its own Pack 3 icon and hue */
+const HOME_POPULAR = {
+  person:[
+    { cat:"transport", re:/тонированными стеклами/i, title:{ tg:"Иҷозат барои шишаҳои сиёҳ", ru:"Талон на тонировку", en:"Window tint permit" } },
+    { cat:"certs", re:/наличии или отсутствии судимости/i, title:{ tg:"Маълумотнома оид ба доғи судӣ", ru:"Справка о несудимости", en:"Criminal record certificate" } },
+    { cat:"docs", re:/^Паспорт гражданина Республики Таджикистан$/i, title:{ tg:"Иваз кардани шиноснома", ru:"Замена паспорта", en:"Passport replacement" } },
+    { cat:"tax", re:/отсутствии налоговой задолж/i, title:{ tg:"Қарзи андоз", ru:"Налоговая задолженность", en:"Tax debt check" } },
+    { cat:"family", re:/^Государственная регистрация брака/i, title:{ tg:"Бақайдгирии ақди никоҳ", ru:"Регистрация брака", en:"Marriage registration" } },
+    { cat:"health", re:/^Медицинская справка$/i, title:{ tg:"Маълумотномаи тиббӣ", ru:"Медицинская справка", en:"Medical certificate" } }
+  ],
+  biz:[
+    { cat:"tax", re:/отсутствии налоговой задолж/i, title:{ tg:"Қарзи андоз", ru:"Налоговая задолженность", en:"Tax debt check" } },
+    { cat:"license", re:/аудиторская деятельность/i, title:{ tg:"Иҷозатномаи аудит", ru:"Лицензия на аудит", en:"Audit licence" } },
+    { cat:"certs", re:/статистических кодах/i, title:{ tg:"Рамзҳои оморӣ", ru:"Статистические коды", en:"Statistical codes" } },
+    { cat:"transport", re:/регистрации транспортного средства юридического лица/i, title:{ tg:"Бақайдгирии нақлиёт", ru:"Регистрация транспорта", en:"Fleet vehicle registration" } },
+    { cat:"land", re:/Выписка из регистрационного листа/i, title:{ tg:"Иқтибос аз феҳристи амвол", ru:"Выписка из реестра", en:"Property register extract" } },
+    { cat:"justice", re:/Апостиль к официальным документам государственных нотариусов/i, title:{ tg:"Апостили ҳуҷҷатҳо", ru:"Апостиль документов", en:"Document apostille" } }
+  ]
 };
 const POPULAR_CARD_VISUALS = [
   { tone:"popular-card__icon--blue", icon:"i-doc" },
@@ -823,6 +850,27 @@ function renderCats(){
   $("#cats").innerHTML = shown.map(g =>
     catTile(CAT_TILES[g.id] || "t-gray", CAT_ICONS[g.id] || "i-cat-other",
             g.id === "other" ? t("cats.more") : (g.chip && g.chip[lang]) || g.label[lang], 'data-cat="' + g.id + '"')).join("");
+}
+function renderPopular(){
+  const sect = $("#popSect"), grid = $("#popGrid");
+  if (!sect || !grid || !servicePage) return;
+  const items = (HOME_POPULAR[acct] || []).map(item => {
+    const hit = servicePage.lookup(item.cat, item.re);
+    return hit ? { item, hit } : null;
+  }).filter(Boolean);
+  sect.hidden = !items.length;
+  grid.innerHTML = items.map(({ item, hit }) => {
+    const tone = CAT_TILES[item.cat] || "t-gray";
+    const icon = CAT_ICONS[item.cat] || "i-cat-other";
+    const label = item.title[lang] || item.title.ru;
+    return '<a class="pop-card" href="' + hit.hash + '" data-route>' +
+      '<span class="pop-card__title">' + esc(label) + '</span>' +
+      '<span class="pop-card__foot">' +
+        '<span class="tile ' + tone + '" aria-hidden="true"><svg><use href="/design-system/assets/icons.svg#' + icon + '"/></svg></span>' +
+        '<svg class="pop-card__go" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-arrow-ur"/></svg>' +
+      '</span>' +
+    '</a>';
+  }).join("");
 }
 /* One row = one service. Cost always occupies the same trailing badge slot;
    showOrg is false when the group already names its shared agency. */

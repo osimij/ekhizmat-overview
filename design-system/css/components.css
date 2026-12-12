@@ -124,25 +124,35 @@
 .tile.sh-r{border-radius:calc(24% * var(--corner-k))}          /* rounded square */
 .tile.sh-l{border-radius:50% 18% 50% 18%; corner-shape:round} /* leaf */
 
-.t-blue{background:var(--h-blue-bg); color:var(--h-blue-fg)}
-.t-rose{background:var(--h-rose-bg); color:var(--h-rose-fg)}
-.t-amber{background:var(--h-amber-bg); color:var(--h-amber-fg)}
-.t-green{background:var(--h-green-bg); color:var(--h-green-fg)}
-.t-indigo{background:var(--h-indigo-bg); color:var(--h-indigo-fg)}
-.t-terra{background:var(--h-terra-bg); color:var(--h-terra-fg)}
-.t-violet{background:var(--h-violet-bg); color:var(--h-violet-fg)}
-.t-slate{background:var(--h-slate-bg); color:var(--h-slate-fg)}
-.t-teal{background:var(--h-teal-bg); color:var(--h-teal-fg)}
-.t-pink{background:var(--h-pink-bg); color:var(--h-pink-fg)}
-.t-steel{background:var(--h-steel-bg); color:var(--h-steel-fg)}
-.t-gray{background:var(--h-gray-bg); color:var(--h-gray-fg)}
-.t-cyan{background:var(--h-cyan-bg); color:var(--h-cyan-fg)}
-.t-olive{background:var(--h-olive-bg); color:var(--h-olive-fg)}
+/* A pictogram (a solid service icon from ekhizmat-icons/) is two tones of one
+   hue, a dark and a light one, with its small details in --icon-paper (white
+   in light, the panel in dark). In a tinted well the dark tone takes the hue's
+   ink and the light tone --icon-key; a bare pictogram on paper takes
+   --icon-body for the dark tone (citizen `.cat .tile`). */
+.t-blue{background:var(--h-blue-bg); color:var(--h-blue-fg); --icon-body:var(--ic-blue); --icon-key:var(--ic-blue-2)}
+.t-navy{background:var(--h-navy-bg); color:var(--h-navy-fg); --icon-body:var(--ic-navy); --icon-key:var(--ic-navy-2)}
+.t-coral{background:var(--h-coral-bg); color:var(--h-coral-fg); --icon-body:var(--ic-coral); --icon-key:var(--ic-coral-2)}
+.t-rose{background:var(--h-rose-bg); color:var(--h-rose-fg); --icon-body:var(--ic-rose); --icon-key:var(--ic-rose-2)}
+.t-amber{background:var(--h-amber-bg); color:var(--h-amber-fg); --icon-body:var(--ic-amber); --icon-key:var(--ic-amber-2)}
+.t-green{background:var(--h-green-bg); color:var(--h-green-fg); --icon-body:var(--ic-green); --icon-key:var(--ic-green-2)}
+.t-indigo{background:var(--h-indigo-bg); color:var(--h-indigo-fg); --icon-body:var(--ic-indigo); --icon-key:var(--ic-indigo-2)}
+.t-terra{background:var(--h-terra-bg); color:var(--h-terra-fg); --icon-body:var(--ic-terra); --icon-key:var(--ic-terra-2)}
+.t-violet{background:var(--h-violet-bg); color:var(--h-violet-fg); --icon-body:var(--ic-violet); --icon-key:var(--ic-violet-2)}
+.t-slate{background:var(--h-slate-bg); color:var(--h-slate-fg); --icon-body:var(--ic-slate); --icon-key:var(--ic-slate-2)}
+.t-teal{background:var(--h-teal-bg); color:var(--h-teal-fg); --icon-body:var(--ic-teal); --icon-key:var(--ic-teal-2)}
+.t-pink{background:var(--h-pink-bg); color:var(--h-pink-fg); --icon-body:var(--ic-pink); --icon-key:var(--ic-pink-2)}
+.t-steel{background:var(--h-steel-bg); color:var(--h-steel-fg); --icon-body:var(--ic-steel); --icon-key:var(--ic-steel-2)}
+.t-gray{background:var(--h-gray-bg); color:var(--h-gray-fg); --icon-body:var(--ic-gray); --icon-key:var(--ic-gray-2)}
+.t-cyan{background:var(--h-cyan-bg); color:var(--h-cyan-fg); --icon-body:var(--ic-cyan); --icon-key:var(--ic-cyan-2)}
+.t-sky{background:var(--h-sky-bg); color:var(--h-sky-fg); --icon-body:var(--ic-sky); --icon-key:var(--ic-sky-2)}
+.t-emerald{background:var(--h-emerald-bg); color:var(--h-emerald-fg); --icon-body:var(--ic-emerald); --icon-key:var(--ic-emerald-2)}
+.t-olive{background:var(--h-olive-bg); color:var(--h-olive-fg); --icon-body:var(--ic-olive); --icon-key:var(--ic-olive-2)}
 .t-red{background:var(--red-tint); color:var(--red-ink)}
 /* Selected/pressed: after hue classes so category color is idle-only (builder `.stg-ic`). */
 :has(> input:checked) > .tile,
 .tile[aria-pressed="true"]{
   background-color:var(--blue); color:var(--on-blue);
+  --icon-key:color-mix(in srgb, currentColor 55%, var(--blue)); --icon-paper:var(--blue);
 }
 
 /* ============ FORMS ============ */

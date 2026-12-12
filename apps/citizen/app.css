@@ -22,7 +22,19 @@ body[data-platform="citizen"]{--maxw:var(--maxw-portal)}
   /* the home's tinted cards (life situations, the getting-started folder, the
      app card) are plain dark cards in dark, not navy: the neutral raised
      surface, and the hover a step lighter */
-  --home-tint:var(--field-on-panel); --home-tint-hover:color-mix(in srgb, var(--ink) 6%, var(--field-on-panel))}
+  --home-tint:var(--panel); --home-tint-hover:var(--panel-hover)}
+/* in dark the whole home is one ground: every band sits on the hero's own
+   colour and every card is the hero's catalogue tile — panel on --hero, the
+   hover the tile's own step (2026-12-03) */
+[data-theme="dark"] :is(#scr-home,#scr-life) .home-sect--paper{background:var(--hero); box-shadow:0 0 0 100vmax var(--hero)}
+[data-theme="dark"] :is(#scr-home,#scr-life) :is(.fy-card,.faq-item,.pop-card){background:var(--panel)}
+[data-theme="dark"] #scr-home .pop-card{--icon-paper:var(--panel); border-color:var(--line)}
+@media (hover:hover) and (pointer:fine){
+  [data-theme="dark"] :is(#scr-home,#scr-life) .faq-item:not([open]):hover{background:var(--panel-hover)}
+  [data-theme="dark"] #scr-home .pop-card:hover{--icon-paper:var(--panel-hover); background:var(--panel-hover); border-color:var(--control-line)}
+}
+/* the product sheet rising from the (now panel) folder keeps a step above it */
+[data-theme="dark"] #scr-home .start-ui{background:var(--panel-hover)}
 /* the last band's 64 and the footer's own 64 are the page's end: no screen padding on top */
 #scr-home.screen{padding-bottom:0}
 
@@ -134,9 +146,11 @@ body:has(#scr-home:not([hidden]), #scr-life:not([hidden])) .hdr:not(.is-scrolled
 /* ============ HOME / HERO ============ */
 /* The band starts under the transparent header (it pulls itself up by the
    bar's height) and washes from a deeper sky at the top to the soft blue the
-   paper sections meet (Figma 17:4766). The palace (new-hero-img.png, cut to
-   home-palace(@2x).webp) is a transparent picture: sky and clouds are the
-   band's own colour, so it needs no baked haze. */
+   paper sections meet (Figma 17:4766). The palace (Qasri Millat, rendered per
+   layout and theme into home-palace-<device>-<theme>@<n>x.{avif,webp} by
+   hero-lab) is drawn by .hero-art::before larger than its box (carrying clouds,
+   garden and ground shade) while .hero { overflow-x: clip } clips the band;
+   dark mode tiles home-palace-stars.webp behind it via .hero-art::after. */
 .hero{
   --hero-copy:720px; /* the search + catalogue column */
   --hero-foot:var(--s-16); /* the band's foot under the catalogue; the palace stands on it */
@@ -149,14 +163,12 @@ body:has(#scr-home:not([hidden]), #scr-life:not([hidden])) .hdr:not(.is-scrolled
 }
 .hero-in{position:relative}
 .hero-in > .search{max-width:var(--hero-copy); margin-block:var(--s-4)} /* one 16px step to the line above and the catalogue below */
-/* Beside the copy the palace's left wall stands 64px past the catalogue's
-   right edge and its plaza on the band's foot; the right wing runs off the
-   viewport. --art-w is 900px wherever the free column allows it (≥1300px);
-   below that the palace shrinks with the column so the dome stays on screen
-   (dome = 74% across the free column, as at 1440). The picture's plaza is cut
-   square at both ends, so its outer 4% fades into the band — the wall itself
-   starts 4.13% in (88 of 2132 source px). (The portal hides its scrollbars, so
-   100vw is the layout width.) */
+/* Beside the copy the .hero-art box anchors 64px past the catalogue's right
+   edge with its foot on --hero-foot; the generated block at the end of this
+   file keeps desktop at 860px (cropping cleanly at the right edge via
+   .hero { overflow-x: clip } until wrapping below the catalogue at ≤1080px),
+   supplies the desktop translate, tablet/phone widths, and ::before / ::after
+   picture rules. (The portal hides its scrollbars, so 100vw is the layout width.) */
 .hero-art{
   --art-free:calc(100vw - max(0px, (100vw - var(--maxw)) / 2) - var(--s-6) - var(--hero-copy) - var(--s-16));
   --art-w:min(900px, var(--art-free) * 1.615);
@@ -165,9 +177,6 @@ body:has(#scr-home:not([hidden]), #scr-life:not([hidden])) .hdr:not(.is-scrolled
   left:calc(var(--s-6) + var(--hero-copy) + var(--s-16));
   width:var(--art-w); aspect-ratio:2132 / 1018;
   translate:-4.13% 0;
-  background:image-set(url("./assets/home-palace.webp") 1x, url("./assets/home-palace@2x.webp") 2x) center bottom / 100% auto no-repeat;
-  -webkit-mask-image:linear-gradient(90deg, transparent, var(--pure-black) 4%, var(--pure-black) 96%, transparent);
-  mask-image:linear-gradient(90deg, transparent, var(--pure-black) 4%, var(--pure-black) 96%, transparent);
 }
 .hero h1{font-size:var(--fs-32); line-height:1.2}
 #heroTitle{letter-spacing:-0.02em;}
@@ -244,14 +253,17 @@ body:has(#scr-home:not([hidden]), #scr-life:not([hidden])) .hdr:not(.is-scrolled
    right edge is the search's; every group is a tile, three rows of four */
 .cats{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); max-width:var(--hero-copy); gap:var(--s-2)}
 .cat{
-  display:flex; align-items:center; gap:var(--s-4); min-width:0; min-height:56px;
+  display:flex; align-items:center; gap:var(--s-3); min-width:0; min-height:56px;
   padding:var(--s-2) var(--s-3); border-radius:var(--r-m);
   background:var(--panel); color:var(--ink); text-align:left;
   font-size:var(--fs-14); font-weight:var(--weight-regular); line-height:1.3;
   transition:background var(--t-fast) var(--ease);
 }
-.cat .tile{width:24px; height:24px; background:none; border-radius:0}
-.cat .tile svg{width:24px; height:24px}
+/* bare pictogram on the paper tile: the service colour at the shared lightness.
+   28px in the 56px tile; with the gap at 12 the label starts where it did at
+   24px + 16, so the tile is the same box (32 was tried and read too heavy) */
+.cat .tile{width:28px; height:28px; background:none; border-radius:0; color:var(--icon-body, currentColor)}
+.cat .tile svg{width:28px; height:28px}
 /* long names wrap at the Figma 116px measure (× .85); short ones stay on one line */
 .cat span:last-child{max-width:7.5em; text-wrap:balance; overflow-wrap:anywhere}
 .cat:hover{background-image:linear-gradient(var(--hover),var(--hover))}
@@ -595,6 +607,47 @@ main:has(> #scr-home:not([hidden])) + footer{margin-top:0; padding-top:calc(var(
 .start-ui__app{margin-top:var(--s-5); padding:var(--s-4) var(--s-5); border-radius:var(--r-m); background:var(--field-on-panel)}
 .start-ui__app b{display:block; font-size:var(--fs-15); font-weight:var(--weight-medium)}
 .start-ui__app small{color:var(--ink-2); font-size:var(--fs-13)}
+
+/* ============ POPULAR SERVICES — six squircle launcher tiles right below the hero ============ */
+/* One row of six crisp white squircle cards with hairline borders and a whisper
+   of ambient lift (--shadow-1); each pair aligns with one column of the 3-up
+   life situations below (6 = 2×3). Title sits top-left, bare Pack 3 icon sits
+   bottom-left, quiet diagonal arrow reveals bottom-right on hover/focus. */
+/* «popular services» and «life situations» are sibling discovery rows on the
+   same white paper: keep 64px (16 + 48, 48 on phones) between them instead of
+   the full 160px band break, while preserving 16px under the cards so --shadow-1
+   never clips against .home-sect--paper's clip-path */
+#popSect{padding-bottom:var(--s-4)}
+#popSect:not([hidden]) + .home-sect{padding-top:var(--s-12)}
+.pop-grid{display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:var(--home-gap)}
+.pop-card{
+  --icon-paper:var(--panel);
+  display:flex; flex-direction:column; min-width:0; min-height:158px;
+  padding:var(--s-5) var(--home-pad); border-radius:var(--r-xl);
+  background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow-1);
+  color:var(--ink); text-align:left;
+  scroll-snap-align:start;
+  transition:background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.pop-card__title{
+  font-size:var(--fs-16); font-weight:var(--weight-medium); line-height:1.3; text-wrap:balance;
+}
+.pop-card__foot{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:var(--s-3);
+  margin-top:auto; padding-top:var(--s-5);
+}
+.pop-card .tile{width:40px; height:40px; background:none; border-radius:0; color:var(--icon-body, currentColor)}
+.pop-card .tile svg{width:40px; height:40px}
+.pop-card__go{
+  flex:none; width:18px; height:18px; color:var(--ink-3);
+  opacity:0; translate:-2px 2px;
+  transition:opacity var(--t-fast) var(--ease), translate var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.pop-card:focus-visible .pop-card__go{opacity:1; translate:0 0; color:var(--blue-ink)}
+@media (hover:hover) and (pointer:fine){
+  .pop-card:hover{--icon-paper:var(--panel-hover); background:var(--panel-hover); border-color:var(--control-line)}
+  .pop-card:hover .pop-card__go{opacity:1; translate:0 0; color:var(--blue-ink)}
+}
 
 /* ============ LIFE SITUATIONS — two rows of tinted cards (Figma 130:4141) ============ */
 /* «see all» is a quiet text link on the heading's own line, flush right,
@@ -1764,6 +1817,18 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
 .biometric-modal .facescan{margin:var(--s-5) auto}
 
 /* ============ RESPONSIVE ============ */
+@media (max-width:1240px){
+  /* six squircle tiles need ~190px each so long Tajik/Russian titles never wrap mid-word:
+     below standard 1280px desktop, keep their proportion in a full-bleed snap rail
+     with enough vertical bleed so the ambient shadow never clips */
+  .pop-grid{
+    grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:192px;
+    overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory;
+    margin:calc(-1 * var(--s-3)) calc(var(--gutter) * -1); padding:var(--s-3) var(--gutter);
+    scroll-padding-inline:var(--gutter);
+  }
+  .pop-card{min-height:154px}
+}
 @media (max-width:1080px){
   /* the palace would meet the copy: it moves below the catalogue, centred
      and standing on the band's foot, never wider than the viewport */
@@ -1859,6 +1924,12 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
   .hero-in > .cats{margin-bottom:var(--s-4)} /* the least sky between the catalogue and the palace */
   .hero-art{width:220vw; max-width:none; align-self:center; margin:auto 0 calc(-1 * var(--hero-foot))}
   #scr-home,#scr-life{--home-band:var(--s-16); --home-gap:var(--s-3); --home-pad:var(--s-5)}
+  #popSect:not([hidden]) + .home-sect{padding-top:var(--s-8)}
+  .pop-grid{grid-auto-columns:196px}
+  .pop-card{min-height:152px; padding:var(--s-4) var(--home-pad)}
+  .pop-card .tile,.pop-card .tile svg{width:36px; height:36px}
+  .pop-card__title{font-size:var(--fs-15)}
+  .pop-card__foot{padding-top:var(--s-4)}
   .moment{--art:64px; --pad:var(--s-4); gap:var(--s-3)} /* a 303px card: the description keeps its two lines */
   /* the home's row: two cards stacked per column, the next column peeking */
   #moments{grid-template-rows:repeat(2, minmax(0, 1fr)); grid-auto-rows:auto}
@@ -1954,8 +2025,199 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
   .cat:active,.frow:active,.svc-row:active,.s-item:active{background:var(--press)}
   .fy-app:active{background:var(--home-pill)}
   .moment:active{background:var(--home-tint-hover)}
+  .pop-card:active{--icon-paper:var(--panel-hover); background:var(--panel-hover)}
+  [data-theme="dark"] #scr-home .pop-card:active{--icon-paper:var(--panel-hover); background:var(--panel-hover)}
   .popular-card:active{background:var(--press)}
   .btn-pri:active{background:var(--blue-press)}
   .btn-sec:active{background:var(--press)}
   .icon-btn:active,.dd-btn:active,.back:active,.dd-menu button:active{background:var(--hover)}
+}
+
+/* The home hero palace. Generated by hero-lab (npm run encode:site), do not edit by hand.
+ * From masters rendered 2026-12-04T04:00:06.493Z.
+ *
+ * For apps/citizen/app.css: remove the old `background:image-set(… home-palace.webp …)` line from
+ * the `.hero-art` rule and put this block at the end of the file. Nothing else on the page changes:
+ * the box keeps its size, place and aspect; the picture is drawn by `.hero-art::before`, larger than
+ * the box, and the band clips it (`.hero{overflow-x:clip}`). One picture per layout and theme.
+ */
+
+.hero-art {
+  background: none;
+  -webkit-mask-image: none; /* an older app.css faded the box's outer 4 %; the pictures carry their own edges */
+  mask-image: none;
+}
+.hero-art::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+[data-theme="dark"] .hero-art::after {
+  content: "";
+  position: absolute;
+  z-index: -1; /* behind the palace, above the band */
+  pointer-events: none;
+  background-repeat: repeat;
+}
+
+@media (min-width:1081px) {
+  .hero-art {
+    --art-w: 860px;
+    translate: calc(-4.13% + 25px) -8px;
+  }
+  .hero-art::before {
+    left: -31.0992%;
+    top: -2.2548%;
+    width: 162.6711%;
+    height: 106.2321%;
+    background-position: 49.8547% 96.256%;
+    background-image: url("./assets/home-palace-desktop-day@1x.webp");
+    background-image: -webkit-image-set(
+      url("./assets/home-palace-desktop-day@1x.webp") 1x,
+      url("./assets/home-palace-desktop-day@2x.webp") 2x
+    );
+    background-image: image-set(
+      url("./assets/home-palace-desktop-day@1x.avif") 1x type("image/avif"),
+      url("./assets/home-palace-desktop-day@2x.avif") 2x type("image/avif"),
+      url("./assets/home-palace-desktop-day@1x.webp") 1x type("image/webp"),
+      url("./assets/home-palace-desktop-day@2x.webp") 2x type("image/webp")
+    );
+  }
+  [data-theme="dark"] .hero-art::before {
+    left: -20.0481%;
+    top: -0.5873%;
+    width: 151.62%;
+    height: 104.5646%;
+    background-position: 46.1998% 96.1963%;
+    background-image: url("./assets/home-palace-desktop-night@1x.webp");
+    background-image: -webkit-image-set(
+      url("./assets/home-palace-desktop-night@1x.webp") 1x,
+      url("./assets/home-palace-desktop-night@2x.webp") 2x
+    );
+    background-image: image-set(
+      url("./assets/home-palace-desktop-night@1x.avif") 1x type("image/avif"),
+      url("./assets/home-palace-desktop-night@2x.avif") 2x type("image/avif"),
+      url("./assets/home-palace-desktop-night@1x.webp") 1x type("image/webp"),
+      url("./assets/home-palace-desktop-night@2x.webp") 2x type("image/webp")
+    );
+  }
+  [data-theme="dark"] .hero-art::after {
+    left: -450%;
+    top: -147.9298%;
+    width: 870%;
+    height: 247.9298%;
+    background-image: url("./assets/home-palace-stars.webp");
+    background-size: 7.2238% auto;
+    background-position: 42.7215% 100%;
+    -webkit-mask-image: linear-gradient(var(--pure-black) 68.1447%, transparent 72.6583%);
+    mask-image: linear-gradient(var(--pure-black) 68.1447%, transparent 72.6583%);
+  }
+}
+
+@media (min-width:561px) and (max-width:1080px) {
+  .hero-art {
+    width: min(100%, 768px);
+  }
+  .hero-art::before {
+    left: -20.3125%;
+    top: -2.3618%;
+    width: 140.625%;
+    height: 102.3618%;
+    background-position: 50% 100%;
+    background-image: url("./assets/home-palace-tablet-day@1x.webp");
+    background-image: -webkit-image-set(
+      url("./assets/home-palace-tablet-day@1x.webp") 1x,
+      url("./assets/home-palace-tablet-day@2x.webp") 2x
+    );
+    background-image: image-set(
+      url("./assets/home-palace-tablet-day@1x.avif") 1x type("image/avif"),
+      url("./assets/home-palace-tablet-day@2x.avif") 2x type("image/avif"),
+      url("./assets/home-palace-tablet-day@1x.webp") 1x type("image/webp"),
+      url("./assets/home-palace-tablet-day@2x.webp") 2x type("image/webp")
+    );
+  }
+  [data-theme="dark"] .hero-art::before {
+    left: -17.9688%;
+    top: -0.7092%;
+    width: 138.2813%;
+    height: 100.7092%;
+    background-position: 49.1526% 100%;
+    background-image: url("./assets/home-palace-tablet-night@1x.webp");
+    background-image: -webkit-image-set(
+      url("./assets/home-palace-tablet-night@1x.webp") 1x,
+      url("./assets/home-palace-tablet-night@2x.webp") 2x
+    );
+    background-image: image-set(
+      url("./assets/home-palace-tablet-night@1x.avif") 1x type("image/avif"),
+      url("./assets/home-palace-tablet-night@2x.avif") 2x type("image/avif"),
+      url("./assets/home-palace-tablet-night@1x.webp") 1x type("image/webp"),
+      url("./assets/home-palace-tablet-night@2x.webp") 2x type("image/webp")
+    );
+  }
+  [data-theme="dark"] .hero-art::after {
+    left: -20.3125%;
+    top: -181.7109%;
+    width: 140.625%;
+    height: 281.7109%;
+    background-image: url("./assets/home-palace-stars.webp");
+    background-size: 76.3855% auto;
+    background-position: 50.9731% 100%;
+    -webkit-mask-image: linear-gradient(var(--pure-black) 71.9646%, transparent 75.937%);
+    mask-image: linear-gradient(var(--pure-black) 71.9646%, transparent 75.937%);
+  }
+}
+
+@media (max-width:560px) {
+  .hero-art {
+    width: 210vw;
+  }
+  .hero-art::before {
+    left: 25.5905%;
+    top: -1.8085%;
+    width: 48.819%;
+    height: 101.8085%;
+    background-position: 50% 100%;
+    background-image: url("./assets/home-palace-phone-day@2x.webp");
+    background-image: -webkit-image-set(
+      url("./assets/home-palace-phone-day@2x.webp") 2x,
+      url("./assets/home-palace-phone-day@3x.webp") 3x
+    );
+    background-image: image-set(
+      url("./assets/home-palace-phone-day@2x.avif") 2x type("image/avif"),
+      url("./assets/home-palace-phone-day@3x.avif") 3x type("image/avif"),
+      url("./assets/home-palace-phone-day@2x.webp") 2x type("image/webp"),
+      url("./assets/home-palace-phone-day@3x.webp") 3x type("image/webp")
+    );
+  }
+  [data-theme="dark"] .hero-art::before {
+    left: 25.5905%;
+    top: 3.5454%;
+    width: 48.819%;
+    height: 96.4546%;
+    background-position: 50% 100%;
+    background-image: url("./assets/home-palace-phone-night@2x.webp");
+    background-image: -webkit-image-set(
+      url("./assets/home-palace-phone-night@2x.webp") 2x,
+      url("./assets/home-palace-phone-night@3x.webp") 3x
+    );
+    background-image: image-set(
+      url("./assets/home-palace-phone-night@2x.avif") 2x type("image/avif"),
+      url("./assets/home-palace-phone-night@3x.avif") 3x type("image/avif"),
+      url("./assets/home-palace-phone-night@2x.webp") 2x type("image/webp"),
+      url("./assets/home-palace-phone-night@3x.webp") 3x type("image/webp")
+    );
+  }
+  [data-theme="dark"] .hero-art::after {
+    left: 25.5905%;
+    top: -190.4699%;
+    width: 48.819%;
+    height: 290.4699%;
+    background-image: url("./assets/home-palace-stars.webp");
+    background-size: 225.1718% auto;
+    background-position: 41.8778% 100%;
+    -webkit-mask-image: linear-gradient(var(--pure-black) 72.81%, transparent 76.6626%);
+    mask-image: linear-gradient(var(--pure-black) 72.81%, transparent 76.6626%);
+  }
 }

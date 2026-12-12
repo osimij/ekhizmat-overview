@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volumetric Cirrus &amp; Wisp Sky — Hero Cloud Studio</title>
+<style>
+  :root {
+    --bg-top: #d5e7ff;
+    --bg-bottom: #e9f2fb;
+    --page-bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-subtle: #f7f9fc;
+    --border: #dfe6f0;
+    --border-strong: #cdd7e5;
+    --ink: #162033;
+    --ink-2: #4b5a73;
+    --ink-3: #7686a0;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff5ff;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+  }
+
+  /* Hero Band Container — 1512 x 507 CSS pixels at top of page */
+  .hero-wrap {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    background: #eef3f9;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-band {
+    position: relative;
+    width: min(1512px, 100%);
+    aspect-ratio: 1512 / 507;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .hero-band.dragging {
+    cursor: grabbing;
+  }
+
+  #cloudCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Optional dome safe-zone guide (off by default) */
+  .dome-guide {
+    position: absolute;
+    left: 75%;
+    top: 10%;
+    width: 10%;
+    height: 40%;
+    border: 1.5px dashed rgba(37, 99, 235, 0.55);
+    border-radius: 10px;
+    background: rgba(37, 99, 235, 0.05);
+    pointer-events: none;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+  }
+
+  .dome-guide.visible {
+    display: flex;
+  }
+
+  .dome-guide span {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(29, 78, 216, 0.85);
+    background: rgba(255, 255, 255, 0.85);
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  /* Controls Area — strictly below the band, never covering it */
+  .studio {
+    max-width: 1512px;
+    margin: 0 auto;
+    padding: 12px 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-2);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    transition: background-color 0.2s;
+  }
+
+  .status-dot.busy {
+    background: #f59e0b;
+  }
+
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+
+  .toggle-chip:hover {
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  .toggle-chip input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    flex: none;
+  }
+
+  .toggle-chip input::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    transition: transform 0.15s;
+  }
+
+  .toggle-chip input:checked {
+    background: var(--accent);
+  }
+
+  .toggle-chip input:checked::after {
+    transform: translateX(12px);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  /* 4-column compact control grid */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  @media (max-width: 1120px) {
+    .controls-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .controls-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-3);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #eef2f7;
+  }
+
+  .control {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .control-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .control-head label {
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  .control-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: #dde5f0;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid var(--accent);
+    margin-top: -5px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+    transition: transform 0.1s;
+  }
+
+  input[type="range"]:hover::-webkit-slider-thumb {
+    transform: scale(1.1);
+  }
+
+  input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: #dde5f0;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid var(--accent);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+  }
+
+  .seed-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .seed-input {
+    width: 72px;
+    height: 28px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink);
+    background: var(--surface-subtle);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seed-input:focus {
+    outline: 2px solid rgba(37, 99, 235, 0.25);
+    border-color: var(--accent);
+  }
+
+  .icon-btn {
+    height: 28px;
+    min-width: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+  }
+
+  .icon-btn:hover {
+    background: var(--surface-subtle);
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .color-row label {
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+
+  .color-picker-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  input[type="color"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 24px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 2px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+
+  input[type="color"]::-webkit-color-swatch {
+    border: none;
+    border-radius: 4px;
+  }
+
+  .hex-input {
+    width: 76px;
+    height: 24px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink);
+    background: var(--surface-subtle);
+    text-transform: lowercase;
+  }
+
+  .grad-preview {
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  }
+
+  .sky-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .preset-btn {
+    flex: 1 1 auto;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .error-banner {
+    display: none;
+    margin: 16px auto;
+    max-width: 720px;
+    padding: 14px 18px;
+    border-radius: var(--radius);
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="hero-wrap">
+  <div class="hero-band" id="heroBand" aria-label="Interactive volumetric wispy clouds sky band">
+    <canvas id="cloudCanvas"></canvas>
+    <div class="dome-guide" id="domeGuide"><span>Dome &amp; flag clear zone</span></div>
+  </div>
+</div>
+
+<div class="error-banner" id="errorBanner"></div>
+
+<div class="studio">
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <span class="brand-title">Volumetric Cirrus &amp; Wisp Sky</span>
+      <span class="hint">Drag sky to orbit · Double-click to recenter</span>
+      <span class="status-pill" id="statusPill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Initializing…</span>
+      </span>
+    </div>
+    <div class="toolbar-right">
+      <label class="toggle-chip" title="Show the x 75–85%, y 10–50% dome clearing zone">
+        <input type="checkbox" id="toggleGuide">
+        Dome zone
+      </label>
+      <label class="toggle-chip" title="Gentle wind drift and live strand evolution">
+        <input type="checkbox" id="toggleDrift">
+        Slow drift
+      </label>
+      <button class="btn" id="btnResetView" type="button">Reset view</button>
+      <button class="btn" id="btnDefaults" type="button">Defaults</button>
+      <button class="btn btn-primary" id="btnSavePng" type="button">Save PNG (3024×1014)</button>
+    </div>
+  </div>
+
+  <div class="controls-grid">
+    <!-- 1. Arrangement -->
+    <section class="panel" aria-label="Arrangement controls">
+      <div class="panel-title">Arrangement</div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="seedInput">Arrangement seed</label>
+          <div class="seed-row">
+            <button class="icon-btn" id="seedPrev" type="button" title="Previous seed">−</button>
+            <input class="seed-input" id="seedInput" type="number" min="1" max="9999" step="1" value="1">
+            <button class="icon-btn" id="seedNext" type="button" title="Next seed">+</button>
+            <button class="icon-btn" id="seedRand" type="button" title="Random seed">Random</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlCount">Number of clouds</label>
+          <span class="control-val" id="valCount">7</span>
+        </div>
+        <input id="ctrlCount" type="range" min="1" max="18" step="1" value="7">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlSize">Size</label>
+          <span class="control-val" id="valSize">1.00×</span>
+        </div>
+        <input id="ctrlSize" type="range" min="0.45" max="1.75" step="0.01" value="1.00">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlHeight">Height in band</label>
+          <span class="control-val" id="valHeight">0%</span>
+        </div>
+        <input id="ctrlHeight" type="range" min="-0.55" max="0.55" step="0.01" value="0.00">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlSpread">Horizontal spread</label>
+          <span class="control-val" id="valSpread">1.00×</span>
+        </div>
+        <input id="ctrlSpread" type="range" min="0.35" max="1.50" step="0.01" value="1.00">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlDepth">Depth range</label>
+          <span class="control-val" id="valDepth">1.00×</span>
+        </div>
+        <input id="ctrlDepth" type="range" min="0.00" max="2.00" step="0.02" value="1.00">
+      </div>
+    </section>
+
+    <!-- 2. Cloud Form -->
+    <section class="panel" aria-label="Wisp form controls">
+      <div class="panel-title">Wisp Form</div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlCoverage">Coverage / density</label>
+          <span class="control-val" id="valCoverage">1.00</span>
+        </div>
+        <input id="ctrlCoverage" type="range" min="0.25" max="1.75" step="0.01" value="1.00">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlBillow">Billow size</label>
+          <span class="control-val" id="valBillow">1.00×</span>
+        </div>
+        <input id="ctrlBillow" type="range" min="0.45" max="2.20" step="0.01" value="1.00">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlWisp">Edge wispiness</label>
+          <span class="control-val" id="valWisp">1.00</span>
+        </div>
+        <input id="ctrlWisp" type="range" min="0.00" max="1.50" step="0.01" value="1.00">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlSoftness">Softness</label>
+          <span class="control-val" id="valSoftness">0.48</span>
+        </div>
+        <input id="ctrlSoftness" type="range" min="0.00" max="1.50" step="0.01" value="0.48">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlOpacity">Opacity</label>
+          <span class="control-val" id="valOpacity">92%</span>
+        </div>
+        <input id="ctrlOpacity" type="range" min="0.10" max="1.00" step="0.01" value="0.92">
+      </div>
+    </section>
+
+    <!-- 3. Sun & Shading -->
+    <section class="panel" aria-label="Sun and shading controls">
+      <div class="panel-title">Sun &amp; Shading</div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlAzimuth">Sun azimuth</label>
+          <span class="control-val" id="valAzimuth">−38°</span>
+        </div>
+        <input id="ctrlAzimuth" type="range" min="-180" max="180" step="1" value="-38">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlElevation">Sun elevation</label>
+          <span class="control-val" id="valElevation">42°</span>
+        </div>
+        <input id="ctrlElevation" type="range" min="5" max="85" step="1" value="42">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlBrightness">Brightness</label>
+          <span class="control-val" id="valBrightness">1.04</span>
+        </div>
+        <input id="ctrlBrightness" type="range" min="0.65" max="1.30" step="0.01" value="1.04">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlShadeStrength">Shade strength</label>
+          <span class="control-val" id="valShadeStrength">0.42</span>
+        </div>
+        <input id="ctrlShadeStrength" type="range" min="0.00" max="1.50" step="0.01" value="0.42">
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <label for="ctrlShadeTint">Shade tint (sky blue)</label>
+          <span class="control-val" id="valShadeTint">92%</span>
+        </div>
+        <input id="ctrlShadeTint" type="range" min="0.00" max="1.00" step="0.01" value="0.92">
+      </div>
+    </section>
+
+    <!-- 4. Sky Background -->
+    <section class="panel" aria-label="Background gradient controls">
+      <div class="panel-title">Sky Gradient</div>
+
+      <div class="color-row">
+        <label for="ctrlBgTop">Top colour</label>
+        <div class="color-picker-wrap">
+          <input id="ctrlBgTop" type="color" value="#d5e7ff">
+          <input class="hex-input" id="hexBgTop" type="text" value="#d5e7ff" maxlength="7" aria-label="Top colour hex">
+        </div>
+      </div>
+
+      <div class="color-row">
+        <label for="ctrlBgBottom">Bottom colour</label>
+        <div class="color-picker-wrap">
+          <input id="ctrlBgBottom" type="color" value="#e9f2fb">
+          <input class="hex-input" id="hexBgBottom" type="text" value="#e9f2fb" maxlength="7" aria-label="Bottom colour hex">
+        </div>
+      </div>
+
+      <div class="grad-preview" id="gradPreview" aria-hidden="true"></div>
+
+      <div class="control">
+        <div class="control-head">
+          <label>Quick sky tints</label>
+        </div>
+        <div class="sky-presets">
+          <button class="preset-btn" type="button" data-top="#d5e7ff" data-bottom="#e9f2fb">Hero Default</button>
+          <button class="preset-btn" type="button" data-top="#b8d6ff" data-bottom="#e1effc">Clear Noon</button>
+          <button class="preset-btn" type="button" data-top="#d4e4f7" data-bottom="#f9ece1">Soft Morning</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. CONSTANTS & DEFAULTS
+  // =========================================================================
+  const MAX_CLOUDS = 18;
+  const EXPORT_W = 3024;
+  const EXPORT_H = 1014;
+  const HERO_ASPECT = 1512 / 507;
+  const FOV_Y_DEG = 26.0;
+  const TAN_HALF_FOV_Y = Math.tan((FOV_Y_DEG * 0.5) * Math.PI / 180);
+  const PIVOT_Z = -24.0;
+  const CAM_RADIUS = 24.0;
+  const MAX_ACCUM_FRAMES = 48;
+  const EXPORT_ACCUM_FRAMES = 40;
+
+  const DEFAULTS = {
+    seed: 1,
+    count: 7,
+    size: 1.00,
+    height: 0.00,
+    spread: 1.00,
+    depth: 1.00,
+    coverage: 1.00,
+    billow: 1.00,
+    wisp: 1.00,
+    softness: 0.48,
+    opacity: 0.92,
+    azimuth: -38,
+    elevation: 42,
+    brightness: 1.04,
+    shadeStrength: 0.42,
+    shadeTint: 0.92,
+    bgTop: '#d5e7ff',
+    bgBottom: '#e9f2fb',
+    drift: false,
+  };
+
+  const state = { ...DEFAULTS };
+  const camera = { yaw: 0, pitch: 0 };
+
+  const heroBand = document.getElementById('heroBand');
+  const canvas = document.getElementById('cloudCanvas');
+  const domeGuide = document.getElementById('domeGuide');
+  const errorBanner = document.getElementById('errorBanner');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const btnSavePng = document.getElementById('btnSavePng');
+
+  function showError(msg) {
+    errorBanner.textContent = msg;
+    errorBanner.style.display = 'block';
+    console.error(msg);
+  }
+
+  // =========================================================================
+  // 2. WEBGL2 CONTEXT INITIALIZATION
+  // =========================================================================
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false,
+  });
+
+  if (!gl) {
+    showError('WebGL2 is required to render the volumetric clouds. Please open in Chrome on macOS.');
+    return;
+  }
+
+  const extFloat = gl.getExtension('EXT_color_buffer_float');
+  const extHalfFloat = gl.getExtension('EXT_color_buffer_half_float');
+  const accumInternalFormat = (extFloat || extHalfFloat) ? gl.RGBA16F : gl.RGBA8;
+  const accumType = (extFloat || extHalfFloat) ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+
+  // =========================================================================
+  // 3. GLSL SHADERS — COHERENT 3D SHEET & DOMAIN-WARPED CIRRUS FILAMENT NOISE
+  // =========================================================================
+  const VS_FULLSCREEN = `#version 300 es
+  precision highp float;
+  out vec2 vUv;
+  void main() {
+    vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+    vUv = pos * 0.5 + 0.5;
+    gl_Position = vec4(pos, 0.0, 1.0);
+  }`;
+
+  const GLSL_NOISE_LIB = `
+  uvec3 pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+  }
+
+  vec3 hash33(vec3 p, float period, uint seed) {
+    vec3 wp = mod(mod(floor(p), period) + period, period);
+    uvec3 h = pcg3d(uvec3(wp) + uvec3(17u + seed * 31u, 59u + seed * 73u, 113u + seed * 151u));
+    return vec3(h) * (1.0 / 4294967296.0);
+  }
+
+  vec3 grad3(vec3 p, float period, uint seed) {
+    vec3 h = hash33(p, period, seed) * 2.0 - 1.0;
+    return normalize(h + vec3(1e-4));
+  }
+
+  // Seamless 3D gradient Perlin in [-1, 1] with quintic C2 interpolation
+  float perlin3DSigned(vec3 x, float period, uint seed) {
+    vec3 p = x * period;
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+
+    float n000 = dot(grad3(i + vec3(0,0,0), period, seed), f - vec3(0,0,0));
+    float n100 = dot(grad3(i + vec3(1,0,0), period, seed), f - vec3(1,0,0));
+    float n010 = dot(grad3(i + vec3(0,1,0), period, seed), f - vec3(0,1,0));
+    float n110 = dot(grad3(i + vec3(1,1,0), period, seed), f - vec3(1,1,0));
+    float n001 = dot(grad3(i + vec3(0,0,1), period, seed), f - vec3(0,0,1));
+    float n101 = dot(grad3(i + vec3(1,0,1), period, seed), f - vec3(1,0,1));
+    float n011 = dot(grad3(i + vec3(0,1,1), period, seed), f - vec3(0,1,1));
+    float n111 = dot(grad3(i + vec3(1,1,1), period, seed), f - vec3(1,1,1));
+
+    float nx00 = mix(n000, n100, u.x);
+    float nx10 = mix(n010, n110, u.x);
+    float nx01 = mix(n001, n101, u.x);
+    float nx11 = mix(n011, n111, u.x);
+    float nxy0 = mix(nx00, nx10, u.y);
+    float nxy1 = mix(nx01, nx11, u.y);
+    return mix(nxy0, nxy1, u.z);
+  }
+
+  float perlinFbm(vec3 x, float baseFreq, uint seed) {
+    float val = 0.0;
+    float amp = 0.52;
+    float freq = baseFreq;
+    float norm = 0.0;
+    for (int i = 0; i < 4; i++) {
+      val += amp * (perlin3DSigned(x, freq, seed + uint(i) * 7u) * 0.5 + 0.5);
+      norm += amp;
+      freq *= 2.0;
+      amp *= 0.48;
+    }
+    return val / norm;
+  }
+
+  // Crisp veined filament fBM: produces distinct bright silk threads separated by dark sky troughs
+  float filamentFbm(vec3 x, float baseFreq, uint seed) {
+    float val = 0.0;
+    float amp = 0.54;
+    float freq = baseFreq;
+    float norm = 0.0;
+    for (int i = 0; i < 4; i++) {
+      float n = perlin3DSigned(x, freq, seed + uint(i) * 13u);
+      float r = 1.0 - abs(n * 1.55);
+      r = clamp(r, 0.0, 1.0);
+      r = r * r;
+      val += amp * r;
+      norm += amp;
+      freq *= 2.0;
+      amp *= 0.48;
+    }
+    return clamp(val / norm, 0.0, 1.0);
+  }
+  `;
+
+  // Bake 1: 128^3 Macro Domain-Warped Veil & Braided Ribbon Volume
+  // Full [0, 1] dynamic range so dark troughs truly carve open blue sky between wisps!
+  const FS_BAKE_VEIL = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform float uSliceZ;
+  out vec4 fragColor;
+  ${GLSL_NOISE_LIB}
+  void main() {
+    vec3 p = vec3(vUv, uSliceZ);
+    // Built-in 1st-stage organic swirl warp for marbled cirrus veils
+    vec3 w = vec3(
+      perlinFbm(p + vec3(0.11, 0.37, 0.71), 4.0, 3u) - 0.5,
+      perlinFbm(p + vec3(0.63, 0.19, 0.43), 4.0, 7u) - 0.5,
+      perlinFbm(p + vec3(0.29, 0.83, 0.17), 4.0, 11u) - 0.5
+    );
+    vec3 pw = p + w * vec3(0.28, 0.14, 0.14);
+
+    // R: Swirling marbled veil massing (full [0,1] contrast)
+    float veil = smoothstep(0.24, 0.76, perlinFbm(pw, 4.0, 17u));
+    // G: Distinct braided filament ribbons (crisp bright veins & clean sky channels)
+    float ribbon = smoothstep(0.16, 0.82, filamentFbm(pw, 4.0, 29u));
+    // B: Fine combed parallel streak bundles (2:1 baked horizontal anisotropy)
+    vec3 cp = vec3(pw.x, pw.y * 2.0, pw.z);
+    float comb = smoothstep(0.18, 0.82, filamentFbm(cp, 4.0, 41u));
+    // A: Secondary wide organic breakup mask (prevents any uniform oval shape)
+    float breakup = smoothstep(0.22, 0.78, perlinFbm(p, 3.0, 53u));
+
+    fragColor = vec4(veil, ribbon, comb, breakup);
+  }`;
+
+  // Bake 2: 128^3 Fine Wind-Combed Silk Strands & Micro-Fibril Volume
+  // High resolution (128^3) keeps hairline frayed threads razor-clean at 3024x1014!
+  const FS_BAKE_STRAND = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform float uSliceZ;
+  out vec4 fragColor;
+  ${GLSL_NOISE_LIB}
+  void main() {
+    vec3 p = vec3(vUv, uSliceZ);
+    // Medium combed silk threads
+    vec3 p1 = vec3(p.x, p.y * 2.0, p.z);
+    float s1 = smoothstep(0.16, 0.84, filamentFbm(p1, 6.0, 67u));
+    // Fine hairline cirrus fibrils
+    vec3 p2 = vec3(p.x, p.y * 2.0, p.z);
+    float s2 = smoothstep(0.18, 0.84, filamentFbm(p2, 12.0, 79u));
+    // Ultra-fine wispy grain for frayed feathered tips
+    float s3 = smoothstep(0.20, 0.80, perlinFbm(vec3(p.x, p.y * 2.0, p.z), 16.0, 97u));
+    // Crisp high-frequency ridged hairs
+    float s4 = smoothstep(0.18, 0.86, filamentFbm(p, 10.0, 109u));
+
+    fragColor = vec4(s1, s2, s3, s4);
+  }`;
+
+  // Bake 3: 64^3 Seamless 3D Curl Wind Field
+  const FS_BAKE_CURL = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform float uSliceZ;
+  out vec4 fragColor;
+  ${GLSL_NOISE_LIB}
+
+  vec3 potential(vec3 p) {
+    return vec3(
+      perlinFbm(p, 3.0, 21u),
+      perlinFbm(p, 3.0, 37u),
+      perlinFbm(p, 3.0, 53u)
+    );
+  }
+
+  void main() {
+    vec3 p = vec3(vUv, uSliceZ);
+    float e = 1.0 / 64.0;
+    vec3 dx = (potential(p + vec3(e, 0.0, 0.0)) - potential(p - vec3(e, 0.0, 0.0))) / (2.0 * e);
+    vec3 dy = (potential(p + vec3(0.0, e, 0.0)) - potential(p - vec3(0.0, e, 0.0))) / (2.0 * e);
+    vec3 dz = (potential(p + vec3(0.0, 0.0, e)) - potential(p - vec3(0.0, 0.0, e))) / (2.0 * e);
+    vec3 curl = vec3(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x);
+    curl = clamp(curl * 0.34, -1.0, 1.0);
+    fragColor = vec4(curl * 0.5 + 0.5, 1.0);
+  }`;
+
+  // =========================================================================
+  // MAIN VOLUMETRIC CIRRUS & WISP RAYMARCH + TEMPORAL ACCUMULATION SHADER
+  // Sheet-coherent flow-aligned 3D filaments prevent Z-averaging blur so fine
+  // combed strands and frayed mare's-tail tips stay razor-crisp in 3D space!
+  // =========================================================================
+  const FS_RAYMARCH = `#version 300 es
+  precision highp float;
+  precision highp sampler3D;
+
+  #define MAX_CLOUDS ${MAX_CLOUDS}
+
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  uniform sampler3D uVeilTex;
+  uniform sampler3D uStrandTex;
+  uniform sampler3D uCurlTex;
+  uniform sampler2D uPrevAccum;
+
+  uniform vec2 uResolution;
+  uniform int uFrameIndex;
+  uniform int uIsPreview;
+  uniform float uTime;
+
+  // Camera
+  uniform vec3 uCamPos;
+  uniform vec3 uCamRight;
+  uniform vec3 uCamUp;
+  uniform vec3 uCamForward;
+  uniform float uTanHalfFovY;
+  uniform float uAspect;
+
+  // Wisp Volumes
+  uniform int uCloudCount;
+  uniform vec4 uCloudPos[MAX_CLOUDS];   // xyz = world center, w = halfExtent X (long sweep)
+  uniform vec4 uCloudSize[MAX_CLOUDS];  // x = ry (thin vertical), y = rz (sheet depth), z = densityMult, w = style
+  uniform vec4 uCloudSeed[MAX_CLOUDS];  // xyz = noise phase, w = ribbon shape seed [0..1]
+
+  // Controls
+  uniform float uCoverage;
+  uniform float uBillowSize;
+  uniform float uWispiness;
+  uniform float uSoftness;
+  uniform float uOpacity;
+
+  // Lighting & Sky (linear RGB)
+  uniform vec3 uSunDir;
+  uniform float uBrightness;
+  uniform float uShadeStrength;
+  uniform float uShadeTint;
+  uniform vec3 uBgTopLin;
+  uniform vec3 uBgBottomLin;
+
+  float ign(vec2 px) {
+    return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715))));
+  }
+
+  float halton(int idx, int base) {
+    float f = 1.0;
+    float r = 0.0;
+    int i = idx;
+    for (int k = 0; k < 8; k++) {
+      if (i <= 0) break;
+      f /= float(base);
+      r += f * float(i % base);
+      i /= base;
+    }
+    return r;
+  }
+
+  bool intersectBox(vec3 ro, vec3 invRd, vec3 bMin, vec3 bMax, out float t0, out float t1) {
+    vec3 tMin = (bMin - ro) * invRd;
+    vec3 tMax = (bMax - ro) * invRd;
+    vec3 tSmall = min(tMin, tMax);
+    vec3 tBig   = max(tMin, tMax);
+    t0 = max(max(tSmall.x, tSmall.y), tSmall.z);
+    t1 = min(min(tBig.x, tBig.y), tBig.z);
+    return t1 > max(t0, 0.0);
+  }
+
+  // -------------------------------------------------------------------------
+  // Sheet-Coherent Wind-Drawn Cirrus & Wisp Density
+  // Uses curved streamline coordinates + 2-stage curl advection + low Z-freq
+  // coherence across the thin sheet so combed silk strands NEVER average out!
+  // -------------------------------------------------------------------------
+  float evalWispDensity(vec3 p, int i, bool highDetail, out float outHeight) {
+    vec4 cp = uCloudPos[i];
+    vec4 cs = uCloudSize[i];
+    vec3 halfExt = vec3(cp.w, cs.x, cs.y);
+    vec3 q = (p - cp.xyz) / halfExt;
+
+    if (any(greaterThan(abs(q), vec3(1.0)))) {
+      outHeight = 0.5;
+      return 0.0;
+    }
+
+    vec4 cseed = uCloudSeed[i];
+    float s = cseed.w;
+    float a1 = fract(s * 7.31);
+    float a2 = fract(s * 17.83);
+    float a3 = fract(s * 31.17);
+    float a4 = fract(s * 47.29);
+    float style = cs.w; // 0 = airy sweeping veil, 1 = delicate hooked cirrus fibratus
+
+    // Graceful sweeping wind curve (asymmetric upward/downward sweep + mare's-tail hook at one end!)
+    float windDir = (a1 > 0.32) ? 1.0 : -1.0;
+    float slope = windDir * (0.14 + 0.24 * a2);
+    float arch  = (a3 - 0.44) * 0.48;
+    // Subtle upturned cirrus hook (uncinus) near the trailing tip
+    float hookRegion = smoothstep(0.25, 0.98, q.x * windDir);
+    float hookCurve = hookRegion * hookRegion * (0.28 + 0.20 * a4) * (a2 > 0.4 ? 1.0 : -0.8);
+
+    float spineY = q.x * slope + (1.0 - q.x * q.x) * arch * 0.45 + hookCurve;
+    // Gentle 3D ribbon wave in Z so orbiting reveals undulating sheet depth
+    float spineZ = sin(q.x * 2.2 + a4 * 4.5) * 0.28 + q.x * (a3 - 0.5) * 0.22;
+
+    float dy = q.y - spineY;
+    float dz = q.z - spineZ;
+
+    // Fast sheet-slab rejection before any 3D texture fetch
+    if (abs(dy) > 0.92 || abs(dz) > 0.85) {
+      outHeight = 0.5;
+      return 0.0;
+    }
+
+    outHeight = clamp(dy * 0.85 + 0.5, 0.0, 1.0);
+
+    // Flow-aligned 3D coordinates:
+    //  - X stretches smoothly along the wind sweep
+    //  - Y runs cleanly perpendicular across the curved ribbon (strands follow the curve!)
+    //  - Z has LOW frequency across the thin sheet -> preserves crisp silk strands with ZERO Z-blur!
+    float billowInv = 1.0 / max(uBillowSize, 0.35);
+    float drift = uTime * 0.028 * windDir;
+    vec3 flowBase = vec3(
+      q.x * (0.58 + 0.28 * a1) * billowInv - drift,
+      dy  * (0.95 + 0.25 * a2) * billowInv,
+      dz  * 0.14 * billowInv
+    ) + cseed.xyz * 0.37;
+
+    // 3D Curl wind advection bends streamlines organically into sweeping calligraphic flares & frayed tips
+    vec3 curl = texture(uCurlTex, flowBase * vec3(1.15, 0.85, 0.90)).xyz * 2.0 - 1.0;
+
+    float wispAmt = clamp(uWispiness + style * 0.22, 0.0, 1.75);
+
+    // Multi-branch / frayed ribbon envelope (NEVER a single smooth oval!)
+    // Main ribbon spine + slightly offset branching streamer so wisps fork and trail organically!
+    float endFray = smoothstep(0.18, 0.96, abs(q.x));
+    float fraySpread = mix(0.36, 0.68, endFray);
+
+    // Curl shifts the ribbon vertically & pulls ends into uneven feathered lengths
+    float dyCurved = dy + curl.y * (0.20 + 0.24 * endFray) * (0.5 + 0.5 * wispAmt);
+    float branchOffset = (a3 - 0.5) * 0.42 + q.x * (a4 - 0.5) * 0.38;
+    float dyBranch = dyCurved - branchOffset;
+
+    float rib1 = exp(-pow(dyCurved / fraySpread, 2.0) * 1.9);
+    float rib2 = exp(-pow(dyBranch / (fraySpread * 0.78), 2.0) * 2.4) * (0.55 + 0.35 * smoothstep(-0.3, 0.7, q.x * windDir));
+    float ribProfile = max(rib1, rib2);
+
+    // Thin sheet cross-section in Z (gives real 3D volume without blurring strands!)
+    float zSheet = exp(-pow((dz + curl.z * 0.16) / 0.46, 2.0) * 2.6);
+
+    // Asymmetric longitudinal taper with curl-broken frayed ends
+    float peakX = (a4 - 0.5) * 0.48;
+    float xCurled = clamp(q.x + curl.x * (0.22 + 0.18 * endFray), -1.0, 1.0);
+    float xLong = smoothstep(1.0, 0.12, abs(xCurled))
+                * (0.52 + 0.48 * exp(-pow(q.x - peakX, 2.0) * 1.65));
+
+    // Clean bounding-box margin fade (guarantees zero box clipping)
+    vec3 boxFade3 = smoothstep(vec3(1.0), vec3(0.86, 0.78, 0.76), abs(q));
+    float env = ribProfile * zSheet * xLong * boxFade3.x * boxFade3.y * boxFade3.z;
+
+    if (env <= 0.002) return 0.0;
+
+    // -----------------------------------------------------------------------
+    // Scale 1: Domain-Warped Braided Veil Ribbons (breaks silhouette organically!)
+    // -----------------------------------------------------------------------
+    vec3 veilCoord = flowBase * vec3(1.25, 1.65, 0.85)
+                   + curl * vec3(0.30, 0.14, 0.08) * (0.55 + 0.55 * wispAmt);
+    vec4 vSample = texture(uVeilTex, veilCoord);
+
+    // Distinct bright braided veins (G/B) modulated by sweeping marbled veil (R) & irregular breakup (A)
+    float braidedVeil = mix(vSample.r, vSample.g * 0.65 + vSample.b * 0.35, 0.45 + 0.35 * clamp(wispAmt, 0.0, 1.0));
+    // Strong irregular breakup kills any oval silhouette completely!
+    float macroMask = env * (0.28 + 1.12 * braidedVeil) * (0.55 + 0.65 * vSample.a);
+
+    float cov = clamp(uCoverage, 0.2, 2.0);
+    float loCut = mix(0.46, 0.08, clamp(cov * 0.56, 0.0, 1.0));
+    float veilBody = smoothstep(loCut, loCut + 0.52, macroMask);
+
+    if (veilBody <= 0.001 && !highDetail) return 0.0;
+
+    // -----------------------------------------------------------------------
+    // Scale 2 & 3: Flow-Aligned Wind-Combed Silk Strands & Hairline Frayed Tips
+    // -----------------------------------------------------------------------
+    float d = veilBody;
+
+    if (highDetail) {
+      // Strongly stretched along the curved streamline (high Y frequency = combed parallel silk hairs!)
+      vec3 strandCoord = flowBase * vec3(1.55, 5.20, 0.75)
+                       + curl * vec3(0.42, 0.16, 0.06) * (0.55 + 0.65 * wispAmt);
+      vec4 st1 = texture(uStrandTex, strandCoord);
+
+      // Combed thread bundle (R = medium silk threads, G = fine hairline fibrils)
+      float threads = st1.r * 0.56 + st1.g * 0.44;
+      float microHairs = st1.g;
+
+      if (uIsPreview == 0) {
+        // Ultra-fine wispy fibril octave for tack-sharp converged detail
+        vec3 microCoord = strandCoord * vec3(1.75, 2.15, 0.85) + curl * vec3(0.24, 0.08, 0.04);
+        vec4 st2 = texture(uStrandTex, microCoord);
+        threads = threads * 0.65 + (st2.g * 0.58 + st2.a * 0.42) * 0.35;
+        microHairs = microHairs * 0.45 + st2.g * 0.55;
+      }
+
+      // Carve clean sky channels between combed strands!
+      // Brighter central silk spines stay semi-luminous; edges & tapering ends comb open into fine threads
+      float frayMask = max(endFray * 0.90, 1.0 - smoothstep(0.18, 0.85, veilBody));
+      float combStr = clamp(wispAmt * mix(0.48, 0.96, frayMask), 0.0, 1.0);
+
+      // High-contrast strand modulation: peaks form glowing combed threads, troughs reveal blue sky!
+      float strandCurve = smoothstep(0.14, 0.86, threads);
+      float combed = veilBody * mix(1.0, pow(strandCurve, 1.25) * 1.28, combStr);
+
+      // Feathered hair strands extending beyond the main veil & fraying cleanly at the ends!
+      float hairEnvelope = smoothstep(0.02, 0.36, macroMask) * (1.0 - smoothstep(0.30, 0.85, combed));
+      float hairSignal = pow(clamp(microHairs * 0.65 + st1.r * 0.35, 0.0, 1.0), 1.75);
+      float hairAmt = mix(0.42, 0.78, endFray) * min(wispAmt, 1.45);
+      d = clamp(combed + hairEnvelope * hairSignal * hairAmt, 0.0, 1.0);
+
+      // Softness blends cleanly from etched crisp cirrus fibers to dreamy gossamer silk
+      float softExp = mix(0.74, 1.80, clamp(uSoftness / 1.5, 0.0, 1.0));
+      d = pow(d, softExp);
+    } else {
+      // Fast shadow approximation
+      d = pow(clamp(veilBody * 0.72, 0.0, 1.0), 1.1);
+    }
+
+    float thicknessNorm = pow(2.6 / max(cs.y * 2.0, 0.75), 0.55);
+    float softScale = mix(1.25, 0.72, clamp(uSoftness / 1.5, 0.0, 1.0));
+    return d * cs.z * (0.45 + 0.75 * cov) * thicknessNorm * softScale;
+  }
+
+  float hgPhase(float cosTheta, float g) {
+    float g2 = g * g;
+    return (1.0 - g2) / (4.0 * 3.14159265 * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 0.01), 1.5));
+  }
+
+  float sampleWorldDensityLight(vec3 p) {
+    float total = 0.0;
+    float dummyH;
+    for (int i = 0; i < MAX_CLOUDS; i++) {
+      if (i >= uCloudCount) break;
+      vec3 d = abs(p - uCloudPos[i].xyz);
+      if (d.x < uCloudPos[i].w && d.y < uCloudSize[i].x && d.z < uCloudSize[i].y) {
+        total += evalWispDensity(p, i, false, dummyH);
+      }
+    }
+    return total;
+  }
+
+  // -------------------------------------------------------------------------
+  // High-Key Sunlit Cirrus Lighting:
+  // Radiant sunlit white silk strands with a subtle, watercolor-clean hint of
+  // cool sky-blue shade in the thicker braided folds & undersides. Never grey.
+  // -------------------------------------------------------------------------
+  vec3 computeWispRadiance(vec3 p, float localDensity, float hNorm, float cloudRy, float cosTheta, float lightJitter, vec3 localBgLin) {
+    int lightSteps = (uIsPreview == 1) ? 4 : 5;
+    float scale = max(cloudRy * 0.36, 0.30);
+
+    // Anisotropic sun-march step: samples both local ribbon folds and long along-ribbon grazing shadows
+    vec3 sunStepVec = normalize(uSunDir) * vec3(1.45, 0.85, 1.0);
+    float tauSun = 0.0;
+    float dNearSun = 0.0;
+    float dist = 0.14 * scale * (0.45 + 0.9 * lightJitter);
+    float stepLen = 0.28 * scale;
+
+    for (int s = 0; s < 5; s++) {
+      if (s >= lightSteps) break;
+      vec3 lp = p + sunStepVec * dist;
+      float ld = sampleWorldDensityLight(lp);
+      if (s == 0) dNearSun = ld;
+      tauSun += ld * stepLen;
+      dist += stepLen;
+      stepLen *= 1.65;
+    }
+
+    // Optical depth scaled so thin wispy folds exhibit clean, delicate self-shadowing
+    float shadowTau = tauSun * 3.45;
+
+    // 3-octave multi-scattering Beer-Lambert
+    float ms = 0.0;
+    float amp = 1.0;
+    float ext = 1.0;
+    float gScale = 1.0;
+    for (int o = 0; o < 3; o++) {
+      float fwd = hgPhase(cosTheta, 0.62 * gScale);
+      float back = hgPhase(cosTheta, -0.14 * gScale);
+      float phase = mix(fwd, back, 0.25);
+      float phaseMod = mix(1.0, clamp(phase * 4.5, 0.62, 1.58), 0.30);
+      ms += amp * exp(-shadowTau * ext) * phaseMod;
+      amp *= 0.54;
+      ext *= 0.38;
+      gScale *= 0.55;
+    }
+    float directLight = clamp(ms / 1.83, 0.0, 1.24);
+
+    // Directional strand-crest relief (sun-facing silk crests brighten, leeward folds pick up cool shade)
+    float sunSlope = clamp((localDensity - dNearSun) * 1.65, -0.45, 0.45);
+    directLight = clamp(directLight + sunSlope * 0.26 * exp(-shadowTau * 0.22), 0.0, 1.20);
+
+    // Subtle elevation-aware top-to-bottom ribbon lighting (low sun gives richer underside cool tint)
+    float sunElevNorm = clamp(uSunDir.y, 0.05, 1.0);
+    float heightBias = mix(mix(0.38, 0.62, sunElevNorm), 1.08, smoothstep(0.06, 0.84, hNorm));
+    float lit = clamp(directLight * mix(0.68, 1.06, heightBias), 0.0, 1.06);
+
+    // Luminous ice-crystal forward halo when backlit
+    float iceGlow = pow(max(0.0, cosTheta), 3.8) * exp(-shadowTau * 0.28) * 0.18;
+
+    // Derive clean pastel sky-blue shadow color directly from the user's sky gradient (zero grey!)
+    vec3 skyRef = mix(uBgBottomLin, uBgTopLin, 0.74);
+    float skyLuma = dot(skyRef, vec3(0.2126, 0.7152, 0.0722));
+    vec3 skyChroma = skyRef - vec3(skyLuma);
+
+    // High-key airy cerulean shadow luminance (adapts automatically if user picks a deeper sky)
+    float targetLuma = clamp(skyLuma * 0.65, 0.24, 0.57);
+    vec3 skyShadow = clamp(vec3(targetLuma) + skyChroma * 1.92, 0.0, 1.0);
+    skyShadow = mix(skyShadow, mix(localBgLin, vec3(1.0), 0.08), 0.18);
+
+    vec3 neutralShadow = vec3(targetLuma * 0.96, targetLuma * 0.98, targetLuma * 1.02);
+    vec3 shadeColor = mix(neutralShadow, skyShadow, uShadeTint);
+
+    // Radiant pure sunlit white for ice-crystal wisps
+    vec3 litColor = vec3(1.0, 0.999, 0.998);
+
+    float shadeAmt = clamp((1.0 - min(lit, 1.0)) * uShadeStrength * 1.55, 0.0, 1.0);
+    shadeAmt = smoothstep(0.01, 0.96, shadeAmt);
+
+    vec3 col = mix(litColor, shadeColor, shadeAmt) + vec3(iceGlow);
+    return col * uBrightness;
+  }
+
+  // -------------------------------------------------------------------------
+  // Main Entry Point
+  // -------------------------------------------------------------------------
+  void main() {
+    vec2 subPixel = vec2(0.0);
+    if (uIsPreview == 0 && uFrameIndex > 0) {
+      subPixel = vec2(halton(uFrameIndex + 1, 2), halton(uFrameIndex + 1, 3)) - 0.5;
+    }
+
+    vec2 uv = (gl_FragCoord.xy + subPixel) / uResolution;
+    vec2 ndc = uv * 2.0 - 1.0;
+
+    vec3 ro = uCamPos;
+    vec3 rd = normalize(
+      uCamForward +
+      uCamRight * (ndc.x * uAspect * uTanHalfFovY) +
+      uCamUp    * (ndc.y * uTanHalfFovY)
+    );
+    vec3 invRd = 1.0 / mix(rd, vec3(1e-6), lessThan(abs(rd), vec3(1e-6)));
+
+    int hitIdx[12];
+    float hitEnter[12];
+    float hitExit[12];
+    int hitCount = 0;
+
+    for (int i = 0; i < MAX_CLOUDS; i++) {
+      if (i >= uCloudCount) break;
+      vec3 c = uCloudPos[i].xyz;
+      vec3 he = vec3(uCloudPos[i].w, uCloudSize[i].x, uCloudSize[i].y);
+      float t0, t1;
+      if (intersectBox(ro, invRd, c - he, c + he, t0, t1)) {
+        t0 = max(t0, 0.05);
+        if (hitCount < 12) {
+          hitIdx[hitCount] = i;
+          hitEnter[hitCount] = t0;
+          hitExit[hitCount] = t1;
+          hitCount++;
+        }
+      }
+    }
+
+    vec4 currentSample = vec4(0.0);
+
+    if (hitCount > 0) {
+      for (int a = 1; a < 12; a++) {
+        if (a >= hitCount) break;
+        int kIdx = hitIdx[a];
+        float kEn = hitEnter[a];
+        float kEx = hitExit[a];
+        int b = a - 1;
+        for (int s = 0; s < 12; s++) {
+          if (b < 0 || hitEnter[b] <= kEn) break;
+          hitIdx[b + 1] = hitIdx[b];
+          hitEnter[b + 1] = hitEnter[b];
+          hitExit[b + 1] = hitExit[b];
+          b--;
+        }
+        hitIdx[b + 1] = kIdx;
+        hitEnter[b + 1] = kEn;
+        hitExit[b + 1] = kEx;
+      }
+
+      float activeSpan = 0.0;
+      float curStart = hitEnter[0];
+      float curEnd = hitExit[0];
+      float tMaxAll = hitExit[0];
+      for (int k = 1; k < 12; k++) {
+        if (k >= hitCount) break;
+        tMaxAll = max(tMaxAll, hitExit[k]);
+        if (hitEnter[k] <= curEnd) {
+          curEnd = max(curEnd, hitExit[k]);
+        } else {
+          activeSpan += (curEnd - curStart);
+          curStart = hitEnter[k];
+          curEnd = hitExit[k];
+        }
+      }
+      activeSpan += (curEnd - curStart);
+
+      int maxSteps = (uIsPreview == 1) ? 30 : 48;
+      float dt = clamp(activeSpan / float(maxSteps), 0.05, 0.30);
+
+      float spatialNoise = ign(gl_FragCoord.xy);
+      float frameJitter = fract(spatialNoise + float(uFrameIndex) * 0.61803398875);
+      float lightJitter = fract(ign(gl_FragCoord.xy + vec2(37.0, 91.0)) + float(uFrameIndex) * 0.7548776662);
+
+      vec3 localBgLin = mix(uBgBottomLin, uBgTopLin, clamp(uv.y, 0.0, 1.0));
+      float cosTheta = dot(rd, uSunDir);
+
+      vec3 accumCol = vec3(0.0);
+      float transmittance = 1.0;
+
+      // Balanced airy translucency: silk spines read crisply in luminous white (~70-85% alpha)
+      // while surrounding veils & frayed strands stay gossamer translucent (~8-45% alpha)!
+      float sigmaMult = mix(2.20, 1.15, clamp(uSoftness / 1.5, 0.0, 1.0));
+
+      float t = hitEnter[0] + frameJitter * dt;
+      for (int step = 0; step < 80; step++) {
+        if (t > tMaxAll || transmittance < 0.01) break;
+
+        float nextEnter = 1e9;
+        float density = 0.0;
+        float hWeighted = 0.0;
+        float ryWeighted = 0.0;
+        bool insideAny = false;
+
+        vec3 p = ro + rd * t;
+
+        for (int k = 0; k < 12; k++) {
+          if (k >= hitCount) break;
+          if (t >= hitEnter[k] && t <= hitExit[k]) {
+            insideAny = true;
+            float hLocal;
+            float dk = evalWispDensity(p, hitIdx[k], true, hLocal);
+            if (dk > 0.0005) {
+              density += dk;
+              hWeighted += hLocal * dk;
+              ryWeighted += uCloudSize[hitIdx[k]].x * dk;
+            }
+          } else if (hitEnter[k] > t) {
+            nextEnter = min(nextEnter, hitEnter[k]);
+          }
+        }
+
+        if (!insideAny) {
+          if (nextEnter < 1e8) {
+            t = nextEnter + frameJitter * dt;
+            continue;
+          } else {
+            break;
+          }
+        }
+
+        if (density > 0.001) {
+          float hNorm = hWeighted / density;
+          float cloudRy = ryWeighted / density;
+
+          float sigmaT = density * sigmaMult;
+          float stepTrans = exp(-sigmaT * dt);
+
+          vec3 scatterCol = computeWispRadiance(p, density, hNorm, cloudRy, cosTheta, lightJitter, localBgLin);
+
+          accumCol += transmittance * scatterCol * (1.0 - stepTrans);
+          transmittance *= stepTrans;
+        }
+
+        t += dt;
+      }
+
+      float alpha = clamp(1.0 - transmittance, 0.0, 1.0);
+      if (alpha > 0.0004) {
+        currentSample = vec4(accumCol * uOpacity, alpha * uOpacity);
+      }
+    }
+
+    if (uIsPreview == 1 || uFrameIndex == 0) {
+      fragColor = currentSample;
+    } else {
+      vec4 prev = texture(uPrevAccum, vUv);
+      float w = 1.0 / float(uFrameIndex + 1);
+      fragColor = mix(prev, currentSample, w);
+    }
+  }`;
+
+  // =========================================================================
+  // DISPLAY / EXPORT COMPOSITING SHADER
+  // =========================================================================
+  const FS_PRESENT = `#version 300 es
+  precision highp float;
+
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  uniform sampler2D uAccumTex;
+  uniform vec2 uTexSize;
+  uniform float uDenoise;
+  uniform int uStraightAlpha;
+
+  vec3 linearToSrgb(vec3 c) {
+    vec3 lo = c * 12.92;
+    vec3 hi = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+    return mix(lo, hi, step(vec3(0.0031308), c));
+  }
+
+  vec3 softHighlight(vec3 c) {
+    vec3 over = max(c - vec3(0.92), vec3(0.0));
+    return min(c, vec3(0.92)) + over / (vec3(1.0) + over * 2.4) * 0.12;
+  }
+
+  void main() {
+    vec4 acc = texture(uAccumTex, vUv);
+
+    if (uDenoise > 0.01) {
+      vec2 texel = 1.0 / uTexSize;
+      vec4 sum = acc * 2.4;
+      float wSum = 2.4;
+      for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+          if (x == 0 && y == 0) continue;
+          vec4 nb = texture(uAccumTex, vUv + vec2(float(x), float(y)) * texel);
+          float spatialW = (abs(x) + abs(y) == 1) ? 1.0 : 0.55;
+          float diff = abs(nb.a - acc.a) * 6.0 + length(nb.rgb - acc.rgb) * 3.0;
+          float rangeW = exp(-diff * diff * 2.6);
+          float w = spatialW * rangeW * uDenoise;
+          sum += nb * w;
+          wSum += w;
+        }
+      }
+      acc = sum / wSum;
+    }
+
+    float a = clamp(acc.a, 0.0, 1.0);
+    if (a < 0.0004) {
+      fragColor = vec4(0.0);
+      return;
+    }
+
+    vec3 straightLin = max(acc.rgb / a, vec3(0.0));
+    vec3 straightSrgb = clamp(linearToSrgb(softHighlight(straightLin)), 0.0, 1.0);
+
+    if (uStraightAlpha == 1) {
+      fragColor = vec4(straightSrgb, a);
+    } else {
+      fragColor = vec4(straightSrgb * a, a);
+    }
+  }`;
+
+  // =========================================================================
+  // 4. WEBGL HELPERS & 3D NOISE BAKING
+  // =========================================================================
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(sh);
+      gl.deleteShader(sh);
+      throw new Error('Shader compile failed: ' + log);
+    }
+    return sh;
+  }
+
+  function createProgram(vsSrc, fsSrc) {
+    const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const log = gl.getProgramInfoLog(prog);
+      gl.deleteProgram(prog);
+      throw new Error('Program link failed: ' + log);
+    }
+    return prog;
+  }
+
+  const dummyVao = gl.createVertexArray();
+
+  function bake3DTexture(size, fragSrc) {
+    const prog = createProgram(VS_FULLSCREEN, fragSrc);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_3D, tex);
+    gl.texStorage3D(gl.TEXTURE_3D, 1, gl.RGBA8, size, size, size);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.REPEAT);
+
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, size, size);
+    gl.useProgram(prog);
+    gl.bindVertexArray(dummyVao);
+
+    const locSlice = gl.getUniformLocation(prog, 'uSliceZ');
+    for (let z = 0; z < size; z++) {
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, tex, 0, z);
+      gl.uniform1f(locSlice, (z + 0.5) / size);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(fbo);
+    gl.deleteProgram(prog);
+    return tex;
+  }
+
+  let progRaymarch, progPresent;
+  let texVeil3D, texStrand3D, texCurl3D;
+
+  try {
+    progRaymarch = createProgram(VS_FULLSCREEN, FS_RAYMARCH);
+    progPresent = createProgram(VS_FULLSCREEN, FS_PRESENT);
+    texVeil3D = bake3DTexture(128, FS_BAKE_VEIL);
+    texStrand3D = bake3DTexture(128, FS_BAKE_STRAND);
+    texCurl3D = bake3DTexture(64, FS_BAKE_CURL);
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
+
+  const U = {};
+  for (const name of [
+    'uVeilTex', 'uStrandTex', 'uCurlTex', 'uPrevAccum',
+    'uResolution', 'uFrameIndex', 'uIsPreview', 'uTime',
+    'uCamPos', 'uCamRight', 'uCamUp', 'uCamForward', 'uTanHalfFovY', 'uAspect',
+    'uCloudCount', 'uCloudPos', 'uCloudSize', 'uCloudSeed',
+    'uCoverage', 'uBillowSize', 'uWispiness', 'uSoftness', 'uOpacity',
+    'uSunDir', 'uBrightness', 'uShadeStrength', 'uShadeTint', 'uBgTopLin', 'uBgBottomLin',
+  ]) {
+    U[name] = gl.getUniformLocation(progRaymarch, name);
+  }
+
+  const UP = {
+    uAccumTex: gl.getUniformLocation(progPresent, 'uAccumTex'),
+    uTexSize: gl.getUniformLocation(progPresent, 'uTexSize'),
+    uDenoise: gl.getUniformLocation(progPresent, 'uDenoise'),
+    uStraightAlpha: gl.getUniformLocation(progPresent, 'uStraightAlpha'),
+  };
+
+  // =========================================================================
+  // 5. RENDER TARGETS
+  // =========================================================================
+  function createTarget(w, h, internalFormat = accumInternalFormat, type = accumType) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, gl.RGBA, type, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex, fbo, w, h };
+  }
+
+  function destroyTarget(t) {
+    if (!t) return;
+    gl.deleteFramebuffer(t.fbo);
+    gl.deleteTexture(t.tex);
+  }
+
+  let accumTargets = [null, null];
+  let previewTarget = null;
+  let canvasW = 0;
+  let canvasH = 0;
+
+  function ensureCanvasSize() {
+    const rect = heroBand.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(320, Math.round(rect.width * dpr));
+    const h = Math.max(108, Math.round(rect.height * dpr));
+    if (w === canvasW && h === canvasH && previewTarget) return false;
+
+    canvasW = w;
+    canvasH = h;
+    canvas.width = w;
+    canvas.height = h;
+
+    destroyTarget(accumTargets[0]);
+    destroyTarget(accumTargets[1]);
+    destroyTarget(previewTarget);
+
+    accumTargets[0] = createTarget(w, h);
+    accumTargets[1] = createTarget(w, h);
+    const pw = Math.max(240, Math.round(w * 0.45));
+    const ph = Math.max(80, Math.round(h * 0.45));
+    previewTarget = createTarget(pw, ph);
+    return true;
+  }
+
+  // =========================================================================
+  // 6. DETERMINISTIC LONG WISP & CIRRUS ARRANGEMENT GENERATOR
+  // Keeps x = 75%..85%, y = 10%..50% completely free for the palace dome & flag
+  // =========================================================================
+  function mulberry32(seed) {
+    let a = (seed >>> 0) || 1;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Curated default Hero Wisp layout (Seed 1):
+  // A few long, sweeping wind-drawn wisps at staggered heights & depths
+  // [sx, sy, depthNorm (-1 near..+1 far), style (0=veil, 1=cirrus fibratus), wRatio, hFrac, densityMult]
+  const HERO_WISP_SLOTS = [
+    [0.31, 0.30,  0.58, 0.30, 5.5, 0.34, 1.12], // 1: Broad sweeping hero cirrus veil upper-left to center
+    [0.18, 0.57, -0.82, 0.45, 5.2, 0.27, 1.04], // 2: Foreground wind-drawn streak lower-left (strong parallax)
+    [0.54, 0.45, -0.18, 0.35, 4.1, 0.27, 1.02], // 3: Feathered mid-depth veil flanking left of dome (< 73%)
+    [0.49, 0.14,  0.92, 0.90, 6.2, 0.17, 0.88], // 4: High delicate cirrus filament near top
+    [0.43, 0.77,  0.34, 0.55, 5.8, 0.23, 1.04], // 5: Soft distant horizon veil bottom-center
+    [0.96, 0.33,  0.16, 0.48, 2.9, 0.21, 1.08], // 6: Right-edge framing cirrus wisp (left edge > 86%)
+    [0.90, 0.74, -0.52, 0.60, 4.4, 0.21, 1.00], // 7: Foreground lower-right trailing wisp (well below y=50%)
+  ];
+
+  const cloudPosData = new Float32Array(MAX_CLOUDS * 4);
+  const cloudSizeData = new Float32Array(MAX_CLOUDS * 4);
+  const cloudSeedData = new Float32Array(MAX_CLOUDS * 4);
+  let activeCloudCount = 0;
+
+  const CLEAR_X0 = 0.74;
+  const CLEAR_X1 = 0.86;
+  const CLEAR_Y0 = 0.08;
+  const CLEAR_Y1 = 0.52;
+
+  function nudgeOutsideDomeZone(sx, sy, halfW, halfH) {
+    const overX = (sx + halfW > CLEAR_X0) && (sx - halfW < CLEAR_X1);
+    const overY = (sy + halfH > CLEAR_Y0) && (sy - halfH < CLEAR_Y1);
+    if (!overX || !overY) return sx;
+
+    const midClear = (CLEAR_X0 + CLEAR_X1) * 0.5;
+    if (sx < midClear) {
+      return Math.min(sx, CLEAR_X0 - halfW - 0.015);
+    } else {
+      return Math.max(sx, CLEAR_X1 + halfW + 0.015);
+    }
+  }
+
+  function rebuildClouds() {
+    const count = Math.max(1, Math.min(MAX_CLOUDS, Math.round(state.count)));
+    activeCloudCount = count;
+    const rng = mulberry32(state.seed * 7919 + 41);
+    const useHeroFirst = (state.seed === 1);
+    const items = [];
+
+    for (let i = 0; i < count; i++) {
+      let sx, sy, depthNorm, style, wRatio, hFrac, densityMult;
+
+      if (useHeroFirst && i < HERO_WISP_SLOTS.length) {
+        [sx, sy, depthNorm, style, wRatio, hFrac, densityMult] = HERO_WISP_SLOTS[i];
+        rng(); rng(); rng();
+      } else {
+        const isHighCirrus = (i % 3 === 0);
+        style = isHighCirrus ? (0.65 + rng() * 0.35) : (0.18 + rng() * 0.45);
+        const band = ((i + 0.25 + rng() * 0.55) / Math.max(count, 5)) % 1.0;
+        sx = 0.06 + band * 0.88;
+        if (isHighCirrus) {
+          sy = 0.14 + rng() * 0.30;
+          depthNorm = 0.25 + rng() * 0.72;
+          wRatio = 4.8 + rng() * 2.2;
+          hFrac = 0.15 + rng() * 0.08;
+          densityMult = 0.74 + rng() * 0.24;
+        } else {
+          sy = 0.26 + rng() * 0.54;
+          depthNorm = -0.88 + rng() * 1.65;
+          wRatio = 4.0 + rng() * 2.0;
+          hFrac = 0.22 + rng() * 0.12;
+          densityMult = 0.86 + rng() * 0.26;
+        }
+        depthNorm = Math.max(-1, Math.min(1, depthNorm));
+      }
+
+      const baseHalfH = hFrac * 0.5;
+      const baseHalfW = (hFrac * wRatio / HERO_ASPECT) * 0.5;
+      if (!useHeroFirst || i >= HERO_WISP_SLOTS.length) {
+        sx = nudgeOutsideDomeZone(sx, sy, baseHalfW * 0.92, baseHalfH * 0.92);
+      }
+
+      const finalSx = 0.48 + (sx - 0.48) * state.spread;
+      const finalSy = sy - state.height * 0.72;
+
+      // Intrinsic cloud world coordinates at reference depth (depth=1.0),
+      // while Depth Range moves clouds genuinely forward/back in 3D world Z!
+      const refDist = 24.0 + depthNorm * 9.8;
+      const dist = Math.max(10.0, 24.0 + depthNorm * 9.8 * state.depth);
+
+      const refHalfH = refDist * TAN_HALF_FOV_Y;
+      const refHalfW = refHalfH * HERO_ASPECT;
+
+      const worldX = (finalSx * 2.0 - 1.0) * refHalfW;
+      const worldY = (1.0 - finalSy * 2.0) * refHalfH;
+      const worldZ = -dist;
+
+      const ry = hFrac * refHalfH * state.size;
+      const rx = ry * wRatio;
+      // Thin coherent sheet thickness in Z (real 3D volume, zero Z-blur of fine strands)
+      const rz = ry * (0.95 + rng() * 0.35);
+
+      items.push({
+        worldX, worldY, worldZ,
+        rx, ry, rz,
+        densityMult, style,
+        offX: rng() * 12.0,
+        offY: rng() * 12.0,
+        offZ: rng() * 12.0,
+        shapeSeed: rng(),
+      });
+    }
+
+    for (let i = 0; i < count; i++) {
+      const c = items[i];
+      const o = i * 4;
+      cloudPosData[o]     = c.worldX;
+      cloudPosData[o + 1] = c.worldY;
+      cloudPosData[o + 2] = c.worldZ;
+      cloudPosData[o + 3] = c.rx;
+
+      cloudSizeData[o]     = c.ry;
+      cloudSizeData[o + 1] = c.rz;
+      cloudSizeData[o + 2] = c.densityMult;
+      cloudSizeData[o + 3] = c.style;
+
+      cloudSeedData[o]     = c.offX;
+      cloudSeedData[o + 1] = c.offY;
+      cloudSeedData[o + 2] = c.offZ;
+      cloudSeedData[o + 3] = c.shapeSeed;
+    }
+  }
+
+  // =========================================================================
+  // 7. COLOR & CAMERA MATH HELPERS
+  // =========================================================================
+  function hexToLinearRgb(hex) {
+    const clean = hex.replace('#', '').trim();
+    const num = parseInt(clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean, 16);
+    const r = ((num >> 16) & 255) / 255;
+    const g = ((num >> 8) & 255) / 255;
+    const b = (num & 255) / 255;
+    const toLin = v => (v <= 0.04045) ? (v / 12.92) : Math.pow((v + 0.055) / 1.055, 2.4);
+    return [toLin(r), toLin(g), toLin(b)];
+  }
+
+  function computeCameraBasis() {
+    const yawRad = camera.yaw * Math.PI / 180;
+    const pitchRad = camera.pitch * Math.PI / 180;
+
+    const cp = Math.cos(pitchRad);
+    const sp = Math.sin(pitchRad);
+    const cy = Math.cos(yawRad);
+    const sy = Math.sin(yawRad);
+
+    const pos = [
+      CAM_RADIUS * cp * sy,
+      CAM_RADIUS * sp,
+      PIVOT_Z + CAM_RADIUS * cp * cy,
+    ];
+
+    const fx = -pos[0];
+    const fy = -pos[1];
+    const fz = PIVOT_Z - pos[2];
+    const fl = Math.hypot(fx, fy, fz);
+    const forward = [fx / fl, fy / fl, fz / fl];
+
+    const rx = -forward[2];
+    const rz = forward[0];
+    const rl = Math.hypot(rx, rz) || 1;
+    const right = [rx / rl, 0, rz / rl];
+
+    const up = [
+      right[1] * forward[2] - right[2] * forward[1],
+      right[2] * forward[0] - right[0] * forward[2],
+      right[0] * forward[1] - right[1] * forward[0],
+    ];
+
+    return { pos, right, up, forward };
+  }
+
+  function computeSunDir() {
+    const az = state.azimuth * Math.PI / 180;
+    const el = state.elevation * Math.PI / 180;
+    const ce = Math.cos(el);
+    return [
+      Math.sin(az) * ce,
+      Math.sin(el),
+      Math.cos(az) * ce,
+    ];
+  }
+
+  // =========================================================================
+  // 8. RENDERING PIPELINE (Preview + Progressive Accumulation)
+  // =========================================================================
+  let accumFrame = 0;
+  let accumReadIdx = 0;
+  let isInteracting = false;
+  let wasPreview = false;
+  let interactReleaseTimer = null;
+  let driftTime = 0;
+  let lastTimestamp = performance.now();
+  let fpsEma = 60;
+  let needsRender = true;
+  let isExporting = false;
+
+  function resetAccumulation(interactive = false) {
+    accumFrame = 0;
+    accumReadIdx = 0;
+    needsRender = true;
+    if (interactive) {
+      isInteracting = true;
+      clearTimeout(interactReleaseTimer);
+      interactReleaseTimer = setTimeout(() => {
+        isInteracting = false;
+        accumFrame = 0;
+        needsRender = true;
+      }, 90);
+    }
+  }
+
+  function bindRaymarchUniforms(w, h, frameIdx, isPreview, prevTex) {
+    const cam = computeCameraBasis();
+    const sun = computeSunDir();
+    const bgTop = hexToLinearRgb(state.bgTop);
+    const bgBottom = hexToLinearRgb(state.bgBottom);
+
+    gl.useProgram(progRaymarch);
+    gl.bindVertexArray(dummyVao);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_3D, texVeil3D);
+    gl.uniform1i(U.uVeilTex, 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_3D, texStrand3D);
+    gl.uniform1i(U.uStrandTex, 1);
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_3D, texCurl3D);
+    gl.uniform1i(U.uCurlTex, 2);
+
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, prevTex);
+    gl.uniform1i(U.uPrevAccum, 3);
+
+    gl.uniform2f(U.uResolution, w, h);
+    gl.uniform1i(U.uFrameIndex, frameIdx);
+    gl.uniform1i(U.uIsPreview, isPreview ? 1 : 0);
+    gl.uniform1f(U.uTime, driftTime);
+
+    gl.uniform3fv(U.uCamPos, cam.pos);
+    gl.uniform3fv(U.uCamRight, cam.right);
+    gl.uniform3fv(U.uCamUp, cam.up);
+    gl.uniform3fv(U.uCamForward, cam.forward);
+    gl.uniform1f(U.uTanHalfFovY, TAN_HALF_FOV_Y);
+    gl.uniform1f(U.uAspect, w / h);
+
+    gl.uniform1i(U.uCloudCount, activeCloudCount);
+    gl.uniform4fv(U.uCloudPos, cloudPosData);
+    gl.uniform4fv(U.uCloudSize, cloudSizeData);
+    gl.uniform4fv(U.uCloudSeed, cloudSeedData);
+
+    gl.uniform1f(U.uCoverage, state.coverage);
+    gl.uniform1f(U.uBillowSize, state.billow);
+    gl.uniform1f(U.uWispiness, state.wisp);
+    gl.uniform1f(U.uSoftness, state.softness);
+    gl.uniform1f(U.uOpacity, state.opacity);
+
+    gl.uniform3fv(U.uSunDir, sun);
+    gl.uniform1f(U.uBrightness, state.brightness);
+    gl.uniform1f(U.uShadeStrength, state.shadeStrength);
+    gl.uniform1f(U.uShadeTint, state.shadeTint);
+    gl.uniform3fv(U.uBgTopLin, bgTop);
+    gl.uniform3fv(U.uBgBottomLin, bgBottom);
+  }
+
+  function presentToTarget(srcTex, srcW, srcH, dstFbo, dstW, dstH, denoiseAmt, straightAlpha) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo);
+    gl.viewport(0, 0, dstW, dstH);
+    gl.useProgram(progPresent);
+    gl.bindVertexArray(dummyVao);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, srcTex);
+    gl.uniform1i(UP.uAccumTex, 0);
+    gl.uniform2f(UP.uTexSize, srcW, srcH);
+    gl.uniform1f(UP.uDenoise, denoiseAmt);
+    gl.uniform1i(UP.uStraightAlpha, straightAlpha ? 1 : 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function updateStatusUI(mode) {
+    if (isExporting) return;
+    if (mode === 'converged') {
+      statusDot.classList.remove('busy');
+      statusText.textContent = `Converged ${MAX_ACCUM_FRAMES}/${MAX_ACCUM_FRAMES} · ${canvasW}×${canvasH}`;
+    } else if (mode === 'accumulating') {
+      statusDot.classList.add('busy');
+      statusText.textContent = `Refining ${accumFrame}/${MAX_ACCUM_FRAMES}`;
+    } else if (mode === 'drift') {
+      statusDot.classList.remove('busy');
+      statusText.textContent = `Drifting · ${Math.round(fpsEma)} fps`;
+    } else {
+      statusDot.classList.add('busy');
+      statusText.textContent = `Preview · ${Math.round(fpsEma)} fps`;
+    }
+  }
+
+  function renderLoop(now) {
+    requestAnimationFrame(renderLoop);
+    if (isExporting) return;
+
+    const dtSec = Math.min((now - lastTimestamp) * 0.001, 0.1);
+    lastTimestamp = now;
+
+    if (ensureCanvasSize()) {
+      resetAccumulation(false);
+    }
+
+    const activePreview = isInteracting || state.drift;
+    if (activePreview !== wasPreview) {
+      fpsEma = 60;
+      wasPreview = activePreview;
+    } else if (dtSec > 0.0005) {
+      fpsEma = fpsEma * 0.80 + (1 / dtSec) * 0.20;
+    }
+
+    if (state.drift) {
+      driftTime += dtSec;
+      needsRender = true;
+    }
+
+    if (!activePreview && accumFrame >= MAX_ACCUM_FRAMES && !needsRender) {
+      return;
+    }
+
+    if (activePreview) {
+      const frameSeed = state.drift ? (Math.floor(now * 0.06) % 64) : 0;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, previewTarget.fbo);
+      gl.viewport(0, 0, previewTarget.w, previewTarget.h);
+      bindRaymarchUniforms(previewTarget.w, previewTarget.h, frameSeed, true, accumTargets[0].tex);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      presentToTarget(
+        previewTarget.tex, previewTarget.w, previewTarget.h,
+        null, canvasW, canvasH,
+        0.55, false
+      );
+      accumFrame = 0;
+      needsRender = false;
+      updateStatusUI(state.drift ? 'drift' : 'preview');
+    } else {
+      const writeIdx = 1 - accumReadIdx;
+      const writeTgt = accumTargets[writeIdx];
+      const readTgt = accumTargets[accumReadIdx];
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, writeTgt.fbo);
+      gl.viewport(0, 0, writeTgt.w, writeTgt.h);
+      bindRaymarchUniforms(writeTgt.w, writeTgt.h, accumFrame, false, readTgt.tex);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      accumReadIdx = writeIdx;
+      accumFrame++;
+
+      const denoiseAmt = Math.max(0, 1.0 - (accumFrame - 1) / 6.0) * 0.40;
+      presentToTarget(
+        writeTgt.tex, writeTgt.w, writeTgt.h,
+        null, canvasW, canvasH,
+        denoiseAmt, false
+      );
+
+      needsRender = false;
+      updateStatusUI(accumFrame >= MAX_ACCUM_FRAMES ? 'converged' : 'accumulating');
+    }
+  }
+
+  // =========================================================================
+  // 9. EXACT 3024 x 1014 TRANSPARENT STRAIGHT-ALPHA PNG ENCODER & EXPORT
+  // =========================================================================
+  const CRC_TABLE = (() => {
+    const tbl = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) {
+        c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      }
+      tbl[n] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function makePngChunk(typeStr, data) {
+    const len = data.length;
+    const out = new Uint8Array(12 + len);
+    const view = new DataView(out.buffer);
+    view.setUint32(0, len, false);
+    out[4] = typeStr.charCodeAt(0);
+    out[5] = typeStr.charCodeAt(1);
+    out[6] = typeStr.charCodeAt(2);
+    out[7] = typeStr.charCodeAt(3);
+    out.set(data, 8);
+    const crc = crc32(out.subarray(4, 8 + len));
+    view.setUint32(8 + len, crc, false);
+    return out;
+  }
+
+  async function encodeStraightRgbaPng(width, height, topDownRgba) {
+    const stride = width * 4;
+    const raw = new Uint8Array((stride + 1) * height);
+    for (let y = 0; y < height; y++) {
+      const srcOff = y * stride;
+      const dstOff = y * (stride + 1);
+      raw[dstOff] = 1; // PNG Filter: Sub
+      for (let x = 0; x < 4; x++) {
+        raw[dstOff + 1 + x] = topDownRgba[srcOff + x];
+      }
+      for (let x = 4; x < stride; x++) {
+        raw[dstOff + 1 + x] = (topDownRgba[srcOff + x] - topDownRgba[srcOff + x - 4]) & 0xFF;
+      }
+    }
+
+    const cs = new CompressionStream('deflate');
+    const writer = cs.writable.getWriter();
+    writer.write(raw);
+    writer.close();
+    const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+
+    const sig = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const ihdr = new Uint8Array(13);
+    const ihdrView = new DataView(ihdr.buffer);
+    ihdrView.setUint32(0, width, false);
+    ihdrView.setUint32(4, height, false);
+    ihdr[8] = 8;
+    ihdr[9] = 6;
+    ihdr[10] = 0;
+    ihdr[11] = 0;
+    ihdr[12] = 0;
+
+    return new Blob(
+      [
+        sig,
+        makePngChunk('IHDR', ihdr),
+        makePngChunk('IDAT', compressed),
+        makePngChunk('IEND', new Uint8Array(0)),
+      ],
+      { type: 'image/png' }
+    );
+  }
+
+  async function exportTransparentPng() {
+    if (isExporting) return;
+    isExporting = true;
+    const origLabel = btnSavePng.textContent;
+    btnSavePng.disabled = true;
+    statusDot.classList.add('busy');
+
+    let expA = null, expB = null, expOut = null;
+    try {
+      expA = createTarget(EXPORT_W, EXPORT_H);
+      expB = createTarget(EXPORT_W, EXPORT_H);
+      expOut = createTarget(EXPORT_W, EXPORT_H, gl.RGBA8, gl.UNSIGNED_BYTE);
+
+      let readT = expA;
+      let writeT = expB;
+
+      for (let f = 0; f < EXPORT_ACCUM_FRAMES; f++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, writeT.fbo);
+        gl.viewport(0, 0, EXPORT_W, EXPORT_H);
+        bindRaymarchUniforms(EXPORT_W, EXPORT_H, f, false, readT.tex);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        const tmp = readT;
+        readT = writeT;
+        writeT = tmp;
+
+        if ((f & 3) === 3 || f === EXPORT_ACCUM_FRAMES - 1) {
+          gl.finish();
+          const pct = Math.round(((f + 1) / EXPORT_ACCUM_FRAMES) * 90);
+          btnSavePng.textContent = `Rendering ${pct}%…`;
+          statusText.textContent = `Exporting 3024×1014 (${pct}%)`;
+          await new Promise(r => requestAnimationFrame(r));
+        }
+      }
+
+      presentToTarget(readT.tex, EXPORT_W, EXPORT_H, expOut.fbo, EXPORT_W, EXPORT_H, 0.0, true);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, expOut.fbo);
+
+      const bottomUp = new Uint8Array(EXPORT_W * EXPORT_H * 4);
+      gl.readPixels(0, 0, EXPORT_W, EXPORT_H, gl.RGBA, gl.UNSIGNED_BYTE, bottomUp);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+      btnSavePng.textContent = 'Encoding PNG…';
+      await new Promise(r => setTimeout(r, 0));
+
+      const stride = EXPORT_W * 4;
+      const topDown = new Uint8Array(bottomUp.length);
+      for (let y = 0; y < EXPORT_H; y++) {
+        const srcRow = (EXPORT_H - 1 - y) * stride;
+        const dstRow = y * stride;
+        topDown.set(bottomUp.subarray(srcRow, srcRow + stride), dstRow);
+      }
+
+      const blob = await encodeStraightRgbaPng(EXPORT_W, EXPORT_H, topDown);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hero-wisps-seed${state.seed}-3024x1014.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch (err) {
+      showError('PNG export failed: ' + err.message);
+    } finally {
+      destroyTarget(expA);
+      destroyTarget(expB);
+      destroyTarget(expOut);
+      btnSavePng.textContent = origLabel;
+      btnSavePng.disabled = false;
+      isExporting = false;
+      needsRender = true;
+      updateStatusUI(accumFrame >= MAX_ACCUM_FRAMES ? 'converged' : 'accumulating');
+    }
+  }
+
+  window.__cloudStudio = {
+    state,
+    camera,
+    getStatus: () => ({ accumFrame, maxAccum: MAX_ACCUM_FRAMES, canvasW, canvasH, activeCloudCount, fps: Math.round(fpsEma) }),
+    exportPngBlob: async (frames = 28) => {
+      const expA = createTarget(EXPORT_W, EXPORT_H);
+      const expB = createTarget(EXPORT_W, EXPORT_H);
+      const expOut = createTarget(EXPORT_W, EXPORT_H, gl.RGBA8, gl.UNSIGNED_BYTE);
+      let r = expA, w = expB;
+      for (let f = 0; f < frames; f++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, w.fbo);
+        gl.viewport(0, 0, EXPORT_W, EXPORT_H);
+        bindRaymarchUniforms(EXPORT_W, EXPORT_H, f, false, r.tex);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        const t = r; r = w; w = t;
+      }
+      presentToTarget(r.tex, EXPORT_W, EXPORT_H, expOut.fbo, EXPORT_W, EXPORT_H, 0.0, true);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, expOut.fbo);
+      const bottomUp = new Uint8Array(EXPORT_W * EXPORT_H * 4);
+      gl.readPixels(0, 0, EXPORT_W, EXPORT_H, gl.RGBA, gl.UNSIGNED_BYTE, bottomUp);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      destroyTarget(expA); destroyTarget(expB); destroyTarget(expOut);
+      const stride = EXPORT_W * 4;
+      const topDown = new Uint8Array(bottomUp.length);
+      for (let y = 0; y < EXPORT_H; y++) {
+        topDown.set(bottomUp.subarray((EXPORT_H - 1 - y) * stride, (EXPORT_H - y) * stride), y * stride);
+      }
+      return encodeStraightRgbaPng(EXPORT_W, EXPORT_H, topDown);
+    },
+  };
+
+  // =========================================================================
+  // 10. INTERACTIVE CAMERA ORBITING
+  // =========================================================================
+  let dragging = false;
+  let lastPtrX = 0;
+  let lastPtrY = 0;
+
+  heroBand.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    dragging = true;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+    heroBand.classList.add('dragging');
+    heroBand.setPointerCapture(e.pointerId);
+    isInteracting = true;
+    clearTimeout(interactReleaseTimer);
+    needsRender = true;
+  });
+
+  heroBand.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - lastPtrX;
+    const dy = e.clientY - lastPtrY;
+    lastPtrX = e.clientX;
+    lastPtrY = e.clientY;
+
+    camera.yaw = Math.max(-34, Math.min(34, camera.yaw - dx * 0.11));
+    camera.pitch = Math.max(-16, Math.min(20, camera.pitch + dy * 0.09));
+    accumFrame = 0;
+    needsRender = true;
+  });
+
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false;
+    heroBand.classList.remove('dragging');
+    try { heroBand.releasePointerCapture(e.pointerId); } catch (_) {}
+    isInteracting = false;
+    accumFrame = 0;
+    needsRender = true;
+  }
+
+  heroBand.addEventListener('pointerup', endDrag);
+  heroBand.addEventListener('pointercancel', endDrag);
+
+  heroBand.addEventListener('dblclick', () => {
+    camera.yaw = 0;
+    camera.pitch = 0;
+    resetAccumulation(false);
+  });
+
+  // =========================================================================
+  // 11. CONTROL PANEL WIRING
+  // =========================================================================
+  function syncBgGradient() {
+    document.documentElement.style.setProperty('--bg-top', state.bgTop);
+    document.documentElement.style.setProperty('--bg-bottom', state.bgBottom);
+  }
+
+  const sliderBindings = [
+    { id: 'ctrlCount',         valId: 'valCount',         key: 'count',         fmt: v => `${Math.round(v)}`, rebuild: true },
+    { id: 'ctrlSize',          valId: 'valSize',          key: 'size',          fmt: v => `${v.toFixed(2)}×`,  rebuild: true },
+    { id: 'ctrlHeight',        valId: 'valHeight',        key: 'height',        fmt: v => `${Math.round(v * 100)}%`, rebuild: true },
+    { id: 'ctrlSpread',        valId: 'valSpread',        key: 'spread',        fmt: v => `${v.toFixed(2)}×`,  rebuild: true },
+    { id: 'ctrlDepth',         valId: 'valDepth',         key: 'depth',         fmt: v => `${v.toFixed(2)}×`,  rebuild: true },
+    { id: 'ctrlCoverage',      valId: 'valCoverage',      key: 'coverage',      fmt: v => v.toFixed(2),        rebuild: false },
+    { id: 'ctrlBillow',        valId: 'valBillow',        key: 'billow',        fmt: v => `${v.toFixed(2)}×`,  rebuild: false },
+    { id: 'ctrlWisp',          valId: 'valWisp',          key: 'wisp',          fmt: v => v.toFixed(2),        rebuild: false },
+    { id: 'ctrlSoftness',      valId: 'valSoftness',      key: 'softness',      fmt: v => v.toFixed(2),        rebuild: false },
+    { id: 'ctrlOpacity',       valId: 'valOpacity',       key: 'opacity',       fmt: v => `${Math.round(v * 100)}%`, rebuild: false },
+    { id: 'ctrlAzimuth',       valId: 'valAzimuth',       key: 'azimuth',       fmt: v => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v))}°`, rebuild: false },
+    { id: 'ctrlElevation',     valId: 'valElevation',     key: 'elevation',     fmt: v => `${Math.round(v)}°`, rebuild: false },
+    { id: 'ctrlBrightness',    valId: 'valBrightness',    key: 'brightness',    fmt: v => v.toFixed(2),        rebuild: false },
+    { id: 'ctrlShadeStrength', valId: 'valShadeStrength', key: 'shadeStrength', fmt: v => v.toFixed(2),        rebuild: false },
+    { id: 'ctrlShadeTint',     valId: 'valShadeTint',     key: 'shadeTint',     fmt: v => `${Math.round(v * 100)}%`, rebuild: false },
+  ];
+
+  function refreshAllControlsUI() {
+    document.getElementById('seedInput').value = state.seed;
+    for (const b of sliderBindings) {
+      const el = document.getElementById(b.id);
+      const valEl = document.getElementById(b.valId);
+      el.value = state[b.key];
+      valEl.textContent = b.fmt(state[b.key]);
+    }
+    document.getElementById('ctrlBgTop').value = state.bgTop;
+    document.getElementById('hexBgTop').value = state.bgTop;
+    document.getElementById('ctrlBgBottom').value = state.bgBottom;
+    document.getElementById('hexBgBottom').value = state.bgBottom;
+    document.getElementById('toggleDrift').checked = state.drift;
+    syncBgGradient();
+  }
+
+  for (const b of sliderBindings) {
+    const el = document.getElementById(b.id);
+    const valEl = document.getElementById(b.valId);
+    el.addEventListener('input', () => {
+      state[b.key] = parseFloat(el.value);
+      valEl.textContent = b.fmt(state[b.key]);
+      if (b.rebuild) rebuildClouds();
+      resetAccumulation(true);
+    });
+    el.addEventListener('change', () => {
+      isInteracting = false;
+      clearTimeout(interactReleaseTimer);
+      accumFrame = 0;
+      needsRender = true;
+    });
+  }
+
+  const seedInput = document.getElementById('seedInput');
+  function setSeed(val) {
+    state.seed = Math.max(1, Math.min(9999, Math.round(val) || 1));
+    seedInput.value = state.seed;
+    rebuildClouds();
+    resetAccumulation(false);
+  }
+  seedInput.addEventListener('input', () => setSeed(parseInt(seedInput.value, 10)));
+  document.getElementById('seedPrev').addEventListener('click', () => setSeed(state.seed - 1));
+  document.getElementById('seedNext').addEventListener('click', () => setSeed(state.seed + 1));
+  document.getElementById('seedRand').addEventListener('click', () => setSeed(1 + Math.floor(Math.random() * 9998)));
+
+  function bindColor(colorId, hexId, key) {
+    const cEl = document.getElementById(colorId);
+    const hEl = document.getElementById(hexId);
+    cEl.addEventListener('input', () => {
+      state[key] = cEl.value.toLowerCase();
+      hEl.value = state[key];
+      syncBgGradient();
+      resetAccumulation(true);
+    });
+    cEl.addEventListener('change', () => {
+      isInteracting = false;
+      clearTimeout(interactReleaseTimer);
+      accumFrame = 0;
+      needsRender = true;
+    });
+    hEl.addEventListener('input', () => {
+      const v = hEl.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+        state[key] = v.toLowerCase();
+        cEl.value = state[key];
+        syncBgGradient();
+        resetAccumulation(false);
+      }
+    });
+  }
+  bindColor('ctrlBgTop', 'hexBgTop', 'bgTop');
+  bindColor('ctrlBgBottom', 'hexBgBottom', 'bgBottom');
+
+  for (const btn of document.querySelectorAll('.preset-btn')) {
+    btn.addEventListener('click', () => {
+      state.bgTop = btn.dataset.top;
+      state.bgBottom = btn.dataset.bottom;
+      refreshAllControlsUI();
+      resetAccumulation(false);
+    });
+  }
+
+  document.getElementById('toggleGuide').addEventListener('change', (e) => {
+    domeGuide.classList.toggle('visible', e.target.checked);
+  });
+
+  document.getElementById('toggleDrift').addEventListener('change', (e) => {
+    state.drift = e.target.checked;
+    if (!state.drift) {
+      resetAccumulation(false);
+    } else {
+      needsRender = true;
+    }
+  });
+
+  document.getElementById('btnResetView').addEventListener('click', () => {
+    camera.yaw = 0;
+    camera.pitch = 0;
+    resetAccumulation(false);
+  });
+
+  document.getElementById('btnDefaults').addEventListener('click', () => {
+    Object.assign(state, DEFAULTS);
+    camera.yaw = 0;
+    camera.pitch = 0;
+    driftTime = 0;
+    refreshAllControlsUI();
+    rebuildClouds();
+    resetAccumulation(false);
+  });
+
+  btnSavePng.addEventListener('click', exportTransparentPng);
+
+  // =========================================================================
+  // 12. BOOT
+  // =========================================================================
+  refreshAllControlsUI();
+  rebuildClouds();
+  ensureCanvasSize();
+  window.addEventListener('resize', () => {
+    if (ensureCanvasSize()) resetAccumulation(false);
+  });
+
+  requestAnimationFrame(renderLoop);
+})();
+</script>
+</body>
+</html>

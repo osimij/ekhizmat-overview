@@ -197,7 +197,7 @@ test('citizen category tiles show every group in an aligned 3×4 grid', async ({
   // the grid ends where the search field ends
   const search = await page.locator('.hero-in > .search').evaluate((element) => Math.round(element.getBoundingClientRect().right));
   expect(tiles[3].right).toBe(search);
-  expect(tiles.every(({ iconWidth }) => iconWidth === 24)).toBe(true); // a bare hued glyph, no well
+  expect(tiles.every(({ iconWidth }) => iconWidth === 28)).toBe(true); // a bare hued pictogram, no well
   expect(tiles.every(({ iconCenterOffset }) => Math.abs(iconCenterOffset) <= 1)).toBe(true);
   expect(Math.max(...tiles.map(({ titleLines }) => titleLines))).toBeLessThanOrEqual(2);
   expect(tiles.some(({ titleOverflows }) => titleOverflows)).toBe(false);

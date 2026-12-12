@@ -1,25 +1,36 @@
-/* Builds the drawn set in icons.mjs into:
-     svg/<name>.svg   one standalone file per icon (opens anywhere, pastes into Figma)
-     sprite.svg       <symbol id="i-<name>"> — the same ids as design-system/assets/icons.svg,
-                      so an icon is adopted by pointing its <use> at this file
-     index.html       the specimen page
-   Run: node ekhizmat-icons/build.mjs */
-import { mkdir, writeFile } from 'node:fs/promises';
+/* Builds the drawn sets into:
+     svg/<name>.svg         one standalone file per icon (opens anywhere, pastes into Figma)
+     sprite.svg             <symbol id="i-<name>"> — the same ids as design-system/assets/icons.svg,
+                            so an icon is adopted by pointing its <use> at this file
+     v2/svg, v2/sprite.svg  the same for pack 2, the two-tone set (icons2.mjs)
+     v3/svg, v3/sprite.svg  the same for pack 3, the sculpted gouache set (icons3.mjs)
+     index.html             the specimen page, all three packs
+   and rewrites the same twenty symbols inside design-system/assets/icons.svg,
+   the one sprite every platform reads (the other symbols there are untouched).
+   Run: node ekhizmat-icons/build.mjs            the app gets pack 3 (since 2026-12-03)
+        node ekhizmat-icons/build.mjs --app=v2   the app gets pack 2
+        node ekhizmat-icons/build.mjs --app=v1   the app gets pack 1
+   `--tokens` prints the --ic-* colour tokens kept in design-system/tokens/color.css. */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS, C, seal, star8, rhomb, bar, four } from './icons.mjs';
+import { ICONS2 } from './icons2.mjs';
+import { ICONS3, PALETTE3 } from './icons3.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-/* --icon-key is the lighter tone of the key piece; without it every piece takes currentColor */
-const STYLE = '.ic .b{fill:currentColor;fill-rule:evenodd}.ic .k{fill:var(--icon-key,currentColor);fill-rule:evenodd}' +
-  '.ic .bs,.ic .ks{fill:none;stroke-linecap:round;stroke-linejoin:round}.ic .bs{stroke:currentColor}.ic .ks{stroke:var(--icon-key,currentColor)}';
+/* --icon-key is the lighter tone; without it the light pieces take a paler mix of currentColor,
+   so an icon in one colour (a nav item, a badge) still has its two tones */
+const KEY = 'var(--icon-key,color-mix(in srgb,currentColor 45%,var(--icon-paper,#fff)))';
+const STYLE = `.ic .b{fill:currentColor;fill-rule:evenodd;stroke:none}.ic .k{fill:${KEY};fill-rule:evenodd;stroke:none}` +
+  '.ic .bs,.ic .ks{fill:none;stroke-linecap:round;stroke-linejoin:round}.ic .bs{stroke:currentColor}.ic .ks{stroke:' + KEY + '}' +
+  /* packs 2 and 3: small details in paper white (dark surfaces set --icon-paper to their own panel) */
+  '.ic .w{fill:var(--icon-paper,#fff);fill-rule:evenodd;stroke:none}';
+const APP_FLAG = process.argv.includes('--app=v1') ? 'v1' : process.argv.includes('--app=v2') ? 'v2' : 'v3';
+const APP = APP_FLAG === 'v1' ? ICONS : APP_FLAG === 'v2' ? ICONS2 : ICONS3;
 const names = Object.keys(ICONS);
 
-/* ---------- colour ----------
-   One colour per service, all at one lightness so no category shouts, and a
-   lighter tone of the same colour for the key piece. Defined in OKLCH
-   (chroma, hue angle), written out as hex. No category takes red: in the
-   product red already means an error. */
+/* ---------- pack 1 & 2 colour (OKLCH uniform-lightness ramp) ---------- */
 const HUES = { rose: [.17, 10], terra: [.13, 45], amber: [.14, 75], olive: [.11, 115], green: [.14, 152], teal: [.10, 190], cyan: [.12, 225],
   blue: [.17, 255], indigo: [.17, 277], violet: [.17, 303], pink: [.19, 345], steel: [.07, 250], slate: [.035, 250], gray: [.008, 260] };
 const hex = (L, Cc, h) => {
@@ -28,32 +39,77 @@ const hex = (L, Cc, h) => {
   const lin = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
   return '#' + lin.map(v => { v = Math.min(1, Math.max(0, v)); v = v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055; return Math.round(v * 255).toString(16).padStart(2, '0'); }).join('');
 };
-const amber = h => h === 75; /* yellow needs more light to stay yellow */
+const amber = h => h === 75;
 const TONE = {
   light: ([c, h]) => [hex(amber(h) ? .68 : .6, c, h), hex(.81, c * .6, h)],
   dark: ([c, h]) => [hex(.76, c * .8, h), hex(.52, c * .6, h)],
 };
-const tokens = mode => Object.entries(HUES).map(([n, v]) => { const [a, b2] = TONE[mode](v); return `--ic-${n}:${a}; --ic-${n}-2:${b2};`; }).join(' ');
+const PALETTE12 = {
+  light: Object.fromEntries(Object.entries(HUES).map(([n, v]) => [n, TONE.light(v)])),
+  dark: Object.fromEntries(Object.entries(HUES).map(([n, v]) => [n, TONE.dark(v)])),
+};
+const ALL_HUES = Object.keys(PALETTE3.light);
+const tokensFrom = (pal, mode) => Object.entries(pal[mode]).map(([n, [a, b2]]) => `--ic-${n}:${a}; --ic-${n}-2:${b2};`).join(' ');
 
-await mkdir(join(here, 'svg'), { recursive: true });
-for (const n of names) {
-  await writeFile(join(here, 'svg', n + '.svg'),
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" color="${TONE.light(HUES[ICONS[n].hue])[0]}" style="--icon-key:${TONE.light(HUES[ICONS[n].hue])[1]}"><style>${STYLE}</style><g class="ic">${ICONS[n].svg}</g></svg>\n`);
+/* Standalone files carry plain attributes and literal colours, no classes and
+   no CSS variables: Figma's SVG import reads neither. */
+const PACKS = [
+  ['', ICONS, PALETTE12.light, 'eKhizmat custom icons'],
+  ['v2', ICONS2, PALETTE12.light, 'eKhizmat custom icons, pack 2 (two-tone)'],
+  ['v3', ICONS3, PALETTE3.light, 'eKhizmat custom icons, pack 3 (sculpted gouache)'],
+];
+for (const [dir, set, pal, what] of PACKS) {
+  await mkdir(join(here, dir, 'svg'), { recursive: true });
+  for (const n of names) {
+    const [body, key] = pal[set[n].hue];
+    const plain = set[n].svg
+      .replaceAll('class="b"', `fill="${body}" fill-rule="evenodd"`)
+      .replaceAll('class="k"', `fill="${key}" fill-rule="evenodd"`)
+      .replaceAll('class="w"', `fill="#fff" fill-rule="evenodd"`)
+      .replaceAll('class="bs"', `fill="none" stroke="${body}" stroke-linecap="round" stroke-linejoin="round"`)
+      .replaceAll('class="ks"', `fill="none" stroke="${key}" stroke-linecap="round" stroke-linejoin="round"`);
+    await writeFile(join(here, dir, 'svg', n + '.svg'),
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none">${plain}</svg>\n`);
+  }
+  await writeFile(join(here, dir, 'sprite.svg'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<!-- ${what}. Generated by ekhizmat-icons/build.mjs: do not edit by hand. -->\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n  <style>${STYLE}</style>\n` +
+    names.map(n => `  <symbol id="i-${n}" viewBox="0 0 24 24"><g class="ic">${set[n].svg}</g></symbol>`).join('\n') + '\n</svg>\n');
 }
-await writeFile(join(here, 'sprite.svg'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<!-- eKhizmat custom icons. Generated by ekhizmat-icons/build.mjs from icons.mjs: do not edit by hand. -->\n` +
-  `<svg xmlns="http://www.w3.org/2000/svg" style="display:none">\n  <style>${STYLE}</style>\n` +
-  names.map(n => `  <symbol id="i-${n}" viewBox="0 0 24 24"><g class="ic">${ICONS[n].svg}</g></symbol>`).join('\n') + '\n</svg>\n');
+
+/* ---------- the canonical sprite ---------- */
+const canon = join(here, '../design-system/assets/icons.svg');
+let sprite = await readFile(canon, 'utf8');
+const MARK = '/* ekhizmat-icons */';
+const rules = `    ${MARK} ${STYLE}`;
+sprite = sprite.includes(MARK)
+  ? sprite.replace(new RegExp(`^.*${MARK.replace(/[/*]/g, '\\$&')}.*$`, 'm'), rules)
+  : sprite.replace('</style>', `${rules}\n  </style>`);
+for (const n of names) {
+  const re = new RegExp(`<symbol id="i-${n}"[\\s\\S]*?</symbol>`);
+  if (!re.test(sprite)) throw new Error(`icons.svg has no symbol i-${n}`);
+  sprite = sprite.replace(re, `<symbol id="i-${n}" viewBox="0 0 24 24"><g class="ic">${APP[n].svg}</g></symbol>`);
+}
+await writeFile(canon, sprite);
+
+if (process.argv.includes('--tokens')) {
+  const activePal = APP_FLAG === 'v3' ? PALETTE3 : PALETTE12;
+  for (const mode of ['light', 'dark']) {
+    console.log(`/* ${mode} (${APP_FLAG}) */\n` + Object.entries(activePal[mode]).map(([n, [a, b2]]) => `  --ic-${n}: ${a}; --ic-${n}-2: ${b2};`).join('\n'));
+  }
+}
 
 /* ---------- specimen ---------- */
-const NEW = n => `<svg aria-hidden="true"><use href="sprite.svg#i-${n}"/></svg>`;
-const OLD = n => `<svg class="old" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-${n}"/></svg>`;
+const ACT = n => `<svg aria-hidden="true"><use data-n="${n}" href="v3/sprite.svg#i-${n}"/></svg>`;
+const P1 = n => `<svg aria-hidden="true"><use href="sprite.svg#i-${n}"/></svg>`;
+const P2 = n => `<svg aria-hidden="true"><use href="v2/sprite.svg#i-${n}"/></svg>`;
+const P3 = n => `<svg aria-hidden="true"><use href="v3/sprite.svg#i-${n}"/></svg>`;
 const raw = (inner, hue) => `<svg class="mark h-${hue}" viewBox="0 0 24 24" aria-hidden="true"><g class="ic">${inner}</g></svg>`;
 const HOME = ['cat-passport', 'cat-family', 'cat-edu', 'cat-health', 'cat-tax', 'cat-justice', 'cat-cert', 'cat-transport', 'cat-land', 'cat-culture', 'cat-gov', 'cat-other'];
-const chip = (n, draw) => `<div class="chip"><span class="glyph h-${ICONS[n].hue}">${draw(n)}</span><span>${ICONS[n].ru}</span></div>`;
-const card = n => `<li class="card"><span class="glyph big h-${ICONS[n].hue}">${NEW(n)}</span>
-      <p class="name">${ICONS[n].ru}</p><p class="draws">${ICONS[n].draws}</p>
-      <span class="was" title="Current icon">${OLD(n)}</span></li>`;
+const chip = (n, draw, set, palClass) => `<div class="chip"><span class="glyph ${palClass} h-${set[n].hue}">${draw(n)}</span><span>${set[n].ru}</span></div>`;
+const dynGlyph = (n, extra = '') => `<span class="glyph ${extra} h-${ICONS3[n].hue}" data-h1="${ICONS[n].hue}" data-h3="${ICONS3[n].hue}">${ACT(n)}</span>`;
+const card = n => `<li class="card">${dynGlyph(n, 'big')}
+      <p class="name">${ICONS[n].ru}</p><p class="draws v1-only">${ICONS[n].draws}</p><p class="draws v2-only">${ICONS2[n].draws}</p><p class="draws v3-only">${ICONS3[n].draws}</p></li>`;
 const b = (...d) => `<path class="b" d="${d.join('')}"/>`;
 const MARKS = [
   [b(seal(12, 12, 8.5), C(12, 12, 2.4)), 'teal', 'Seal', 'Issued by the state. On the passport, the certificate, the accreditation.'],
@@ -64,7 +120,7 @@ const MARKS = [
   [b(four(12, 12, 4.2, 2)), 'rose', 'Four dots', 'The small ornament from the illustrations. It appears as the icon grows: on the cradle, the counter, the toqi.'],
 ];
 const SIZES = [16, 20, 24, 32, 48, 72];
-const SIZE_ICONS = ['cat-passport', 'cat-gov', 'cat-land', 'baby', 'retire'];
+const SIZE_ICONS = ['cat-passport', 'cat-transport', 'cat-tax', 'cat-gov', 'biz'];
 
 const html = `<!doctype html>
 <html lang="en" data-theme="light">
@@ -79,8 +135,13 @@ const html = `<!doctype html>
 <link rel="stylesheet" href="/design-system/tokens/motion.css">
 <style>
 ${STYLE}
-:root{${tokens('light')}}
-[data-theme="dark"]{${tokens('dark')}}
+:root, .pal-12{${tokensFrom(PALETTE12, 'light')}}
+[data-theme="dark"], [data-theme="dark"] .pal-12{${tokensFrom(PALETTE12, 'dark')} --icon-paper:var(--panel)}
+[data-pack="v3"], .pal-3{${tokensFrom(PALETTE3, 'light')}}
+[data-theme="dark"] [data-pack="v3"], [data-theme="dark"] .pal-3{${tokensFrom(PALETTE3, 'dark')} --icon-paper:var(--panel)}
+[data-pack="v1"] .v2-only, [data-pack="v1"] .v3-only, [data-pack="v1"] .v23-only{display:none}
+[data-pack="v2"] .v1-only, [data-pack="v2"] .v3-only{display:none}
+[data-pack="v3"] .v1-only, [data-pack="v3"] .v2-only{display:none}
 *{box-sizing:border-box}
 html{-webkit-font-smoothing:antialiased}
 body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:1rem; line-height:1.5}
@@ -102,17 +163,17 @@ section{margin-top:calc(var(--s-16) + var(--s-4))}
 .glyph{display:grid; place-items:center; flex:none; width:24px; height:24px}
 .glyph svg{display:block; width:24px; height:24px}
 .glyph.big, .glyph.big svg{width:56px; height:56px}
-${Object.keys(HUES).map(h => `.h-${h}{color:var(--ic-${h}); --icon-key:var(--ic-${h}-2)}`).join('')}
+.chip .glyph, .chip .glyph svg{width:28px; height:28px}
+${ALL_HUES.map(h => `.h-${h}{color:var(--ic-${h}); --icon-key:var(--ic-${h}-2)}`).join('')}
 .mark{width:40px; height:40px}
 [data-colour="one"] .glyph, [data-colour="one"] .mark{color:var(--ink); --icon-key:currentColor}
-.old{fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round}
-${Object.keys(HUES).map(h => `.chip .glyph.h-${h}:has(.old){color:var(--h-${h === 'cyan' ? 'slate' : h}-fg)}`).join('')}
+[data-colour="one"][data-pack="v2"] .glyph, [data-colour="one"][data-pack="v3"] .glyph{--icon-key:color-mix(in srgb, currentColor 36%, var(--panel))}
 
 /* the home catalogue, as apps/citizen/app.css draws it */
 .pair{display:grid; gap:var(--s-8); margin-top:var(--s-6)}
 .pair h3{margin:0 0 var(--s-3); font-size:var(--fs-14); font-weight:500; color:var(--ink-2)}
 .cats{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--s-2); max-width:760px}
-.chip{display:flex; align-items:center; gap:var(--s-4); min-height:56px; padding:var(--s-2) var(--s-3);
+.chip{display:flex; align-items:center; gap:var(--s-3); min-height:56px; padding:var(--s-2) var(--s-3);
   background:var(--panel); border-radius:var(--r-m); font-size:var(--fs-14); line-height:1.3}
 .chip span:last-child{max-width:7.5em; text-wrap:balance}
 
@@ -120,14 +181,13 @@ ${Object.keys(HUES).map(h => `.chip .glyph.h-${h}:has(.old){color:var(--h-${h ==
 .card{position:relative; padding:var(--s-6) var(--s-4) var(--s-4); background:var(--panel); border-radius:var(--r-l)}
 .card .name{margin-top:var(--s-4); font-size:var(--fs-14); font-weight:500}
 .card .draws{margin-top:2px; font-size:.8125rem; line-height:1.4; color:var(--ink-2); text-wrap:pretty}
-.was{position:absolute; top:var(--s-4); right:var(--s-4); color:var(--ink-3); opacity:.7}
-.was svg{display:block; width:20px; height:20px}
 .sub{margin:var(--s-10) 0 0; font-size:1.125rem; line-height:1.3; font-weight:600}
 
 .why{list-style:none; margin:var(--s-6) 0 0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--s-2)}
-.why li{display:grid; grid-template-columns:24px 1fr; gap:var(--s-4); align-items:center; padding:var(--s-3) var(--s-4); background:var(--panel); border-radius:var(--r-m)}
+.why li{display:grid; grid-template-columns:28px 1fr; gap:var(--s-4); align-items:center; padding:var(--s-3) var(--s-4); background:var(--panel); border-radius:var(--r-m)}
+.why .glyph, .why .glyph svg{width:28px; height:28px}
 .why b{display:block; font-size:var(--fs-14); font-weight:500}
-.why span span, .why div span{display:block; font-size:.8125rem; line-height:1.4; color:var(--ink-2); text-wrap:pretty}
+.why div span{display:block; font-size:.8125rem; line-height:1.4; color:var(--ink-2); text-wrap:pretty}
 .marks{list-style:none; margin:var(--s-6) 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s-8) var(--s-6)}
 .marks li{display:grid; grid-template-columns:40px 1fr; gap:var(--s-4); align-items:start}
 .marks b{display:block; font-weight:500}
@@ -138,14 +198,30 @@ ${Object.keys(HUES).map(h => `.chip .glyph.h-${h}:has(.old){color:var(--h-${h ==
 .sizes .row.hd{background:none; padding-block:0; font-size:.8125rem; color:var(--ink-2); font-variant-numeric:tabular-nums}
 .sizes .glyph{width:auto; height:auto}
 .sizes .glyph svg{width:var(--sz); height:var(--sz)}
-@media (max-width:820px){ .cats,.set{grid-template-columns:repeat(2, minmax(0, 1fr))} .marks,.why{grid-template-columns:1fr} }
+.pills{list-style:none; margin:var(--s-6) 0 0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:var(--s-4)}
+.pills li{display:grid; place-items:center; aspect-ratio:4 / 5; background:var(--pill); border:1px solid var(--pill-line); border-radius:999px}
+.pills .glyph{width:54%; height:auto; aspect-ratio:1}
+.pills .glyph svg{width:100%; height:100%}
+:root{--pill:#f6f6ea; --pill-line:#d9dcc3}
+[data-theme="dark"]{--pill:var(--panel); --pill-line:var(--line-in)}
+.how{margin:var(--s-6) 0 0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s-8) var(--s-6)}
+.how b{display:block; font-weight:500}
+.how span{display:block; font-size:var(--fs-14); line-height:1.4; color:var(--ink-2); text-wrap:pretty}
+@media (max-width:820px){ .cats,.set{grid-template-columns:repeat(2, minmax(0, 1fr))} .marks,.why,.how{grid-template-columns:1fr} .pills{grid-template-columns:repeat(3, minmax(0, 1fr))} }
 </style>
 </head>
-<body data-colour="hue">
+<body data-colour="hue" data-pack="v3">
 <main>
   <h1>eKhizmat icons</h1>
-  <p class="lead">Each icon is a solid shape with its details cut out of it, in the colour of its service. One piece in a lighter tone carries the meaning: the seal, the coin, the child, the dome. The colour says what kind of matter it is before the shape is read.</p>
+  <p class="lead v1-only">Pack 1, cut-out. Each icon is a solid shape with its details cut out of it, in the colour of its service. One piece in a lighter tone carries the meaning: the seal, the coin, the child, the dome. The colour says what kind of matter it is before the shape is read.</p>
+  <p class="lead v2-only">Pack 2, two-tone. The same twenty subjects in the same service colours, made the way paper cut-outs are: two blocks of one colour, a dark tone and a light one, laid straight on each other, with the small details in white.</p>
+  <p class="lead v3-only">Pack 3, sculpted gouache. Built from the ground up with organic, hand-curved silhouettes and a warm gouache palette anchored on cornflower blue, leaf green, and sunlit coral. Every subject has a bold, resonant shape and a semantic colour that carries meaning before the label is read.</p>
   <div class="controls">
+    <div class="seg" role="group" aria-label="Pack">
+      <button type="button" data-set="pack" data-v="v1" aria-pressed="false">Pack 1 · Cut-out</button>
+      <button type="button" data-set="pack" data-v="v2" aria-pressed="false">Pack 2 · Two-tone</button>
+      <button type="button" data-set="pack" data-v="v3" aria-pressed="true">Pack 3 · Sculpted</button>
+    </div>
     <div class="seg" role="group" aria-label="Colour">
       <button type="button" data-set="colour" data-v="hue" aria-pressed="true">Service colours</button>
       <button type="button" data-set="colour" data-v="one" aria-pressed="false">One colour</button>
@@ -156,31 +232,57 @@ ${Object.keys(HUES).map(h => `.chip .glyph.h-${h}:has(.old){color:var(--h-${h ==
     </div>
   </div>
 
+  <section class="v23-only">
+    <h2>The pack</h2>
+    <p class="note">All twenty, large, on the warm cream of the reference.</p>
+    <ul class="pills">${names.map(n => `<li title="${ICONS[n].ru}">${dynGlyph(n)}</li>`).join('')}</ul>
+  </section>
+
   <section>
     <h2>On the home page</h2>
-    <p class="note">The catalogue under the search, at its real size.</p>
+    <p class="note">The catalogue under the search, at its real 28px size, across all three packs.</p>
     <div class="pair">
-      <div><h3>Drawn for eKhizmat</h3><div class="cats">${HOME.map(n => chip(n, NEW)).join('')}</div></div>
-      <div><h3>Today, from the stock library</h3><div class="cats">${HOME.map(n => chip(n, OLD)).join('')}</div></div>
+      <div><h3>Pack 3 · Sculpted gouache, in the app today</h3><div class="cats">${HOME.map(n => chip(n, P3, ICONS3, 'pal-3')).join('')}</div></div>
+      <div><h3>Pack 2 · Two-tone</h3><div class="cats">${HOME.map(n => chip(n, P2, ICONS2, 'pal-12')).join('')}</div></div>
+      <div><h3>Pack 1 · Cut-out</h3><div class="cats">${HOME.map(n => chip(n, P1, ICONS, 'pal-12')).join('')}</div></div>
     </div>
   </section>
 
   <section>
     <h2>What each colour says</h2>
-    <p class="note">Warm colours are people and what they own, the blues are the state and its papers, the greens are wellbeing and “all in order”. Every colour sits at one lightness, so none shouts over the others, and none is red: red already means an error here.</p>
-    <ul class="why">${names.filter(n => n.startsWith('cat-')).map(n => `<li><span class="glyph h-${ICONS[n].hue}">${NEW(n)}</span><div><b>${ICONS[n].ru}</b><span>${ICONS[n].why}</span></div></li>`).join('')}</ul>
+    <p class="note v1-only">Warm colours are people and what they own, the blues are the state and its papers, the greens are wellbeing and “all in order”. Every colour sits at one lightness, so none shouts over the others, and none is red: red already means an error here.</p>
+    <p class="note v2-only">Warm colours are people and what they own, the blues are the state and its papers, the greens are wellbeing and “all in order”. Every colour sits at one lightness, so none shouts over the others, and none is red: red already means an error here.</p>
+    <p class="note v3-only">Anchored on the reference triad — calm cornflower blue, fresh botanical green, and warm sunlit coral — each category takes a curated gouache pair whose hue resonates with the service itself: warm tones for people, money, and hearth; crisp greens for health and merit; calm blues and slates for civic trust and law.</p>
+    <ul class="why">${names.filter(n => n.startsWith('cat-')).map(n => `<li>${dynGlyph(n)}<div><b>${ICONS[n].ru}</b><span class="v1-only">${ICONS[n].why}</span><span class="v2-only">${ICONS[n].why}</span><span class="v3-only">${ICONS3[n].why}</span></div></li>`).join('')}</ul>
   </section>
 
   <section>
     <h2>The set</h2>
-    <p class="note">The grey glyph in each corner is the icon it replaces.</p>
     <h3 class="sub">Service categories</h3>
     <ul class="set">${names.filter(n => n.startsWith('cat-')).map(card).join('')}</ul>
     <h3 class="sub">Life situations</h3>
     <ul class="set">${names.filter(n => !n.startsWith('cat-')).map(card).join('')}</ul>
   </section>
 
-  <section>
+  <section class="v3-only">
+    <h2>How pack 3 is made</h2>
+    <ul class="how">
+      <li><b>Organic sculpted forms</b><span>Every silhouette is hand-curved with optical poise — arched roofs, tapered legs, undulating rosettes, and soft cushions — never stiff boxes or thin wire strokes.</span></li>
+      <li><b>Gouache two-tone and crisp paper</b><span>Each icon pairs one rich gouache body colour with an airy pastel partner, keeping pure paper white for clean interior focal details like windows, arches, headlamps, and the percent sign.</span></li>
+      <li><b>Resonant semantic colour</b><span>Every colour pair is curated for clarity and warmth on both light and dark surfaces, so the hue communicates the domain before the title is read.</span></li>
+    </ul>
+  </section>
+
+  <section class="v2-only">
+    <h2>How pack 2 is made</h2>
+    <ul class="how">
+      <li><b>Two tones and white</b><span>A dark and a light tone of the service colour carry the shape in big blocks. White is kept for the small things: a line of text, a door, a headlight.</span></li>
+      <li><b>Laid on, not fitted</b><span>Pieces overlap like cut paper. Nothing is outlined and nothing needs a gap to be read.</span></li>
+      <li><b>Soft corners</b><span>Every corner is rounded a little, so nothing ends in a hard point. Sides stay straight and circles stay round.</span></li>
+    </ul>
+  </section>
+
+  <section class="v1-only">
     <h2>How the meaning carries</h2>
     <p class="note">The key piece never touches the body: a thin gap of paper always runs round it, so every icon still reads in a single colour. A few marks keep one meaning wherever they appear, so a sheet with a seal and a receipt with a percent are told apart at a glance.</p>
     <ul class="marks">${MARKS.map(([svg, hue, name, text]) => `<li>${raw(svg, hue)}<div><b>${name}</b><span>${text}</span></div></li>`).join('')}</ul>
@@ -188,10 +290,10 @@ ${Object.keys(HUES).map(h => `.chip .glyph.h-${h}:has(.old){color:var(--h-${h ==
 
   <section>
     <h2>Sizes</h2>
-    <p class="note">One drawing on a 24 grid. The silhouette holds at 16; the ornament shows as the icon grows.</p>
+    <p class="note">One drawing on a 24 grid. The silhouette holds at 16 and stays crisp and sculpted all the way up to 72.</p>
     <div class="sizes">
       <div class="row hd">${SIZES.map(s => `<span>${s}</span>`).join('')}</div>
-      ${SIZE_ICONS.map(n => `<div class="row">${SIZES.map(s => `<span class="glyph" style="--sz:${s}px">${NEW(n)}</span>`).join('')}</div>`).join('\n      ')}
+      ${SIZE_ICONS.map(n => `<div class="row">${SIZES.map(s => `<span class="glyph h-${ICONS3[n].hue}" data-h1="${ICONS[n].hue}" data-h3="${ICONS3[n].hue}" style="--sz:${s}px">${ACT(n)}</span>`).join('')}</div>`).join('\n      ')}
     </div>
   </section>
 </main>
@@ -199,6 +301,15 @@ ${Object.keys(HUES).map(h => `.chip .glyph.h-${h}:has(.old){color:var(--h-${h ==
   document.addEventListener('click', e => {
     const b = e.target.closest('button[data-set]'); if (!b) return;
     if (b.dataset.set === 'colour') document.body.dataset.colour = b.dataset.v;
+    else if (b.dataset.set === 'pack') {
+      const p = b.dataset.v;
+      document.body.dataset.pack = p;
+      const prefix = p === 'v1' ? '' : p + '/';
+      document.querySelectorAll('use[data-n]').forEach(u => u.setAttribute('href', prefix + 'sprite.svg#i-' + u.dataset.n));
+      document.querySelectorAll('[data-h1][data-h3]').forEach(el => {
+        el.className = el.className.replace(/\\bh-[a-z]+\\b/, 'h-' + (p === 'v3' ? el.dataset.h3 : el.dataset.h1));
+      });
+    }
     else document.documentElement.dataset.theme = b.dataset.v;
     b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   });
@@ -207,4 +318,4 @@ ${Object.keys(HUES).map(h => `.chip .glyph.h-${h}:has(.old){color:var(--h-${h ==
 </html>
 `;
 await writeFile(join(here, 'index.html'), html);
-console.log(`built ${names.length} icons`);
+console.log(`built ${names.length} icons across 3 packs (app sprite: ${APP_FLAG})`);
