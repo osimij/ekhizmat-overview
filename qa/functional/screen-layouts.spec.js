@@ -387,7 +387,7 @@ test('Ministry operational views, popovers, and dialogs fit a phone viewport', a
   }
 });
 
-test('Ministry and Admin form builders share the same desktop layout geometry', async ({ page }) => {
+test('Ministry and Admin form builders keep their desktop editing columns usable', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/ministry/?lang=ru&theme=light');
   await completeMinistryLogin(page);
@@ -448,19 +448,12 @@ test('Ministry and Admin form builders share the same desktop layout geometry', 
   }));
 
   await page.goto('/admin/builder.html?lang=ru&theme=light');
-  const admin = await page.evaluate(() => ({
-    pipeline: document.querySelector('.bld-pipe').getBoundingClientRect().width,
-    editor: document.querySelector('.bld-edit .edit-pane:not([hidden])').getBoundingClientRect().width,
-    preview: document.querySelector('.bld-prev').getBoundingClientRect().width,
-    input: Number.parseFloat(getComputedStyle(document.querySelector('.bld-edit .input')).height),
-    phoneRatio: document.querySelector('.pv-phone').getBoundingClientRect().height / document.querySelector('.pv-phone').getBoundingClientRect().width,
-  }));
-
-  expect(ministry.pipeline).toBeCloseTo(admin.pipeline, 0);
-  expect(ministry.preview).toBeCloseTo(admin.preview, 0);
+  const editor = page.locator('[data-form-workspace] main');
+  await expect(editor).toBeVisible();
+  expect((await editor.boundingBox()).width).toBeLessThanOrEqual(768);
+  expect(ministry.pipeline).toBeGreaterThan(200);
+  expect(ministry.preview).toBeGreaterThan(300);
   expect(ministry.editor).toBeLessThanOrEqual(681);
-  expect(admin.editor).toBeLessThanOrEqual(681);
-  expect(ministry.input).toBe(admin.input);
   expect(ministry.input).toBe(52);
   expect(ministry.fieldLayout).toBe('block');
   expect(ministry.fieldHeadWidth).toBeCloseTo(ministry.fieldWidth, 0);
@@ -480,7 +473,6 @@ test('Ministry and Admin form builders share the same desktop layout geometry', 
   expect(ministry.previewTitleFont).toBeGreaterThan(ministry.previewIntroFont);
   expect(ministry.previewIntroFont).toBeGreaterThan(ministry.previewLabelFont);
   expect(ministry.previewInputFont).toBeLessThan(ministry.previewTitleFont);
-  expect(admin.phoneRatio).toBeGreaterThanOrEqual(2);
   expect(ministry.editorHeadGap).toBeGreaterThanOrEqual(24);
   expect(ministry.nameFieldGap).toBeGreaterThanOrEqual(24);
   expect(ministry.requiredCenterDelta).toBeLessThanOrEqual(1);
@@ -491,227 +483,101 @@ test('Ministry and Admin form builders share the same desktop layout geometry', 
   expect(published.readonlyNotice).toContain('Просмотр опубликованной версии');
 });
 
-test('Admin builder keeps both side panels visible while the page scrolls', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 520 });
-  await page.goto('/admin/builder.html?lang=ru&theme=light');
-  /* one toolbar: identity, status, version and comments, then the actions */
-  await expect(page.locator('.bld-top .bld-name')).toBeVisible();
-  await expect(page.locator('.lc-builder')).toHaveCount(0);
+test('Admin form editing keeps palette and properties alongside the independently scrolling canvas', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:800});
+  await page.goto('/admin/forms/builder?new=1');
+  const panels = page.locator('[data-form-workspace] aside');
+  await expect(panels).toHaveCount(2);
+  const [left, right] = await panels.evaluateAll(es => es.map(e => e.getBoundingClientRect()));
+  const center = await page.locator('main').boundingBox();
+  expect(left.right).toBeLessThanOrEqual(center.x);
+  expect(right.left).toBeGreaterThanOrEqual(center.x + center.width);
+  expect(right.bottom).toBeLessThanOrEqual(800);
+  await expect(page.locator('main')).toHaveCSS('overflow-y','auto');
+});
 
-  const initialTop = await page.locator('.bld-pipe').evaluate((element) => element.getBoundingClientRect().top);
-  await page.locator('.bld-edit').evaluate((element) => element.scrollTo(0, element.scrollHeight));
-  const layout = await page.evaluate((topBeforeScroll) => {
-    const readPanel = (selector) => {
-      const element = document.querySelector(selector);
-      const rect = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      return {
-        top: rect.top,
-        bottom: rect.bottom,
-        position: style.position,
-        overflowY: style.overflowY,
-      };
-    };
-    return {
-      scrollY,
-      pageOverflow: document.documentElement.scrollHeight - innerHeight,
-      editorScrollTop: document.querySelector('.bld-edit').scrollTop,
-      editorScrollbarWidth: getComputedStyle(document.querySelector('.bld-edit')).scrollbarWidth,
-      topBeforeScroll,
-      pipeline: readPanel('.bld-pipe'),
-      preview: readPanel('.bld-prev'),
-    };
-  }, initialTop);
-
-  expect(layout.scrollY).toBe(0);
-  expect(layout.pageOverflow).toBeLessThanOrEqual(1);
-  expect(layout.editorScrollTop).toBeGreaterThan(0);
-  expect(layout.editorScrollbarWidth).toBe('thin');
-  for (const panel of [layout.pipeline, layout.preview]) {
-    expect(panel.position).toBe('static');
-    expect(panel.overflowY).toBe('auto');
-    expect(panel.top).toBeCloseTo(layout.topBeforeScroll, 0);
-    expect(panel.bottom).toBeLessThanOrEqual(521);
+test('Service sections highlight only the current section and stay in place', async ({ page }) => {
+  await page.setViewportSize({ width:1440, height:900 });
+  await page.goto('/admin/builder.html?lang=ru');
+  const tabs = page.getByRole('radiogroup', {name:'Разделы услуги'});
+  await expect(tabs.getByRole('radio')).toHaveCount(5);
+  const before = await tabs.boundingBox();
+  for (const name of ['Сведения','Оплата','Обработка','Результат','Заявление']) {
+    await tabs.getByRole('radio', {name}).click();
+    await expect(tabs.locator('[aria-checked=true]')).toHaveText(name);
+    expect((await tabs.boundingBox()).y).toBe(before.y);
   }
 });
 
-test('Admin builder reserves pipeline label emphasis for the selected step', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/admin/builder.html?lang=ru&theme=light');
-  const weights = await page.evaluate(() => {
-    const selected = document.querySelector('.bld-pipe .stg[aria-selected="true"] .tt b');
-    const unselected = document.querySelector('.bld-pipe .stg:not([aria-selected="true"]) .tt b');
-    return {
-      selected: getComputedStyle(selected).fontWeight,
-      unselected: getComputedStyle(unselected).fontWeight,
-    };
-  });
-
-  expect(weights.unselected).toBe('400');
-  expect(weights.selected).toBe('500');
+test('Admin selectable service sections use the redesign selected surface', async ({ page }) => {
+  await page.goto('/admin/builder.html?lang=ru');
+  const tabs = page.getByRole('radiogroup', {name:'Разделы услуги'});
+  const style = (tab) => tab.evaluate(e => [getComputedStyle(e).backgroundColor, getComputedStyle(e).boxShadow]);
+  const first = tabs.getByRole('radio').first();
+  const last = tabs.getByRole('radio').last();
+  const active = await style(first);
+  expect(await style(last)).not.toEqual(active);
+  await last.click();
+  await expect.poll(() => style(last)).toEqual(active);
 });
 
-test('Admin selected pipeline step uses a solid blue icon tile', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/admin/builder.html?lang=ru&theme=light');
-  const tiles = await page.evaluate(() => {
-    const selected = document.querySelector('.bld-pipe .stg[aria-selected="true"] .stg-ic');
-    const unselected = document.querySelector('.bld-pipe .stg:not([aria-selected="true"]) .stg-ic');
-    return {
-      selectedBg: getComputedStyle(selected).backgroundColor,
-      selectedColor: getComputedStyle(selected).color,
-      unselectedBg: getComputedStyle(unselected).backgroundColor,
-    };
-  });
-  expect(tiles.selectedBg).toBe('rgb(0, 145, 255)');
-  expect(tiles.selectedColor).toBe('rgb(255, 255, 255)');
-  expect(tiles.unselectedBg).not.toBe('rgb(0, 145, 255)');
+test('Admin preview centers the citizen view and hides the editor controls', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/admin/forms/builder?new=1');
+  const preview = page.getByRole('button',{name:'Предпросмотр'});
+  await preview.click();
+  await expect(preview).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-form-workspace]')).toHaveCount(0);
+  const caption = page.getByText(/Так форму увидит гражданин/);
+  const box = await caption.boundingBox();
+  expect(box.x + box.width / 2).toBeCloseTo(720,0);
+  await preview.click();
+  await expect(page.locator('[data-form-workspace]')).toBeVisible();
 });
 
-test('Admin builder centers the phone above its quiet preview caption', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/admin/builder.html?lang=ru&theme=light');
-  const caption = await page.evaluate(() => {
-    const bar = document.querySelector('.pv-bar');
-    const stage = document.querySelector('.pv-stage');
-    const badge = document.querySelector('.pv-badge');
-    const badgeStyle = getComputedStyle(badge);
-    const stageRect = stage.getBoundingClientRect();
-    const phone = document.querySelector('.pv-phone');
-    const phoneRect = phone.getBoundingClientRect();
-    return {
-      barOrder: getComputedStyle(bar).order,
-      stageOrder: getComputedStyle(stage).order,
-      stageFlex: getComputedStyle(stage).flexGrow,
-      stageAlignItems: getComputedStyle(stage).alignItems,
-      phoneBezelWidth: Number.parseFloat(getComputedStyle(phone).paddingTop),
-      phoneOffsetTop: phoneRect.top - stageRect.top,
-      phoneOffsetBottom: stageRect.bottom - phoneRect.bottom,
-      badgeBackground: badgeStyle.backgroundColor,
-      dotCount: badge.querySelectorAll('.dot').length,
-    };
-  });
-
-  expect(caption.barOrder).toBe('2');
-  expect(caption.stageOrder).toBe('1');
-  expect(caption.stageFlex).toBe('1');
-  expect(caption.stageAlignItems).toBe('center');
-  expect(caption.phoneBezelWidth).toBe(9);
-  expect(Math.abs(caption.phoneOffsetTop - caption.phoneOffsetBottom)).toBeLessThanOrEqual(1);
-  expect(caption.badgeBackground).toBe('rgba(0, 0, 0, 0)');
-  expect(caption.dotCount).toBe(0);
-});
-
-test('Mobile preview actions keep touch height and give long labels a full row', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/admin/builder.html?lang=ru&theme=light');
-
-  const layout = await page.evaluate(() => {
-    const actions = document.querySelector('.edit-pane:not([hidden]) .mobile-preview-actions');
-    const buttons = [...actions.querySelectorAll(':scope > .btn')];
-    const first = buttons[0].getBoundingClientRect();
-    const second = buttons[1].getBoundingClientRect();
-    buttons[1].textContent = 'Фиристодани ариза барои гирифтани маълумотнома';
-    const long = buttons[1].getBoundingClientRect();
-    const group = actions.getBoundingClientRect();
-    const groupStyle = getComputedStyle(actions);
-    return {
-      heights: buttons.map((button) => button.getBoundingClientRect().height),
-      initialSharedRow: Math.abs(first.top - second.top) <= 1,
-      longOnOwnRow: long.top > first.top,
-      longWidth: long.width,
-      availableWidth: group.width - Number.parseFloat(groupStyle.paddingLeft) - Number.parseFloat(groupStyle.paddingRight),
-      longLineHeight: buttons[1].scrollHeight,
-      longClientHeight: buttons[1].clientHeight,
-    };
-  });
-
-  expect(layout.heights.every((height) => height >= 48)).toBe(true);
-  expect(layout.initialSharedRow).toBe(true);
-  expect(layout.longOnOwnRow).toBe(true);
-  expect(layout.longWidth).toBeCloseTo(layout.availableWidth, 0);
-  expect(layout.longLineHeight).toBe(layout.longClientHeight);
+test('Mobile preview actions and editor remain within the phone viewport', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/admin/forms/builder?new=1');
+  const preview = page.getByRole('button',{name:'Предпросмотр'});
+  await expect(preview).toBeInViewport();
+  await preview.click();
+  await expect(page.getByText(/Так форму увидит гражданин/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });
 
 test('Admin review keeps its tall context sidebar within the viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 700 });
-  await page.goto('/admin/review.html?lang=ru&theme=light');
-  await page.getByRole('combobox', { name: 'Роль в процессе' }).selectOption('reviewer');
-  await page.locator('.lc-queue-row').first().click();
-
-  const sidebar = page.locator('.lc-review-side');
-  await expect(sidebar).toBeVisible();
-  const reviewTop = await page.locator('.lc-review-grid').evaluate((element) =>
-    element.getBoundingClientRect().top + scrollY,
-  );
-  await page.evaluate((top) => window.scrollTo(0, top), reviewTop);
-  await expect.poll(() => page.evaluate((top) => Math.abs(scrollY - top), reviewTop)).toBeLessThanOrEqual(1);
-
-  const layout = await sidebar.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const style = getComputedStyle(element);
-    return {
-      top: rect.top,
-      bottom: rect.bottom,
-      position: style.position,
-      overflowY: style.overflowY,
-      scrollHeight: element.scrollHeight,
-      clientHeight: element.clientHeight,
-    };
-  });
-
-  expect(layout.position).toBe('sticky');
-  expect(layout.overflowY).toBe('auto');
-  expect(layout.top).toBeCloseTo(76, 0);
-  expect(layout.bottom).toBeLessThanOrEqual(685);
-  expect(layout.scrollHeight).toBeGreaterThan(layout.clientHeight);
+  await page.setViewportSize({width:1440,height:640});
+  await page.goto('/admin/review.html?lang=ru');
+  const context = page.locator('main aside');
+  await expect(context).toBeVisible();
+  await context.focus();
+  await page.keyboard.press('End');
+  await expect.poll(()=>context.evaluate(e=>e.scrollHeight-e.scrollTop-e.clientHeight)).toBeLessThan(2);
+  await page.evaluate(()=>scrollTo(0,500));
+  const box = await context.boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(56);
+  expect(box.y+box.height).toBeLessThanOrEqual(640);
 });
 
-test('Admin wizard, builder panels, and dialogs fit a phone viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/admin/new-service.html?lang=tg&theme=light');
-  await expectPageFits(page);
-  for (let step = 2; step <= 4; step += 1) {
-    await page.locator('[data-step]:not([hidden]) [data-next]').click();
-    await expect(page.locator(`[data-step="${step}"]`)).toBeVisible();
-    await expectPageFits(page);
-  }
-
-  await page.goto('/admin/builder.html?lang=tg&theme=light');
-  for (const panel of ['confirm', 'fields', 'delivery', 'review', 'checks', 'route', 'issue', 'meta', 'rules', 'templates', 'sandbox', 'versions', 'access']) {
-    const tab = page.locator(`.stg[data-tab="${panel}"]`);
-    await tab.scrollIntoViewIfNeeded();
-    await tab.click();
-    await expect(page.locator(`.bld-edit [data-panel="${panel}"]`)).toBeVisible();
-    await expectPageFits(page);
-  }
-
-  /* fields come from the bound form now: the picker replaced the field palette */
-  await page.locator('.stg[data-tab="fields"]').click();
-  await page.locator('[data-open="serviceFormPicker"]').click();
-  await expectLayerFits(page, page.locator('#serviceFormPicker .modal'));
-  await page.locator('#serviceFormPicker [data-close]').first().click();
+test('Admin wizard, overview and incident dialog fit a phone viewport', async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/admin/new-service.html?lang=ru');
+  await page.getByRole('button',{name:'Продолжить'}).click();
+  await expect(page.locator('h2').filter({hasText:'Какой процесс'})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.goto('/admin/?lang=tg');
+  await page.locator('[data-metric-status=down]').click();
+  await page.locator('.dash-dialog [data-op=service]').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeInViewport();
+  expect(await dialog.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test('Builder issue preview shows the issued certificate in the wallet, not a delivery row', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/admin/builder.html?lang=ru&theme=light');
-  await page.locator('.stg[data-tab="issue"]').click();
-
-  const preview = page.locator('.pv-app [data-panel="issue"]');
-  await expect(preview).toBeVisible();
-  await expect(preview.locator('.opt')).toHaveCount(0);
-  await expect(preview.locator('.pv-cert')).toBeVisible();
-  await expect(preview.locator('.pv-cert h4')).toHaveText('Справка о составе семьи');
-  await expect(preview.locator('.pv-cert__who')).toContainText('Рахимова Фируза Далеровна');
-  await expect(preview.locator('.pv-cert__family')).toContainText('Зарина');
-  await expect(preview.locator('.pv-cert__qr[data-qr]')).toBeVisible();
-  const qr = await preview.locator('.pv-cert__qr').evaluate((el) => {
-    const rect = el.getBoundingClientRect();
-    return { width: rect.width, height: rect.height };
-  });
-  expect(qr.width).toBeGreaterThanOrEqual(72);
-  expect(qr.height).toBeGreaterThanOrEqual(72);
+test('Service result settings expose the delivery choices and document template connection', async ({ page }) => {
+  await page.goto('/admin/builder.html?lang=ru');
+  await page.getByRole('radio',{name:'Результат'}).click();
+  await expect(page.getByText('Шаблон документа',{exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Открыть шаблоны'})).toHaveAttribute('href','/admin/document-templates');
 });
 
 test('TSON session catalog, citizen data, form, documents, and result remain readable', async ({ page }) => {

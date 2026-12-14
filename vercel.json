@@ -4,6 +4,7 @@
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "rewrites": [{ "source": "/admin/:path*", "destination": "/admin/index.html" }],
   "headers": [
     {
       "source": "/design-system/assets/icons.svg",

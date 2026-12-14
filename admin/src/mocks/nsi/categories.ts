@@ -1,0 +1,67 @@
+/** Figma 144:2 — НСИ / Категории (55 rows, all root, order 10…610). Tg/En names for rows other than `certificate` are mock translations. */
+export interface Category {
+  code: string;
+  parentCode: string | null;
+  nameTg: string;
+  nameRu: string;
+  nameEn: string | null;
+  sortOrder: number | null;
+}
+
+export const categories: Category[] = [
+  { code: 'certificate', parentCode: null, nameTg: 'Маълумотномаҳо', nameRu: 'Справки', nameEn: 'Certificates', sortOrder: 10 },
+  { code: 'license', parentCode: null, nameTg: 'Иҷозатномаҳо/рухсатномаҳо', nameRu: 'Лицензии/разрешения', nameEn: 'Licenses and permits', sortOrder: 20 },
+  { code: 'health', parentCode: null, nameTg: 'Тандурустӣ', nameRu: 'Здоровье', nameEn: 'Health', sortOrder: 30 },
+  { code: 'transport', parentCode: null, nameTg: 'Нақлиёт ва шаҳодатнома', nameRu: 'Транспорт и права', nameEn: 'Transport and licences', sortOrder: 40 },
+  { code: 'family', parentCode: null, nameTg: 'Оила ва кӯдакон', nameRu: 'Семья и дети', nameEn: 'Family and children', sortOrder: 50 },
+  { code: 'education', parentCode: null, nameTg: 'Маориф', nameRu: 'Образование', nameEn: 'Education', sortOrder: 60 },
+  { code: 'documents', parentCode: null, nameTg: 'Ҳуҷҷатҳо ва шиноснома', nameRu: 'Документы и паспорт', nameEn: 'Documents and passport', sortOrder: 70 },
+  { code: 'taxes', parentCode: null, nameTg: 'Андозҳо ва ҷаримаҳо', nameRu: 'Налоги и штрафы', nameEn: 'Taxes and fines', sortOrder: 80 },
+  { code: 'realty', parentCode: null, nameTg: 'Замин ва амволи ғайриманқул', nameRu: 'Земля и недвижимость', nameEn: 'Land and real estate', sortOrder: 90 },
+  { code: 'justice', parentCode: null, nameTg: 'Адлия ва нотариат', nameRu: 'Юстиция и нотариат', nameEn: 'Justice and notary', sortOrder: 100 },
+  { code: 'culture', parentCode: null, nameTg: 'Фарҳанг, варзиш, сайёҳӣ', nameRu: 'Культура, спорт, туризм', nameEn: 'Culture, sport, tourism', sortOrder: 110 },
+  { code: 'other', parentCode: null, nameTg: 'Дигар', nameRu: 'Прочее', nameEn: 'Other', sortOrder: 120 },
+  { code: 'agencies', parentCode: null, nameTg: 'Идораҳо', nameRu: 'Ведомства', nameEn: 'Agencies', sortOrder: 130 },
+  { code: 'acceptance', parentCode: null, nameTg: 'Қабул', nameRu: 'Принятие', nameEn: 'Acceptance', sortOrder: 200 },
+  { code: 'act', parentCode: null, nameTg: 'Санад', nameRu: 'Акт', nameEn: 'Act', sortOrder: 210 },
+  { code: 'apostille', parentCode: null, nameTg: 'Апостил', nameRu: 'Апостиль', nameEn: 'Apostille', sortOrder: 220 },
+  { code: 'appendix', parentCode: null, nameTg: 'Замима', nameRu: 'Приложение', nameEn: 'Appendix', sortOrder: 230 },
+  { code: 'assignment', parentCode: null, nameTg: 'Супориш', nameRu: 'Задание', nameEn: 'Assignment', sortOrder: 240 },
+  { code: 'attestation', parentCode: null, nameTg: 'Шаҳодатнома', nameRu: 'Аттестат', nameEn: 'Attestation', sortOrder: 250 },
+  { code: 'booklet', parentCode: null, nameTg: 'Дафтарча', nameRu: 'Книжка', nameEn: 'Booklet', sortOrder: 260 },
+  { code: 'card', parentCode: null, nameTg: 'Корт', nameRu: 'Карта', nameEn: 'Card', sortOrder: 270 },
+  { code: 'case-file', parentCode: null, nameTg: 'Парванда', nameRu: 'Дело', nameEn: 'Case file', sortOrder: 280 },
+  { code: 'conclusion', parentCode: null, nameTg: 'Хулоса', nameRu: 'Заключение', nameEn: 'Conclusion', sortOrder: 290 },
+  { code: 'confirmation', parentCode: null, nameTg: 'Тасдиқ', nameRu: 'Подтверждение', nameEn: 'Confirmation', sortOrder: 300 },
+  { code: 'consent', parentCode: null, nameTg: 'Розигӣ', nameRu: 'Согласие', nameEn: 'Consent', sortOrder: 310 },
+  { code: 'contract', parentCode: null, nameTg: 'Шартнома', nameRu: 'Договор', nameEn: 'Contract', sortOrder: 320 },
+  { code: 'coordination', parentCode: null, nameTg: 'Мувофиқа', nameRu: 'Согласование', nameEn: 'Coordination', sortOrder: 330 },
+  { code: 'copy', parentCode: null, nameTg: 'Нусха', nameRu: 'Копия', nameEn: 'Copy', sortOrder: 340 },
+  { code: 'coupon', parentCode: null, nameTg: 'Талон', nameRu: 'Талон', nameEn: 'Coupon', sortOrder: 350 },
+  { code: 'decision', parentCode: null, nameTg: 'Қарор', nameRu: 'Решение', nameEn: 'Decision', sortOrder: 360 },
+  { code: 'declaration', parentCode: null, nameTg: 'Эъломия', nameRu: 'Декларация', nameEn: 'Declaration', sortOrder: 370 },
+  { code: 'diploma', parentCode: null, nameTg: 'Диплом', nameRu: 'Диплом', nameEn: 'Diploma', sortOrder: 380 },
+  { code: 'excise-mark', parentCode: null, nameTg: 'Тамғаи аксизӣ', nameRu: 'Акцизный знак', nameEn: 'Excise mark', sortOrder: 390 },
+  { code: 'extract', parentCode: null, nameTg: 'Иқтибос', nameRu: 'Выписка', nameEn: 'Extract', sortOrder: 400 },
+  { code: 'id-document', parentCode: null, nameTg: 'Шаҳодатнома', nameRu: 'Удостоверение', nameEn: 'ID document', sortOrder: 410 },
+  { code: 'information', parentCode: null, nameTg: 'Маълумот', nameRu: 'Информация', nameEn: 'Information', sortOrder: 420 },
+  { code: 'issuance', parentCode: null, nameTg: 'Ба расмият даровардан', nameRu: 'Оформление', nameEn: 'Issuance', sortOrder: 430 },
+  { code: 'leaflet', parentCode: null, nameTg: 'Варақа', nameRu: 'Листовка', nameEn: 'Leaflet', sortOrder: 440 },
+  { code: 'legalization', parentCode: null, nameTg: 'Қонунигардонӣ', nameRu: 'Легализация', nameEn: 'Legalization', sortOrder: 450 },
+  { code: 'notification', parentCode: null, nameTg: 'Огоҳинома', nameRu: 'Уведомление', nameEn: 'Notification', sortOrder: 460 },
+  { code: 'passport', parentCode: null, nameTg: 'Шиноснома', nameRu: 'Паспорт', nameEn: 'Passport', sortOrder: 470 },
+  { code: 'patent', parentCode: null, nameTg: 'Патент', nameRu: 'Патент', nameEn: 'Patent', sortOrder: 480 },
+  { code: 'permit', parentCode: null, nameTg: 'Иҷозат', nameRu: 'Разрешение', nameEn: 'Permit', sortOrder: 490 },
+  { code: 'presentation', parentCode: null, nameTg: 'Пешниҳод', nameRu: 'Предъявление', nameEn: 'Presentation', sortOrder: 500 },
+  { code: 'protest', parentCode: null, nameTg: 'Эътироз', nameRu: 'Протест', nameEn: 'Protest', sortOrder: 510 },
+  { code: 'record', parentCode: null, nameTg: 'Ба қайдгирӣ', nameRu: 'Учет', nameEn: 'Record', sortOrder: 520 },
+  { code: 'reference', parentCode: null, nameTg: 'Маълумотнома', nameRu: 'Справка', nameEn: 'Reference', sortOrder: 530 },
+  { code: 'registration', parentCode: null, nameTg: 'Бақайдгирӣ', nameRu: 'Регистрация', nameEn: 'Registration', sortOrder: 540 },
+  { code: 'registration-mark', parentCode: null, nameTg: 'Рақами давлатии бақайдгирӣ', nameRu: 'Государственный знак регистрации', nameEn: 'Registration mark', sortOrder: 550 },
+  { code: 'report', parentCode: null, nameTg: 'Ҳисобот', nameRu: 'Отчет', nameEn: 'Report', sortOrder: 560 },
+  { code: 'resolution', parentCode: null, nameTg: 'Қарор', nameRu: 'Постановление', nameEn: 'Resolution', sortOrder: 570 },
+  { code: 'technical-condition', parentCode: null, nameTg: 'Шарти техникӣ', nameRu: 'Техническое условие', nameEn: 'Technical condition', sortOrder: 580 },
+  { code: 'ticket', parentCode: null, nameTg: 'Чипта', nameRu: 'Билет', nameEn: 'Ticket', sortOrder: 590 },
+  { code: 'visa', parentCode: null, nameTg: 'Раводид', nameRu: 'Виза', nameEn: 'Visa', sortOrder: 600 },
+  { code: 'voucher', parentCode: null, nameTg: 'Роҳхат', nameRu: 'Путевка', nameEn: 'Voucher', sortOrder: 610 },
+];

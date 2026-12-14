@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Собственный процесс услуги 000188 (семейство typical-review). Маршрут, отличия от старого
+  портала и замены описаны в documentation процесса и в примечаниях на схеме.
+  Сводка по всем услугам: docs/runbooks/services-entry.md, «Собственные процессы услуг».
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="defs-svc-000188"
+                  targetNamespace="http://ekhizmat.tj/bpmn"
+                  exporter="eKhizmat" exporterVersion="1.0">
+  <bpmn:process id="svc-000188" name="000188 - Талон (листовка) технического осмотра"
+                isExecutable="true" camunda:historyTimeToLive="P30D">
+    <bpmn:documentation>Услуга 000188 «Талон (листовка) технического осмотра». Ведомство: Управление Государственной автомобильной инспекции МВД РТ (УГАИ МВД РТ) (agc-129). Заявитель: ФЛ (схема ЮЛ формами не используется).
+Маршрут старого портала: полностью автоматическая, без сотрудника: мастер (заявитель, ТС, требования; P1D) -> проверка ИНН (DMN) и формата госномера -> сведения о ТС из БДА по госномеру -> диагностическая карта, утильсбор, полис ОСАГО (диагностика не пройдена - назад в форму) -> кроме освобождённых: транспортный налог, штрафы, реестр должников; налог не оплачен - QR-счёт налога -> сбор (BILLING 527), 20 к.д. -> оплата и повторная проверка налога -> талон (модель, госномер, кузов, год, техпаспорт), срок действия = конец диагностики, выдача без подписи, SMS.
+Маршрут на платформе: подача -> сбор за талон 206 TJS (срок оплаты 20 дн., не оплачено - заявление закрывается) -> исполнитель готовит проект решения и отправляет его на подпись (prepareDecision) -> подписант утверждает его ЭЦП или возвращает исполнителю (signDecision); доработка заявителем - запрос уточнения -> одобрено: талон - подписанный бланк решения / отказано: фиксация отказа. Срок 3 р.д. считает домен по производственному календарю (SlaPolicy); таймеры обоих шагов P2D / P3D / P5D - квитанции напоминания, эскалации и нарушения срока.
+  - DMN-проверка ИНН -> правило поля формы;
+  - семь запросов в реестры (БДА, диагностика, утильсбор, ОСАГО, транспортный налог, штрафы, должники) -> проверка специалистом;
+  - QR-счёт транспортного налога вторым начислением -> не начисляется;
+  - выдача без сотрудника и без подписи, срок = конец диагностики -> решение «четыре глаза», срок в решении.</bpmn:documentation>
+    <bpmn:startEvent id="start" name="Заявление о талоне техосмотра подано">
+      <bpmn:documentation>Процесс стартует подачей заявления (переменные applicationId, serviceId, tenant). Черновик и шаги формы экземпляра процесса не имеют.</bpmn:documentation>
+      <bpmn:outgoing>fStart</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="fStart" sourceRef="start" targetRef="createCharge"/>
+    <bpmn:serviceTask id="createCharge" name="Сбор за талон: 206 TJS" camunda:type="external" camunda:topic="payment.charge.create">
+      <bpmn:documentation>Старый портал: сбор BILLING_SERVICE_ID 527 (20 к.д.) и отдельный QR-счёт транспортного налога. Здесь одно начисление FIXED 206 TJS, paymentTermDays 20; налог не начисляется.</bpmn:documentation>
+      <bpmn:incoming>fStart</bpmn:incoming>
+      <bpmn:outgoing>fCharge</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="fCharge" sourceRef="createCharge" targetRef="gwCharged"/>
+    <bpmn:exclusiveGateway id="gwCharged" name="Платная?" default="fNoCharge">
+      <bpmn:documentation>Тариф релиза платный: chargeRequired=true, срок оплаты paymentDueAt - 20 дн. от подачи (paymentTermDays тарифа).</bpmn:documentation>
+      <bpmn:incoming>fCharge</bpmn:incoming>
+      <bpmn:outgoing>fCharged</bpmn:outgoing>
+      <bpmn:outgoing>fNoCharge</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="fCharged" name="да" sourceRef="gwCharged" targetRef="gwPaymentWait">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${chargeRequired == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="fNoCharge" name="нет" sourceRef="gwCharged" targetRef="prepareDecision"/>
+    <bpmn:eventBasedGateway id="gwPaymentWait" name="Оплата или срок 20 дн.">
+      <bpmn:incoming>fCharged</bpmn:incoming>
+      <bpmn:outgoing>fWaitMessage</bpmn:outgoing>
+      <bpmn:outgoing>fWaitTimer</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:sequenceFlow id="fWaitMessage" sourceRef="gwPaymentWait" targetRef="waitPayment"/>
+    <bpmn:intermediateCatchEvent id="waitPayment" name="Оплата подтверждена">
+      <bpmn:incoming>fWaitMessage</bpmn:incoming>
+      <bpmn:outgoing>fPaid</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="msgDefPaid" messageRef="msgPaymentReceived"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="fPaid" sourceRef="waitPayment" targetRef="prepareDecision"/>
+    <bpmn:sequenceFlow id="fWaitTimer" sourceRef="gwPaymentWait" targetRef="paymentTimer"/>
+    <bpmn:intermediateCatchEvent id="paymentTimer" name="Срок оплаты 20 дн. истёк">
+      <bpmn:documentation>Отсечка - тот же момент, что записан в начислении payment-service (paymentDueAt).</bpmn:documentation>
+      <bpmn:incoming>fWaitTimer</bpmn:incoming>
+      <bpmn:outgoing>fTimeout</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timerDefPayment">
+        <bpmn:timeDate xsi:type="bpmn:tFormalExpression">${paymentDueAt}</bpmn:timeDate>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sequenceFlow id="fTimeout" sourceRef="paymentTimer" targetRef="closePaymentTimeout"/>
+    <bpmn:serviceTask id="closePaymentTimeout" name="Закрыть заявление: не оплачено в срок" camunda:type="external" camunda:topic="application.reject">
+      <bpmn:documentation>Закрывается только неоплаченное начисление; оплата, подтверждённая в эту минуту, снимает шаг граничным сообщением.</bpmn:documentation>
+      <bpmn:incoming>fTimeout</bpmn:incoming>
+      <bpmn:outgoing>fTimeoutClosed</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="latePayment" name="Оплата успела" attachedToRef="closePaymentTimeout" cancelActivity="true">
+      <bpmn:outgoing>fLatePaid</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="msgDefLatePaid" messageRef="msgPaymentReceived"/>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="fLatePaid" sourceRef="latePayment" targetRef="prepareDecision"/>
+    <bpmn:sequenceFlow id="fTimeoutClosed" sourceRef="closePaymentTimeout" targetRef="endPaymentTimeout"/>
+    <bpmn:endEvent id="endPaymentTimeout" name="Закрыто без оплаты">
+      <bpmn:incoming>fTimeoutClosed</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="prepareDecision" name="Проверка сведений о ТС и выдача талона: исполнитель готовит проект решения" camunda:candidateGroups="${tenant}:specialists">
+      <bpmn:documentation>Старый портал: проверки шли автоматически - DMN по ИНН, БДА по госномеру, диагностика, утильсбор, ОСАГО, налог, штрафы, должники. Коннекторов к этим реестрам у процесса нет: сведения сверяет исполнитель, срок действия талона - в решении; подписант утверждает ЭЦП. Этот шаг - исполнителя: его закрывает отправка проекта на подпись (durable COMPLETE_USER_TASK, decision=submitted); возврат проекта подписантом и отзыв с подписи приводят токен сюда снова.</bpmn:documentation>
+      <bpmn:incoming>fNoCharge</bpmn:incoming>
+      <bpmn:incoming>fPaid</bpmn:incoming>
+      <bpmn:incoming>fLatePaid</bpmn:incoming>
+      <bpmn:incoming>fReturned</bpmn:incoming>
+      <bpmn:outgoing>fPrepared</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="fPrepared" sourceRef="prepareDecision" targetRef="signDecision"/>
+    <bpmn:userTask id="signDecision" name="Проверка сведений о ТС и выдача талона: подписант утверждает ЭЦП или возвращает" camunda:candidateGroups="${tenant}:signers">
+      <bpmn:documentation>Подписант (specialist-signer ведомства с допуском к услуге, не автор проекта) утверждает проект ЭЦП - и одобрение, и отказ - или возвращает его исполнителю с причиной; отзыв проекта исполнителем действует так же. Подпись закрывает шаг с decision=approved / rejected и decisionId, возврат и отзыв - с decision=returned (durable COMPLETE_USER_TASK).</bpmn:documentation>
+      <bpmn:incoming>fPrepared</bpmn:incoming>
+      <bpmn:outgoing>fSigned</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="reviewReminder" name="2 дн." attachedToRef="prepareDecision" cancelActivity="false">
+      <bpmn:outgoing>fReviewReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timerDefReminder">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="fReviewReminder" sourceRef="reviewReminder" targetRef="notifyReviewReminder"/>
+    <bpmn:boundaryEvent id="signReminder" name="2 дн." attachedToRef="signDecision" cancelActivity="false">
+      <bpmn:outgoing>fSignReminder</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timerDefSignReminder">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P2D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="fSignReminder" sourceRef="signReminder" targetRef="notifyReviewReminder"/>
+    <bpmn:serviceTask id="notifyReviewReminder" name="Отметка: напоминание исполнителю или подписанту (2 дн.)" camunda:type="external" camunda:topic="notification.send">
+      <bpmn:documentation>Квитанция для кокпита. Напоминание и эскалацию по настоящему сроку дела (рабочие дни, пауза на уточнении) шлёт контроль сроков домена. Два входа: таймеры шага исполнителя и шага подписанта.</bpmn:documentation>
+      <bpmn:incoming>fReviewReminder</bpmn:incoming>
+      <bpmn:incoming>fSignReminder</bpmn:incoming>
+      <bpmn:outgoing>fReminderEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="fReminderEnd" sourceRef="notifyReviewReminder" targetRef="endReviewReminder"/>
+    <bpmn:endEvent id="endReviewReminder">
+      <bpmn:incoming>fReminderEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="reviewEscalation" name="3 дн." attachedToRef="prepareDecision" cancelActivity="false">
+      <bpmn:outgoing>fReviewEscalation</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timerDefEscalation">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="fReviewEscalation" sourceRef="reviewEscalation" targetRef="notifyReviewEscalation"/>
+    <bpmn:boundaryEvent id="signEscalation" name="3 дн." attachedToRef="signDecision" cancelActivity="false">
+      <bpmn:outgoing>fSignEscalation</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timerDefSignEscalation">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P3D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="fSignEscalation" sourceRef="signEscalation" targetRef="notifyReviewEscalation"/>
+    <bpmn:serviceTask id="notifyReviewEscalation" name="Отметка: эскалация руководителю (3 дн.)" camunda:type="external" camunda:topic="notification.send">
+      <bpmn:documentation>Квитанция для кокпита. Напоминание и эскалацию по настоящему сроку дела (рабочие дни, пауза на уточнении) шлёт контроль сроков домена. Два входа: таймеры шага исполнителя и шага подписанта.</bpmn:documentation>
+      <bpmn:incoming>fReviewEscalation</bpmn:incoming>
+      <bpmn:incoming>fSignEscalation</bpmn:incoming>
+      <bpmn:outgoing>fEscalationEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="fEscalationEnd" sourceRef="notifyReviewEscalation" targetRef="endReviewEscalation"/>
+    <bpmn:endEvent id="endReviewEscalation">
+      <bpmn:incoming>fEscalationEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="reviewBreach" name="5 дн." attachedToRef="prepareDecision" cancelActivity="false">
+      <bpmn:outgoing>fReviewBreach</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timerDefBreach">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="fReviewBreach" sourceRef="reviewBreach" targetRef="notifyReviewBreach"/>
+    <bpmn:boundaryEvent id="signBreach" name="5 дн." attachedToRef="signDecision" cancelActivity="false">
+      <bpmn:outgoing>fSignBreach</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="timerDefSignBreach">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P5D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="fSignBreach" sourceRef="signBreach" targetRef="notifyReviewBreach"/>
+    <bpmn:serviceTask id="notifyReviewBreach" name="Отметка: нарушение срока 3 р.д. (5 дн.)" camunda:type="external" camunda:topic="notification.send">
+      <bpmn:documentation>Квитанция для кокпита. Напоминание и эскалацию по настоящему сроку дела (рабочие дни, пауза на уточнении) шлёт контроль сроков домена. Два входа: таймеры шага исполнителя и шага подписанта.</bpmn:documentation>
+      <bpmn:incoming>fReviewBreach</bpmn:incoming>
+      <bpmn:incoming>fSignBreach</bpmn:incoming>
+      <bpmn:outgoing>fBreachEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="fBreachEnd" sourceRef="notifyReviewBreach" targetRef="endReviewBreach"/>
+    <bpmn:endEvent id="endReviewBreach">
+      <bpmn:incoming>fBreachEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="fSigned" sourceRef="signDecision" targetRef="gwDecision"/>
+    <bpmn:exclusiveGateway id="gwDecision" name="Решение подписанта" default="fRejected">
+      <bpmn:documentation>Ветвь по умолчанию - отказ: любое значение decision, кроме "approved" и "returned", ведёт на закрытие отказом. returned - проект вернул подписант или отозвал исполнитель: токен снова на шаге исполнителя.</bpmn:documentation>
+      <bpmn:incoming>fSigned</bpmn:incoming>
+      <bpmn:outgoing>fApproved</bpmn:outgoing>
+      <bpmn:outgoing>fReturned</bpmn:outgoing>
+      <bpmn:outgoing>fRejected</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="fApproved" name="одобрено" sourceRef="gwDecision" targetRef="notifyResult">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${decision == "approved"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="fReturned" name="возвращено исполнителю" sourceRef="gwDecision" targetRef="prepareDecision">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${decision == "returned"}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:serviceTask id="notifyResult" name="Выдать результат: талон (бланк решения)" camunda:type="external" camunda:topic="notification.send">
+      <bpmn:documentation>Старый портал: талон без подписи со сроком действия до конца диагностики. Здесь - бланк DECISION_APPROVED, подписанный ЭЦП в АРМ; срок действия указывает сотрудник.</bpmn:documentation>
+      <bpmn:incoming>fApproved</bpmn:incoming>
+      <bpmn:outgoing>fNotified</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="fNotified" sourceRef="notifyResult" targetRef="endApproved"/>
+    <bpmn:endEvent id="endApproved" name="Талон выдан">
+      <bpmn:incoming>fNotified</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="fRejected" name="отказано" sourceRef="gwDecision" targetRef="rejectApplication"/>
+    <bpmn:serviceTask id="rejectApplication" name="Зафиксировать отказ" camunda:type="external" camunda:topic="application.reject">
+      <bpmn:documentation>Отказ доказывает подписанное решение «отказано» (причина обязательна, бланк DECISION_REJECTED); об отказе заявитель узнаёт сменой статуса, второго уведомления нет.</bpmn:documentation>
+      <bpmn:incoming>fRejected</bpmn:incoming>
+      <bpmn:outgoing>fRejectRecorded</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="fRejectRecorded" sourceRef="rejectApplication" targetRef="endRejected"/>
+    <bpmn:endEvent id="endRejected" name="Отказано">
+      <bpmn:incoming>fRejectRecorded</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:textAnnotation id="note_start">
+      <bpmn:text>Старый портал: схема ФЛ; схема ЮЛ в выгрузке есть, но формы на неё не ссылаются.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="assoc_start" sourceRef="start" targetRef="note_start" associationDirection="None"/>
+    <bpmn:textAnnotation id="note_createCharge">
+      <bpmn:text>Старый портал: сбор (BILLING 527) и отдельный QR-счёт транспортного налога. Здесь одно начисление 206 TJS; налог не начисляется.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="assoc_createCharge" sourceRef="createCharge" targetRef="note_createCharge" associationDirection="None"/>
+    <bpmn:textAnnotation id="note_prepareDecision">
+      <bpmn:text>Старый портал: автоматически - DMN-проверка ИНН, БДА, диагностика, утильсбор, ОСАГО, налог, штрафы, должники, выдача без сотрудника. Здесь сведения сверяет специалист, подписант утверждает. Срок 3 р.д. задан при вводе.</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="assoc_prepareDecision" sourceRef="prepareDecision" targetRef="note_prepareDecision" associationDirection="None"/>
+  </bpmn:process>
+  <bpmn:message id="msgPaymentReceived" name="payment-received"/>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_svc_000188">
+    <bpmndi:BPMNPlane id="BPMNPlane_svc_000188" bpmnElement="svc-000188">
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="160" y="382" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="createCharge_di" bpmnElement="createCharge"><dc:Bounds x="240" y="360" width="160" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwCharged_di" bpmnElement="gwCharged" isMarkerVisible="true"><dc:Bounds x="450" y="375" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="430" y="438" width="90" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwPaymentWait_di" bpmnElement="gwPaymentWait"><dc:Bounds x="550" y="375" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="530" y="338" width="90" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="waitPayment_di" bpmnElement="waitPayment"><dc:Bounds x="662" y="382" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="paymentTimer_di" bpmnElement="paymentTimer"><dc:Bounds x="557" y="522" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="closePaymentTimeout_di" bpmnElement="closePaymentTimeout"><dc:Bounds x="640" y="500" width="160" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="latePayment_di" bpmnElement="latePayment"><dc:Bounds x="752" y="482" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="700" y="452" width="62" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endPaymentTimeout_di" bpmnElement="endPaymentTimeout"><dc:Bounds x="852" y="522" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="prepareDecision_di" bpmnElement="prepareDecision"><dc:Bounds x="920" y="360" width="200" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="signDecision_di" bpmnElement="signDecision"><dc:Bounds x="1340" y="360" width="200" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reviewReminder_di" bpmnElement="reviewReminder"><dc:Bounds x="972" y="422" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="998" y="462" width="34" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="signReminder_di" bpmnElement="signReminder"><dc:Bounds x="1392" y="422" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1418" y="462" width="34" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notifyReviewReminder_di" bpmnElement="notifyReviewReminder"><dc:Bounds x="1140" y="620" width="160" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endReviewReminder_di" bpmnElement="endReviewReminder"><dc:Bounds x="1202" y="712" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reviewEscalation_di" bpmnElement="reviewEscalation"><dc:Bounds x="1032" y="422" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1058" y="462" width="34" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="signEscalation_di" bpmnElement="signEscalation"><dc:Bounds x="1452" y="422" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1478" y="462" width="34" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notifyReviewEscalation_di" bpmnElement="notifyReviewEscalation"><dc:Bounds x="1140" y="760" width="160" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endReviewEscalation_di" bpmnElement="endReviewEscalation"><dc:Bounds x="1202" y="852" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reviewBreach_di" bpmnElement="reviewBreach"><dc:Bounds x="1092" y="422" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1118" y="462" width="34" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="signBreach_di" bpmnElement="signBreach"><dc:Bounds x="1512" y="422" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="1538" y="462" width="34" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notifyReviewBreach_di" bpmnElement="notifyReviewBreach"><dc:Bounds x="1140" y="900" width="160" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endReviewBreach_di" bpmnElement="endReviewBreach"><dc:Bounds x="1202" y="992" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwDecision_di" bpmnElement="gwDecision" isMarkerVisible="true"><dc:Bounds x="1600" y="375" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1580" y="438" width="90" height="27"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rejectApplication_di" bpmnElement="rejectApplication"><dc:Bounds x="1720" y="500" width="160" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endRejected_di" bpmnElement="endRejected"><dc:Bounds x="1942" y="522" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notifyResult_di" bpmnElement="notifyResult"><dc:Bounds x="1720" y="360" width="160" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="endApproved_di" bpmnElement="endApproved"><dc:Bounds x="1942" y="382" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note_start_di" bpmnElement="note_start"><dc:Bounds x="20" y="232" width="330" height="48"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note_createCharge_di" bpmnElement="note_createCharge"><dc:Bounds x="370" y="217" width="330" height="63"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="note_prepareDecision_di" bpmnElement="note_prepareDecision"><dc:Bounds x="855" y="187" width="330" height="93"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="assoc_start_di" bpmnElement="assoc_start"><di:waypoint x="178" y="382"/><di:waypoint x="178" y="280"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="assoc_createCharge_di" bpmnElement="assoc_createCharge"><di:waypoint x="320" y="360"/><di:waypoint x="380" y="280"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="assoc_prepareDecision_di" bpmnElement="assoc_prepareDecision"><di:waypoint x="1020" y="360"/><di:waypoint x="1020" y="280"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fStart_di" bpmnElement="fStart"><di:waypoint x="196" y="400"/><di:waypoint x="240" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fCharge_di" bpmnElement="fCharge"><di:waypoint x="400" y="400"/><di:waypoint x="450" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fCharged_di" bpmnElement="fCharged"><di:waypoint x="500" y="400"/><di:waypoint x="550" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fNoCharge_di" bpmnElement="fNoCharge"><di:waypoint x="475" y="375"/><di:waypoint x="475" y="300"/><di:waypoint x="960" y="300"/><di:waypoint x="960" y="360"/><bpmndi:BPMNLabel><dc:Bounds x="482" y="278" width="40" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fWaitMessage_di" bpmnElement="fWaitMessage"><di:waypoint x="600" y="400"/><di:waypoint x="662" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fPaid_di" bpmnElement="fPaid"><di:waypoint x="698" y="400"/><di:waypoint x="920" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fWaitTimer_di" bpmnElement="fWaitTimer"><di:waypoint x="575" y="425"/><di:waypoint x="575" y="522"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fTimeout_di" bpmnElement="fTimeout"><di:waypoint x="593" y="540"/><di:waypoint x="640" y="540"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fLatePaid_di" bpmnElement="fLatePaid"><di:waypoint x="770" y="482"/><di:waypoint x="770" y="470"/><di:waypoint x="900" y="470"/><di:waypoint x="900" y="425"/><di:waypoint x="920" y="425"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fTimeoutClosed_di" bpmnElement="fTimeoutClosed"><di:waypoint x="800" y="540"/><di:waypoint x="852" y="540"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fPrepared_di" bpmnElement="fPrepared"><di:waypoint x="1120" y="400"/><di:waypoint x="1340" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fSigned_di" bpmnElement="fSigned"><di:waypoint x="1540" y="400"/><di:waypoint x="1600" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fReturned_di" bpmnElement="fReturned"><di:waypoint x="1625" y="375"/><di:waypoint x="1625" y="320"/><di:waypoint x="1060" y="320"/><di:waypoint x="1060" y="360"/><bpmndi:BPMNLabel><dc:Bounds x="1250" y="304" width="160" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fRejected_di" bpmnElement="fRejected"><di:waypoint x="1625" y="425"/><di:waypoint x="1625" y="540"/><di:waypoint x="1720" y="540"/><bpmndi:BPMNLabel><dc:Bounds x="1632" y="470" width="50" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fRejectRecorded_di" bpmnElement="fRejectRecorded"><di:waypoint x="1880" y="540"/><di:waypoint x="1942" y="540"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fReviewReminder_di" bpmnElement="fReviewReminder"><di:waypoint x="990" y="458"/><di:waypoint x="990" y="660"/><di:waypoint x="1140" y="660"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fSignReminder_di" bpmnElement="fSignReminder"><di:waypoint x="1410" y="458"/><di:waypoint x="1410" y="660"/><di:waypoint x="1300" y="660"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fReminderEnd_di" bpmnElement="fReminderEnd"><di:waypoint x="1220" y="700"/><di:waypoint x="1220" y="712"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fReviewEscalation_di" bpmnElement="fReviewEscalation"><di:waypoint x="1050" y="458"/><di:waypoint x="1050" y="800"/><di:waypoint x="1140" y="800"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fSignEscalation_di" bpmnElement="fSignEscalation"><di:waypoint x="1470" y="458"/><di:waypoint x="1470" y="800"/><di:waypoint x="1300" y="800"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fEscalationEnd_di" bpmnElement="fEscalationEnd"><di:waypoint x="1220" y="840"/><di:waypoint x="1220" y="852"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fReviewBreach_di" bpmnElement="fReviewBreach"><di:waypoint x="1110" y="458"/><di:waypoint x="1110" y="940"/><di:waypoint x="1140" y="940"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fSignBreach_di" bpmnElement="fSignBreach"><di:waypoint x="1530" y="458"/><di:waypoint x="1530" y="940"/><di:waypoint x="1300" y="940"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fBreachEnd_di" bpmnElement="fBreachEnd"><di:waypoint x="1220" y="980"/><di:waypoint x="1220" y="992"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fApproved_di" bpmnElement="fApproved"><di:waypoint x="1650" y="400"/><di:waypoint x="1720" y="400"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fNotified_di" bpmnElement="fNotified"><di:waypoint x="1880" y="400"/><di:waypoint x="1942" y="400"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

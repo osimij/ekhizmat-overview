@@ -49,14 +49,10 @@ test('every platform and nested scroll surface uses the shared subtle scrollbar'
   expect(new Set(mobileWidths)).toEqual(new Set(['thin']));
 
   await page.goto('/admin/builder.html?theme=light');
-  const builderWidths = await page.locator('.bld-edit, .bld-pipe, .bld-prev').evaluateAll((elements) =>
+  const builderWidths = await page.locator('[data-form-workspace] main, [data-form-workspace] aside').evaluateAll((elements) =>
     elements.map((element) => getComputedStyle(element).scrollbarWidth),
   );
   expect(new Set(builderWidths)).toEqual(new Set(['thin']));
-  /* the one sanctioned exception (design-guide §5): inside a device mockup the
-     artifact imitates the target OS, whose scrollbars are overlays */
-  await expect(page.locator('.pv-app')).toHaveCSS('scrollbar-width', 'none');
-
   await page.goto('/design-system/styleguide.html?theme=light');
   const sample = await page.locator('.sg-scroll-demo').evaluate((element) => ({
     width: getComputedStyle(element).scrollbarWidth,
@@ -79,7 +75,7 @@ test('nothing rubber-bands under a mouse or trackpad, on every platform', async 
     expect(behavior, route).toEqual([['none', 'auto'], ['none', 'auto']]);
   }
   await page.goto('/admin/services.html?theme=light');
-  await expect(page.locator('.ekh-side')).toHaveCSS('overscroll-behavior-y', 'none');
+  await expect(page.locator('aside nav')).toHaveCSS('overscroll-behavior-y', 'none');
 });
 
 test('a vertical wheel over a sideways row or a console body still scrolls the page', async ({ page }) => {
@@ -99,7 +95,7 @@ test('a vertical wheel over a sideways row or a console body still scrolls the p
   await wheelOver('#cats');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/admin/services.html?theme=light');
-  await wheelOver('.adm-body');
+  await wheelOver('main');
 });
 
 test.describe('on a touch phone', () => {
@@ -307,14 +303,13 @@ test('citizen search, sign-in dialog and shared switcher work', async ({ page })
 
 test('admin registry to builder route remains intact', async ({ page }) => {
   await page.goto('/admin/services.html');
-  await expect(page.locator('.bp-bar')).toBeHidden();
-  await page.getByRole('link', { name: /Хизмати нав/ }).first().click();
-  await expect(page).toHaveURL(/new-service\.html/);
-  await page.goto('/admin/builder.html');
-  await expect(page.locator('.bld-work')).toBeVisible();
-  await expect(page.locator('#serviceFormSelection')).toBeVisible();
-  await page.locator('[data-open="serviceFormPicker"]').click();
-  await expect(page.locator('#serviceFormPicker')).toBeVisible();
+  await page.getByRole('link', { name: 'Новая услуга' }).click();
+  await expect(page).toHaveURL(/admin\/services\/new/);
+  await page.goBack();
+  await page.getByRole('list', { name: 'Реестр услуг' }).getByRole('link').first().click();
+  await expect(page).toHaveURL(/admin\/services\/builder\?serviceId=/);
+  await expect(page.getByRole('radiogroup', { name: 'Разделы услуги' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Шаги формы' })).toBeVisible();
 });
 
 test('ministry and TSON boot their operational gates', async ({ page }) => {

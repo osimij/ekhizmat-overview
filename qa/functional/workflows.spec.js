@@ -476,14 +476,12 @@ test('Ministry workers can create a form and hand it to the shared review queue'
   await expect(page.locator('.form-lock-note')).toBeVisible();
   await expect(page.locator('[data-act="form-send"]')).toHaveCount(0);
 
-  await page.goto('/admin/review.html?lang=ru&theme=light');
-  await page.locator('[data-lc-role]').selectOption('reviewer');
-  /* The reviewer queue lists the catalogue record, so it shows that record's
-     own name — what this asserts is the hand-off itself: the service Ministry
-     just sent is waiting in the reviewer's in-review queue. */
-  const reviewRow = page.locator('#lowCodeReview .lc-queue-row[data-lc-service="ngo-registration"]');
-  await expect(reviewRow).toBeVisible();
-  await expect(reviewRow.locator('.status-icon[aria-label="На рассмотрении"]')).toBeVisible();
+  await page.goto('/admin/?lang=ru&theme=light&login=approver.demo');
+  const row = page.locator('[data-key="JUS-07:1"]');
+  await expect(row.locator('..')).toContainText('общественного объединения');
+  await row.click();
+  await page.locator('.dash-dialog [data-key="JUS-NGO:1"]').click();
+  await expect(page.locator('.dash-dialog')).toContainText('Цель обращения');
 });
 
 test('TSON MFA reaches the shift dashboard and exposes operational start', async ({ page }) => {
@@ -1245,49 +1243,24 @@ test('TSON registration runs phone, passport, face and keeps its attestation abo
   expect(Math.abs(geometry.actions[0].width - geometry.actions[1].width)).toBeLessThanOrEqual(1);
 });
 
-test('Admin wizard → builder → review: the full authoring and publishing loop', async ({ page }) => {
-  await page.goto('/admin/services.html');
-  await page.evaluate(() => localStorage.removeItem('ekh.demo.lowcode.v2'));
-
-  /* the wizard sets the audience and ends in the constructor */
-  await page.goto('/admin/new-service.html?lang=tg&theme=light');
-  await expect(page.locator('[name="audience"]')).toHaveCount(3);
-  await expect(page.locator('[data-lc-audience="guest"]')).toBeChecked();
-  for (let step = 2; step <= 4; step += 1) {
-    await page.locator('[data-step]:not([hidden]) [data-next]').click();
-    await expect(page.locator(`[data-step="${step}"]`)).toBeVisible();
-    await expectSameActionHeight(page, `[data-step="${step}"] .j-acts`, step === 4 ? 3 : 2);
+test('Admin service draft moves through review and publication under separate roles', async ({ page }) => {
+  await page.goto('/admin/?lang=ru&login=editor.demo');
+  await page.locator('[data-op=new][data-key=service]').click();
+  await page.locator('[name=name]').fill('Заявление о смене имени');
+  await page.locator('[name=description]').fill('Обработка заявления в ведомстве');
+  await page.locator('[data-op=create]').click();
+  await page.locator('[data-op=submit]').click();
+  await expect(page.getByRole('dialog')).toContainText('На согласовании');
+  await page.keyboard.press('Escape');
+  for (const [role,action] of [['approver','approve'],['publisher','publish']]) {
+    await page.locator('[data-lc-role]').selectOption(role);
+    await page.getByRole('button', { name: /Заявление о смене имени/ }).click();
+    await page.locator('[data-op='+action+']').click();
+    if (action === 'publish') await page.locator('[data-op=confirm]').click();
+    await expect(page.locator('.dash-dialog [role=status]')).toContainText(action === 'approve' ? 'Согласовано' : 'Опубликовано');
+    await page.keyboard.press('Escape');
   }
-  await page.locator('#openServiceBuilder').click();
-  await expect(page).toHaveURL(/builder\.html/);
-
-  /* the builder has one toolbar and reads its fields from the bound form */
-  await page.goto('/admin/builder.html?lang=tg&theme=light');
-  await expect(page.locator('.lc-builder')).toHaveCount(0);
-  await expect(page.locator('#fbList')).toHaveCount(0);
-  await expect(page.locator('.bld-top [data-lc-role]')).toHaveCount(1);
-  await expect(page.locator('#serviceFormSelection .attached-form-card')).toBeVisible();
-  const bound = await page.locator('#serviceFormReadonlyFields .service-readonly-field').count();
-  await expect(page.locator('#stgFieldsCount')).toHaveText(String(bound));
-  await expect(page.locator('#publishBtn')).toBeDisabled();
-
-  /* the demo role drives what the queue offers, and the workflow moves */
-  await page.goto('/admin/review.html?lang=ru&theme=light');
-  await page.locator('[data-lc-role]').selectOption('reviewer');
-  await page.locator('[data-lc-service="ngo-registration"]').click();
-  await expect(page.locator('.lc-detail-head h1')).toBeVisible();
-  await expect(page.locator('.lc-overview-banner')).toHaveCount(0);
-  await expect(page).toHaveURL(/service=ngo-registration/);
-
-  await page.locator('#lcComment').fill('Уточните срок действия выписки.');
-  await page.locator('[data-lc-action="ADD_COMMENT"]').click();
-  await expect(page.locator('.lc-comment')).toHaveCount(1);
-  await page.locator('[data-lc-action="APPROVE"]').click();
-  await expect(page.locator('.lc-detail-head .status-icon[aria-label="Подтверждено"]')).toBeVisible();
-
-  await page.locator('[data-lc-role]').selectOption('portal-admin');
-  await page.locator('[data-lc-service="ngo-registration"]').click();
-  await page.locator('[data-lc-action="PUBLISH"]').click();
-  await page.locator('[data-lc-confirm="PUBLISH"]').click();
-  await expect(page.locator('.lc-detail-head .status-icon[aria-label="Опубликовано"]')).toBeVisible();
+  await page.locator('[data-lc-role]').selectOption('admin');
+  await expect(page.locator('[data-metric-status=total] .big')).toHaveText('39');
+  await expect(page.locator('[data-metric-status=published] .big')).toHaveText('25');
 });

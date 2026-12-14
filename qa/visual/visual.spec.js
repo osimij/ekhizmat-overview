@@ -17,9 +17,9 @@ test('citizen mobile reference', async ({ page }) => {
 });
 
 for (const variant of [{ theme: 'light', lang: 'ru' }, { theme: 'dark', lang: 'tg' }]) {
-  test(`four platforms desktop ${variant.theme}/${variant.lang} reference matrix`, async ({ page }) => {
+  test(`public and staff platforms desktop ${variant.theme}/${variant.lang} reference matrix`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const platform of ['citizen', 'tson', 'ministry', 'admin']) {
+    for (const platform of ['citizen', 'tson', 'ministry']) {
       await page.goto(`/${platform}/?present=1&theme=${variant.theme}&lang=${variant.lang}`, { waitUntil: 'networkidle' });
       await expect(page.locator('[data-shared-platform-switcher]')).toBeVisible();
       if (platform === 'tson') await expect(page.locator('#screen .login')).toBeVisible();
@@ -69,9 +69,7 @@ test('ЦОН centre and leadership dashboard references', async ({ page }) => {
 test('Low Code review workspace reference', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/admin/review.html?present=1&theme=light&lang=ru');
-  await page.evaluate(() => localStorage.removeItem('ekh.demo.lowcode'));
-  await page.reload();
-  await expect(page.locator('#lowCodeReview .lc-queue-panel')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Данные публикации' })).toBeVisible();
   await expect(page).toHaveScreenshot('admin-lowcode-review-light-ru.png', { fullPage: true, animations: 'disabled' });
 });
 
@@ -90,12 +88,19 @@ test('August feedback citizen payments and document detail references', async ({
   await expect(page).toHaveScreenshot('citizen-document-detail-desktop-light-ru.png', { animations: 'disabled', maxDiffPixelRatio: 0.001 });
 });
 
-test('August feedback admin dashboard reference', async ({ page }) => {
-  await page.setViewportSize({ width: 1536, height: 1000 });
-  await page.goto('/admin/?present=1&theme=light&lang=ru');
-  await expect(page.locator('[data-metric-status]')).toHaveCount(6);
-  await expect(page).toHaveScreenshot('admin-business-dashboard-light-ru.png', { fullPage: true, animations: 'disabled', maxDiffPixelRatio: 0.001 });
-});
+// Check admin independently so a change to another platform doesn't prevent these comparisons.
+for (const [theme, lang] of [['light', 'ru'], ['dark', 'tg']]) {
+  for (const [view, width, height] of [['desktop',1440,900], ['business-dashboard',1536,1000]]) {
+    test(`Admin overview ${view} ${theme}/${lang}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/admin/?present=1&theme=${theme}&lang=${lang}`);
+      await expect(page.locator('[data-metric-status]')).toHaveCount(6);
+      await expect(page).toHaveScreenshot(`admin-${view}-${theme}-${lang}.png`, {
+        fullPage: true, animations: 'disabled', maxDiffPixelRatio: view === 'desktop' ? 0 : 0.001,
+      });
+    });
+  }
+}
 
 test('August feedback dark/Tajik references', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -109,9 +114,4 @@ test('August feedback dark/Tajik references', async ({ page }) => {
   await page.locator('[data-pane="docs"]').click();
   await page.locator('[data-doc-id="passport"] .doc-open').click();
   await expect(page).toHaveScreenshot('citizen-document-detail-desktop-dark-tg.png', { animations: 'disabled', maxDiffPixelRatio: 0.001 });
-
-  await page.setViewportSize({ width: 1536, height: 1000 });
-  await page.goto('/admin/?present=1&theme=dark&lang=tg');
-  await expect(page.locator('[data-metric-status]')).toHaveCount(6);
-  await expect(page).toHaveScreenshot('admin-business-dashboard-dark-tg.png', { fullPage: true, animations: 'disabled', maxDiffPixelRatio: 0.001 });
 });

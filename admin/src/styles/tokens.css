@@ -1,0 +1,185 @@
+/*
+ * Design tokens. Values are taken 1:1 from the Figma capture of the live admin
+ * panel (they match web-dev/packages/ui-kit/src/styles/globals.css).
+ * Change a value here and every screen follows — this is the redesign lever.
+ */
+:root {
+  --ink: #1b1d20;
+  --ink-2: #5c6065;
+  --ink-3: #63676d;
+  --ink-faint: #90949a;
+  /*
+   * Surfaces (2026-11-17, from the user's Panel picks: Linear, Board UI, Steel, the nested-radii
+   * explainer). Three neutral levels, each a step lighter: chrome canvas → page sheet → white
+   * card. Cards lift with --card-shadow, not a flat line.
+   * Clickable reads by depth: buttons are white and raised (--raised-shadow), inputs are grey
+   * wells (--field), static text and status sit flat on the surface.
+   * Retinted 2026-11-17 to a soft cool grey (user pick): the warm-neutral greys read as dirty.
+   */
+  --bg: #f9fafb;
+  /* Shell canvas behind the sidebar and around the page sheet. */
+  --canvas: #f4f5f7;
+  --panel: #ffffff;
+  --field: #f0f1f4;
+  --field-on-panel: #f4f5f7;
+  /* Track behind segmented controls and switches of options: works on any surface. */
+  --track: rgb(27 29 32 / 6%);
+  --line: #e4e6ea;
+  --line-in: rgb(27 29 32 / 7%);
+  --hover: rgb(27 29 32 / 5%);
+  --press: rgb(27 29 32 / 9%);
+  /* Redesign: darkened from Figma #0088ff / #0079e8 / #006fd6 so white
+     button text passes 4.5:1 (now 4.77 / 5.56 / 6.51). --focus keeps #0088ff. */
+  --blue: #0070e0;
+  --blue-hover: #0066cc;
+  --blue-press: #005cb8;
+  --blue-ink: #0066c2;
+  --blue-tint: #e9f3fe;
+  /*
+   * Status hues (2026-11-17): built in OKLCH from the user's Panel picks
+   * (Linear, Altitude). Grass green, true yellow, burnt orange, coral red.
+   * Used the Linear way: colour lives in glyphs, dots and text on neutral
+   * surfaces; tints are only for danger-soft buttons and confirm tiles.
+   *   -solid  glyphs and dots (≥3:1 on white, except amber-solid: dots only)
+   *   bare / -ink  text (≥4.5:1 on white and on its tint)
+   */
+  --green: #017f31;
+  --green-solid: #05a53c;
+  --green-tint: #e0fce3;
+  --red: #a81f26;
+  --red-fill: #c2272d;
+  --red-ink: #c2272d;
+  --red-solid: #de3b40;
+  --red-tint: #ffeeed;
+  --amber: #9b5f02;
+  --amber-solid: #f5ba26;
+  /* Amber glyphs: brightest gold that still holds 3:1 on white. */
+  --amber-glyph: #c68206;
+  --amber-tint: #fff7de;
+  --orange: #b24a0f;
+  --orange-solid: #e76612;
+  --orange-tint: #fff0e8;
+  --focus: #0088ff;
+  --on-blue: #ffffff;
+  --track-off: #d1d4d9;
+  --control-line: #c8cbd1;
+  --scrim: rgb(0 0 0 / 40%);
+  --veil: 0 12px 36px rgb(0 0 0 / 10%), 0 2px 8px rgb(0 0 0 / 5%);
+  /* Card: hairline ring + a soft two-step drop (better-ui recipe). Utility: shadow-card. */
+  --card-shadow: 0 0 0 1px rgb(0 0 0 / 6%), 0 1px 2px -1px rgb(0 0 0 / 6%), 0 2px 4px 0 rgb(0 0 0 / 4%);
+  /* Raised control (secondary buttons, segmented thumbs): a firmer ring, a short drop. Utility: shadow-raised. */
+  --raised-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 1px 2px 0 rgb(0 0 0 / 6%);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Tile / accent pairs (icon tiles, avatars, category chips) */
+  --t-blue-bg: #e3f0fe;   --t-blue-fg: #0072d6;
+  --t-rose-bg: #ffebee;   --t-rose-fg: #c2273f;
+  --t-amber-bg: #fff4d6;  --t-amber-fg: #9b5f02;
+  --t-green-bg: #e0f8e4;  --t-green-fg: #017f31;
+  --t-indigo-bg: #e9ebfb; --t-indigo-fg: #4a56c4;
+  --t-terra-bg: #ffeee4;  --t-terra-fg: #b24a0f;
+  --t-violet-bg: #f2e9fa; --t-violet-fg: #7b42b4;
+  --t-slate-bg: #e9eef3;  --t-slate-fg: #46627e;
+  --t-teal-bg: #dff3f2;   --t-teal-fg: #0f7a74;
+  --t-pink-bg: #fbe8f5;   --t-pink-fg: #b13d8c;
+  --t-steel-bg: #eaeff6;  --t-steel-fg: #3e6592;
+  --t-gray-bg: #ececec;   --t-gray-fg: #5c6065;
+  --t-cyan-bg: #e0f2fa;   --t-cyan-fg: #0e7099;
+  --t-olive-bg: #eff1dc;  --t-olive-fg: #6a7616;
+
+  --font: "Inter Variable", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Codes, keys, markup, JSON. Set ~1px smaller than the Inter text beside it. */
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@theme {
+  --font-sans: var(--font);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-faint: var(--ink-faint);
+  --color-bg: var(--bg);
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-field: var(--field);
+  --color-field-on-panel: var(--field-on-panel);
+  --color-track: var(--track);
+  --color-line: var(--line);
+  --color-line-in: var(--line-in);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-blue: var(--blue);
+  --color-blue-hover: var(--blue-hover);
+  --color-blue-press: var(--blue-press);
+  --color-blue-ink: var(--blue-ink);
+  --color-blue-tint: var(--blue-tint);
+  --color-green: var(--green);
+  --color-green-solid: var(--green-solid);
+  --color-green-tint: var(--green-tint);
+  --color-red: var(--red);
+  --color-red-fill: var(--red-fill);
+  --color-red-ink: var(--red-ink);
+  --color-red-solid: var(--red-solid);
+  --color-red-tint: var(--red-tint);
+  --color-amber: var(--amber);
+  --color-amber-solid: var(--amber-solid);
+  --color-amber-glyph: var(--amber-glyph);
+  --color-amber-tint: var(--amber-tint);
+  --color-orange: var(--orange);
+  --color-orange-solid: var(--orange-solid);
+  --color-orange-tint: var(--orange-tint);
+  --color-focus: var(--focus);
+  --color-track-off: var(--track-off);
+  --color-control-line: var(--control-line);
+  --color-scrim: var(--scrim);
+
+  /* Use the platform's continuous curves and its circular fallback at each size. */
+  --radius-7: var(--r-btn-xs);
+  --radius-10: var(--r-s);
+  --radius-14: var(--r-m);
+  --radius-18: var(--r-l);
+  --radius-24: var(--r-xl);
+  --radius-pill: var(--r-pill);
+
+  --shadow-card: var(--card-shadow);
+  --shadow-raised: var(--raised-shadow);
+
+  /*
+   * Type scale (compact). Line-heights sit on a 4px grid; tracking stays neutral. Weights: 400 and 500 only.
+   *   11  micro: kbd, counters on icons
+   *   12  meta: captions, hints, pills, table secondary lines
+   *   13  UI default: body, tables, nav, buttons, inputs
+   *   14  emphasis: row titles, reading text, panel titles (sm)
+   *   16  section / panel / modal titles
+   *   20  stat values, large panel titles
+   *   24  page title
+   */
+  --text-11: 11px;  --text-11--line-height: 16px;
+  --text-12: 12px;  --text-12--line-height: 16px;
+  --text-13: 13px;  --text-13--line-height: 20px;
+  --text-14: 14px;  --text-14--line-height: 20px;
+  --text-16: 16px;  --text-16--line-height: 24px;  --text-16--letter-spacing: 0;
+  --text-20: 20px;  --text-20--line-height: 28px;  --text-20--letter-spacing: 0;
+  --text-24: 24px;  --text-24--line-height: 32px;  --text-24--letter-spacing: 0;
+
+  --font-mono: var(--mono);
+
+  --shadow-veil: var(--veil);
+  --ease-ui: var(--ease);
+}
+
+/* Match the shared platform's theme switch while retaining the redesign's surface hierarchy. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas:#101216; --bg:#171a1f; --panel:#20242a;
+  --ink:#f3f5f8; --ink-2:#c6ccd6; --ink-3:#acb5c1; --ink-faint:#939dab;
+  --line:#393f49; --line-in:rgb(255 255 255 / 10%); --hover:rgb(255 255 255 / 7%);
+  --press:rgb(255 255 255 / 13%); --track:rgb(255 255 255 / 9%);
+  --field:#282e35; --field-on-panel:#2c323b; --control-line:#707b88;
+  --blue-ink:#86beff; --blue-tint:#183451; --green:#71d99c; --green-tint:#173723;
+  --red:#ff9f9f; --red-ink:#ffa5a5; --red-tint:#4d222a;
+  --amber:#f4ca78; --amber-tint:#3b3022; --orange:#ffaf7d; --orange-tint:#442d21;
+  --raised-shadow:0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / 20%);
+  --card-shadow:0 0 0 1px var(--line-in), 0 2px 4px rgb(0 0 0 / 14%);
+}

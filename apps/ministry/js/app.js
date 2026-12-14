@@ -1,5 +1,5 @@
 import './data.js';
-import { dispatchLowCode, getLowCodeState, subscribeLowCode } from '../../admin/js/lowcode.js';
+import { dispatchLowCode, getLowCodeState, subscribeLowCode } from './lowcode.js';
 /* Theme and language belong to design-system/js/preferences.js — the single
    owner of the `ekh.preferences.*` keys (§1 rule 7). Ministry used to keep its
    own binary light/dark toggle, which could not store the third state

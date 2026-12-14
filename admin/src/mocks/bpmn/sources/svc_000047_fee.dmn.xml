@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:camunda="http://camunda.org/schema/1.0/dmn" id="Definitions_Svc000047Fee" name="Service 000047 fee" namespace="http://ekhizmat.tj/dmn/svc-000047-fee">
+  <decision id="svc_000047_fee" name="Fee of service 000047 by variant" camunda:historyTimeToLive="P30D">
+    <description>
+      Сумма к оплате в сомони по варианту услуги 000047 (поле формы serviceVariant).
+      Варианта нет в наборе - ни одно правило не совпадает, начисление не создаётся.
+    </description>
+    <decisionTable id="DecisionTable_Svc000047Fee">
+      <input id="Input_ServiceVariant" label="Service variant">
+        <inputExpression id="InputExpression_ServiceVariant" typeRef="string">
+          <text>serviceVariant</text>
+        </inputExpression>
+      </input>
+      <output id="Output_Amount" label="Amount, TJS" name="amount" typeRef="double" />
+      <rule id="Rule_MutualConsent">
+        <description>Строка 4 перечня: 1092 сомони.</description>
+        <inputEntry id="Input_Variant_MutualConsent">
+          <text>"mutualConsent"</text>
+        </inputEntry>
+        <outputEntry id="Output_Amount_MutualConsent">
+          <text>1092</text>
+        </outputEntry>
+      </rule>
+      <rule id="Rule_CourtDecision">
+        <description>Строка 5 перечня: 1404 сомони.</description>
+        <inputEntry id="Input_Variant_CourtDecision">
+          <text>"courtDecision"</text>
+        </inputEntry>
+        <outputEntry id="Output_Amount_CourtDecision">
+          <text>1404</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

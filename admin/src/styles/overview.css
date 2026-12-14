@@ -1,0 +1,485 @@
+/* Shared platform controls and accessible dialog host inherit the panel palette. */
+:root {
+  --overlay: var(--scrim);
+  --raised: var(--panel);
+  --shadow-layer: var(--veil);
+  --shadow-1: var(--veil);
+}
+:is(.ekh-platforms, .dash-dialog, .ekh-toast) svg:not(.ekh-ill) {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ekh-platforms__button {
+  width: 32px;
+  min-height: 32px;
+}
+.ekh-platforms__menu small {
+  font-size: 12px;
+}
+#adminDashboard {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.dash-progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  background: var(--line);
+  border-radius: var(--r-pill);
+  corner-shape: round;
+}
+.dash-progress::-webkit-progress-bar {
+  background: transparent;
+}
+/* Keep the native progress value and draw round ends in both engines. */
+.dash-progress::-webkit-progress-value {
+  background: var(--blue-ink);
+  border-radius: var(--r-pill);
+  corner-shape: round;
+}
+.dash-progress::-moz-progress-bar {
+  background: var(--blue-ink);
+  border-radius: var(--r-pill);
+  corner-shape: round;
+}
+.dash-metrics {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.dash-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Align each card's three key figures above the two detail rows. */
+.dash-activity {
+  @apply grid min-h-22 grid-cols-3 border-t border-line-in;
+}
+.dash-activity button {
+  @apply relative flex flex-col justify-center gap-1 py-3 pl-5 pr-2 text-left hover:bg-hover focus-visible:-outline-offset-2;
+}
+.dash-activity button + button::before {
+  content: '';
+  @apply absolute inset-y-4 left-0 border-l border-line-in;
+}
+.dash-activity button > span:last-child {
+  @apply text-24;
+}
+.dash-workload button:first-child {
+  @apply border-dashed border-control-line;
+}
+@container (max-width: 460px) {
+  /* Let longer stage names borrow room from shorter neighbours. */
+  .dash-activity {
+    grid-template-columns: repeat(3, 1fr);
+    overflow-wrap: normal;
+  }
+  .dash-activity button {
+    @apply justify-end px-2 text-12;
+  }
+  .dash-activity button > span:last-child {
+    @apply gap-1 text-20;
+  }
+}
+@container (max-width: 268px) {
+  .dash-activity button {
+    @apply pl-1.5 pr-1;
+  }
+}
+@container (max-width: 248px) {
+  .dash-activity {
+    @apply grid-cols-1 divide-y divide-line-in;
+  }
+  .dash-activity button {
+    @apply min-h-11 flex-row items-center justify-between gap-3 px-5 py-2;
+  }
+  .dash-activity button + button::before {
+    content: none;
+  }
+  .dash-activity button > span:last-child {
+    @apply gap-3 text-13;
+  }
+}
+[data-tone='down'],
+[data-tone='late'],
+[data-tone='returned'],
+[data-tone='blocked'],
+.dash-error {
+  color: var(--red-ink);
+}
+[data-tone='published'],
+[data-tone='approved'] {
+  color: var(--blue-ink);
+}
+[data-tone='limited'],
+[data-tone='review'] {
+  color: var(--amber);
+}
+[data-tone='ok'] {
+  color: var(--green);
+}
+[data-tone='unknown'],
+[data-tone='retired'] {
+  color: var(--ink-3);
+}
+.dash-dot {
+  @apply size-2 rounded-full bg-current;
+  corner-shape: round;
+}
+.dash-dot:is([data-tone='total'], [data-tone='mine']) {
+  display: none;
+}
+.dash-dot[data-tone='limited'] {
+  color: var(--amber-solid);
+}
+.dash-dot[data-tone='ok'] {
+  color: var(--green-solid);
+}
+.dash-dot[data-tone='down'] {
+  color: var(--red-solid);
+}
+.dash-entry:has(button:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.dash-entry .truncate {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dash-table th,
+.dash-table td {
+  @apply border-t border-line-in px-2 py-1;
+}
+.dash-table th:first-child {
+  @apply pl-5 text-left;
+}
+.dash-table th:last-child,
+.dash-table td:last-child {
+  @apply pr-5;
+}
+.dash-table thead th {
+  @apply py-2 text-12 font-normal text-ink-3;
+}
+.dash-table td span {
+  display: none;
+}
+@container (max-width: 990px) {
+  .dash-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dash-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dash-table,
+  .dash-table tbody {
+    display: block;
+  }
+  .dash-table thead {
+    display: none;
+  }
+  .dash-table tr {
+    @apply grid grid-cols-4 gap-1 border-t border-line-in px-4 py-3;
+  }
+  .dash-table th:first-child {
+    @apply col-span-full border-0 px-1;
+  }
+  .dash-table td,
+  .dash-table td:last-child {
+    @apply border-0 p-0;
+  }
+  .dash-table td button {
+    @apply px-1 text-left;
+  }
+  .dash-table td span {
+    @apply block text-12 text-ink-3;
+  }
+}
+@container (max-width: 790px) {
+  .dash-rows {
+    display: block;
+  }
+  .dash-entry {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
+  .dash-entry > button {
+    align-self: end;
+  }
+  .dash-entry > span {
+    max-width: 100%;
+  }
+}
+@container (max-width: 560px) {
+  .dash-table tr,
+  .dash-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-metrics > button {
+    padding: 10px;
+  }
+  .dash-metrics .text-13 {
+    font-size: 12px;
+  }
+}
+.dash-dialog {
+  @apply min-w-0 rounded-18 border-0 p-6 text-13 tabular-nums;
+  overflow-wrap: anywhere;
+  max-height: min(90dvh, 840px);
+}
+.dash-dialog h2 {
+  @apply text-20 font-medium;
+}
+.dash-dialog h3 {
+  @apply text-14 font-medium;
+}
+.dash-dialog .ekh-dialog__close {
+  @apply size-8 shrink-0 rounded-10;
+}
+.dash-dialog small {
+  @apply block text-12 text-ink-3;
+}
+.dash-dialog :is(.btn, .input, select, .dash-row, .dash-flow details) {
+  @apply rounded-10;
+  corner-shape: var(--corner);
+}
+.dash-dialog .btn {
+  @apply inline-flex min-h-8 items-center justify-center gap-1.5 bg-panel px-3.5 py-1 text-13 font-medium shadow-raised hover:bg-field-on-panel;
+}
+.dash-dialog .btn-pri {
+  @apply bg-blue text-white shadow-none hover:bg-blue-hover;
+}
+.dash-dialog .btn-danger {
+  @apply bg-red-fill text-white hover:opacity-90;
+}
+.dash-dialog .btn:disabled {
+  @apply cursor-not-allowed opacity-50;
+}
+.dash-content,
+.dash-edit,
+.dash-items,
+.dash-block,
+.dash-copy,
+.dash-list,
+.dashboard-empty {
+  @apply grid min-w-0 grid-cols-1 gap-3;
+}
+.dash-content {
+  @apply gap-4;
+}
+.dash-content > button,
+.dash-edit > button {
+  justify-self: start;
+}
+.dash-content [role='status'],
+.dash-state,
+.dash-actions,
+.dash-row,
+.dash-fact {
+  @apply flex flex-wrap items-center gap-2;
+}
+.dash-state {
+  @apply inline-flex gap-1 align-middle text-13;
+}
+.dash-list {
+  @apply gap-0.5;
+}
+.dash-copy {
+  @apply flex-1 gap-0.5;
+}
+.dash-row {
+  @apply w-full px-2 py-2.5 text-left hover:bg-hover;
+}
+.dash-row + .dash-row {
+  border-top: 1px solid var(--line-in);
+}
+.dash-row > svg,
+.dash-fact > span {
+  @apply text-ink-3;
+}
+.dash-link {
+  @apply text-left text-blue-ink hover:underline;
+}
+.dash-fact {
+  @apply items-baseline justify-between;
+}
+.dash-block {
+  @apply border-t border-line-in pt-4;
+}
+.dash-block p,
+.dash-edit p {
+  white-space: pre-wrap;
+}
+.dash-edit label,
+.dash-block label {
+  @apply grid min-w-0 grid-cols-1 gap-1.5;
+}
+.dash-dialog .input,
+.dash-dialog select {
+  @apply min-h-9 w-full bg-field-on-panel px-3 py-2;
+}
+.dash-dialog textarea {
+  min-height: 88px;
+}
+.dash-dialog .ekh-select {
+  @apply relative flex min-w-0 items-center;
+}
+.dash-dialog select {
+  @apply appearance-none pr-8;
+}
+.dash-dialog .ekh-select svg {
+  @apply pointer-events-none absolute right-2;
+}
+.dash-error:empty {
+  display: none;
+}
+.dash-flow {
+  @apply grid justify-items-center gap-1;
+}
+.dash-flow details {
+  @apply w-full border border-line p-3 text-center;
+}
+.dash-flow summary {
+  cursor: pointer;
+}
+.dashboard-empty {
+  @apply justify-items-center py-6 text-center;
+}
+.dashboard-empty .ekh-ill {
+  @apply size-24;
+}
+@media (max-width: 639px) {
+  .ekh-dialog-backdrop {
+    padding: 8px;
+  }
+  .dash-dialog {
+    padding: 16px;
+  }
+  header:has(#adminRoleSlot) > span {
+    display: none;
+  }
+  #adminRoleSlot {
+    flex-shrink: 0;
+    max-width: calc(100% - 76px);
+  }
+  #adminRoleSlot select {
+    font-size: 12px;
+  }
+}
+
+/* Keep the standalone editors usable when their three columns no longer fit. */
+@media (max-width: 1100px) {
+  .admin-builder {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .admin-builder > header {
+    height: auto;
+    padding-block: 10px;
+    flex-wrap: wrap;
+  }
+  .admin-builder > header > div {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .admin-builder [data-platform-switcher-host] .ekh-platforms__menu {
+    position: fixed;
+    inset: 64px 12px auto auto;
+  }
+  .admin-builder [data-form-workspace] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .admin-builder [data-form-workspace] > aside {
+    padding-inline: 12px;
+    max-height: 360px;
+  }
+  .admin-builder [data-form-workspace] > aside:first-child > div {
+    width: 100%;
+  }
+  .admin-builder [data-form-workspace] > div {
+    min-width: 0;
+  }
+  .admin-builder [data-form-workspace] main {
+    padding-inline: 12px;
+  }
+  .admin-builder div:has(> [aria-label='Разделы услуги']) {
+    position: static;
+    width: 100%;
+    padding-inline: 12px;
+  }
+  .admin-builder [aria-label='Разделы услуги'] {
+    display: flex;
+    flex-flow: row wrap;
+  }
+}
+@media (max-width: 740px) {
+  main [role='radiogroup'] {
+    flex-wrap: wrap;
+    height: auto;
+    max-width: 100%;
+  }
+  main [role='list']:not(.dash-rows) {
+    display: block;
+  }
+  main [role='list']:not(.dash-rows) > [role='listitem'],
+  main [role='listitem'] > a {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  main [role='listitem'] .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  main [role='listitem'] span {
+    max-width: 100%;
+  }
+  main [role='listitem'] > a > span:first-child {
+    width: 100%;
+  }
+}
+
+/* Share extra space between the four facts instead of giving it all to the service name. */
+.dash-incidents {
+  column-gap: clamp(18px, (100cqi - 880px) / 5, 64px);
+}
+@container (max-width: 880px) {
+  .dash-incidents {
+    display: block;
+  }
+  .dash-incidents .dash-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px 16px;
+  }
+  .dash-incidents .dash-entry > button {
+    grid-area: 1 / 3 / 3;
+    align-self: center;
+  }
+  .dash-incidents .dash-entry > span:nth-child(3) {
+    padding-left: 28px;
+  }
+}
+@container (max-width: 480px) {
+  .dash-incidents .dash-entry {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .dash-incidents .dash-entry > button {
+    grid-area: 1 / 2;
+  }
+  .dash-incidents .dash-entry > span:not(:first-child) {
+    grid-column: 1 / -1;
+    padding-left: 28px;
+  }
+}

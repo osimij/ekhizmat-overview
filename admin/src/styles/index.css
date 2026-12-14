@@ -1,0 +1,133 @@
+@import "tailwindcss" source("../");
+@import "../../../design-system/tokens/layout.css" layer(base);
+@import "../../../design-system/tokens/space.css" layer(base);
+@import "../../../design-system/tokens/shape.css" layer(base);
+@import "../../../design-system/tokens/motion.css" layer(base);
+@import "../../../design-system/css/patterns.css" layer(base);
+@import "./tokens.css";
+@import "./overview.css";
+
+@layer base {
+  html, body, #root { min-height: 100%; }
+  /* No rubber-band bounce at the top/bottom edge of a page */
+  html, body { overscroll-behavior-y: none; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    /* Two weights only: 400 here, 500 (font-medium) for titles, labels, buttons. */
+    font-weight: 400;
+    font-size: 13px;
+    line-height: 20px;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  /* Browser default for <b>/<strong> is 700 — cap it at Medium. */
+  b, strong { font-weight: 500; }
+  code, kbd, samp, pre { font-family: var(--mono); font-variant-ligatures: none; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  ::placeholder { color: var(--ink-faint); opacity: 1; }
+
+  /* Headings break where both lines come out even, not one long line and a widow. */
+  h1, h2, h3, .h1, .h2, .h3 { text-wrap: balance; }
+
+  /*
+   * Scrollbars (2026-11-17): thin, no track, a soft grey thumb that darkens on hover. Standard
+   * properties (Chrome 121+, Safari 18.2+, Firefox); the webkit rules cover older Safari.
+   */
+  * { scrollbar-width: thin; scrollbar-color: rgb(27 29 32 / 16%) transparent; }
+  *:hover { scrollbar-color: rgb(27 29 32 / 28%) transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(27 29 32 / 16%); border: 3px solid transparent; border-radius: var(--r-pill); corner-shape: round; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgb(27 29 32 / 28%); }
+
+  /* shape.css smooths rectangles. Keep circles and capsules circular. */
+  .rounded-full, .rounded-pill { corner-shape: round; }
+
+  /*
+   * Checkbox and radio, drawn once for the whole app (2026-11-17). White box with a 1.5px ring;
+   * checked fills blue with a white tick (checkbox) or a white centre dot (radio). Size comes from
+   * the size-* class at the call site; accent-* classes there are now inert.
+   */
+  input[type='checkbox'], input[type='radio'] {
+    appearance: none;
+    flex-shrink: 0;
+    display: inline-grid;
+    place-content: center;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1.5px var(--control-line);
+    cursor: pointer;
+    transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease);
+  }
+  input[type='checkbox'] { border-radius: calc(6px * var(--corner-k)); }
+  input[type='radio'] { border-radius: 50%; corner-shape: round; }
+  input[type='checkbox']::before, input[type='radio']::before {
+    content: '';
+    background: var(--on-blue);
+    transform: scale(0);
+    transition: transform 150ms var(--ease);
+  }
+  input[type='checkbox']::before {
+    width: 10px;
+    height: 10px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.3l2.4 2.4L9.6 3.6' fill='none' stroke='black' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  input[type='radio']::before { width: 10px; height: 10px; border-radius: 50%; corner-shape: round; }
+  input[type='checkbox']:hover:not(:checked):not(:disabled),
+  input[type='radio']:hover:not(:checked):not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--ink-faint); }
+  input[type='checkbox']:checked, input[type='radio']:checked { background: var(--blue); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 8%); }
+  input[type='checkbox']:checked::before, input[type='radio']:checked::before { transform: scale(1); }
+  input[type='checkbox']:disabled, input[type='radio']:disabled { cursor: not-allowed; background: var(--field); box-shadow: inset 0 0 0 1.5px var(--line); }
+  input[type='checkbox']:disabled:checked, input[type='radio']:disabled:checked { background: var(--track-off); box-shadow: none; }
+}
+
+/*
+ * Selectable card or chip around a checkbox/radio: white with a hairline; checked gets a 1.5px
+ * blue ring and a faint blue tint; disabled sits flat and grey. Driven by :has(), so the label
+ * needs no state classes.
+ */
+@utility choice {
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition: background-color 150ms var(--ease), box-shadow 150ms var(--ease);
+  &:hover { box-shadow: 0 0 0 1px var(--control-line); }
+  &:has(:checked) { background: color-mix(in srgb, var(--blue-tint) 55%, var(--panel)); box-shadow: 0 0 0 1.5px var(--blue); }
+  &:has(:disabled), &[aria-disabled='true'] { background: var(--field-on-panel); box-shadow: none; color: var(--ink-faint); cursor: not-allowed; }
+  &:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  & :focus-visible { outline: none; }
+}
+
+@layer components {
+  /*
+   * Scroll area whose content dissolves over its top 8px instead of being cut. Two mask layers:
+   * the fade over the content, and a solid 12px strip on the right so the scrollbar stays crisp.
+   */
+  .fade-top {
+    mask-image: linear-gradient(to bottom, transparent, black 8px), linear-gradient(black, black);
+    mask-size: calc(100% - 12px) 100%, 12px 100%;
+    mask-position: left top, right top;
+    mask-repeat: no-repeat;
+  }
+  /* Headings: page title · section title · panel/card title. Medium only. */
+  .h1 { font-size: 24px; line-height: 32px; letter-spacing: 0; font-weight: 500; }
+  .h2 { font-size: 16px; line-height: 24px; letter-spacing: 0; font-weight: 500; }
+  .h3 { font-size: 14px; line-height: 20px; font-weight: 500; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
+/* Scale-only pop for menus that open upward or sideways (origin set by the menu). */
+@keyframes pop-in { from { opacity: 0; transform: scale(0.97); } }
