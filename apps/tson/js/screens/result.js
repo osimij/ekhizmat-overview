@@ -10,9 +10,10 @@
 import { h, mount, icon, toast } from '../ui.js';
 import { t, errText } from '../i18n.js';
 import { getState, patchSession, dispatch, trackBlobUrl, STEP } from '../store.js';
-import { result, citizen } from '../mock/api.js';
+import { qrSvg } from '/design-system/js/qr.js';
+import { result, citizen, application } from '../mock/api.js';
 import { setLoading } from '../fields.js';
-import { fmtTime, fmtDate, fmtDatePlus } from '../format.js';
+import { fmtTime, fmtDate, fmtFee, fmtTerm } from '../format.js';
 import { endVisit } from '../session.js';
 import { SERVICE } from '../mock/data.js';
 
@@ -20,17 +21,18 @@ export function renderResult(host) {
   let dead = false;
 
   const st = getState();
-  const app = st.session?.application;
+  let app = st.session?.application;
   const svc = SERVICE[st.session?.service];
 
   if (!app || !svc) { dispatch('GOTO', { step: STEP.CATALOG }); return () => {}; }
 
-  const bodyEl = h('div', { class: 's-result__body' });
+  const bodyEl = h('div', { class: 's-result__body', 'aria-live': 'polite' });
+  const title = h('h1', { class: 'page-title s-result__title' });
+  const finish = h('button', { onClick: () => endVisit() }, t('session.end'), h('kbd', { class: 'kbd' }, 'F9'));
 
   mount(host,
     h('div', { class: 'canvas s-result' },
-      h('div', { class: 'hero-mark hero-mark--draw' }, icon('check')),
-      h('h1', { class: 'page-title s-result__title' }, t('result.accepted')),
+      title,
 
       h('div', { class: 'row center g-2 s-result__no' },
         h('span', { class: 'tnum' }, `№ ${app.no}`),
@@ -48,19 +50,51 @@ export function renderResult(host) {
 
       bodyEl,
 
-      /* Одно главное действие на момент (§3 «Action color»). Для мгновенной
-         услуги решающее действие — «Печать»: справка готова, и её сейчас
-         отдадут в руки; «Завершить приём» на том же экране синим спорило с
-         ней за тот же взгляд. Для отложенной печатать нечего, и главным
-         становится завершение. Одна условная разница в классе. */
-      h('div', { class: 'row center g-3 s-result__foot' },
-        h('button', {
-          class: `btn btn--${svc.instant ? 'secondary' : 'primary'} btn--l`,
-          onClick: () => endVisit(),
-        }, t('session.end'), h('kbd', { class: 'kbd' }, 'F9')),
+      h('div', { class: 'row center g-3 s-result__foot' }, finish,
         h('button', { class: 'btn btn--ghost btn--l', onClick: again }, t('result.again')))));
 
-  svc.instant ? instant() : deferred();
+  draw();
+
+  function draw() {
+    title.textContent = t(app.issued ? 'visit.result.issued' : svc.instant ? 'result.accepted' : 'desk.' + app.status);
+    finish.className = 'btn btn--l btn--' + (!app.issued && app.status === 'ready' ? 'secondary' : 'primary');
+    if (app.status === 'ready') instant();
+    else if (app.status === 'payment') payment();
+    else deferred();
+  }
+
+  function simulation() {
+    const paying = app.status === 'payment';
+    return h('div', { class: 'row g-2' },
+      h('span', { class: 'demo-data-badge' }, t('identify.demoBadge')),
+      h('button', {
+        class: 'btn btn--ghost btn--s',
+        onClick: () => {
+          app = application.advance(app.no);
+          patchSession({ application: app });
+          draw();
+        },
+      }, t(paying ? 'desk.payDemo' : 'desk.readyDemo')));
+  }
+
+  function payment() {
+    const send = h('button', { class: 'btn btn--secondary', onClick: async () => {
+      setLoading(send, true);
+      try {
+        await result.sendToApp();
+        if (!dead) mount(send, icon('check', { size: 16 }), t('desk.sent'));
+      } catch (e) {
+        if (!dead) toast(errText(e), 'error');
+      } finally { if (!dead) setLoading(send, false); }
+    } }, t('desk.link'));
+    mount(bodyEl, h('section', { class: 'panel s-result__payment' },
+      h('div', { class: 'qr__code' }, qrSvg(app.no, { label: t('desk.qr') })),
+      h('div', { class: 'stack g-3' },
+        h('h2', { class: 'h3' }, svc.name),
+        h('strong', { class: 'tnum' }, fmtFee(svc)),
+        h('p', { class: 'small ink-2' }, t('desk.payHint')),
+        send, simulation())));
+  }
 
   return () => { dead = true; };
 
@@ -72,7 +106,7 @@ export function renderResult(host) {
 
     try {
       const pdf = await result.pdf({ no: app.no, serviceId: svc.id });
-      if (dead) return;
+      if (dead) { URL.revokeObjectURL(pdf.url); return; }
       trackBlobUrl(pdf.url);        // §6/S7 приёмка — revoke на завершении
 
       // Данные листа — через шлюз скоупов и только те, что нужны ЭТОЙ услуге
@@ -82,21 +116,34 @@ export function renderResult(host) {
       const sheet = await sheetData();
       if (dead) return;
 
-      const print = h('button', { class: 'btn btn--primary', onClick: doPrint },
+      const handover = h('button', { class: 'btn btn--primary', onClick: delivered }, t('desk.handover'));
+      const print = h('button', { class: svc.instant ? 'btn btn--primary' : 'btn btn--secondary', onClick: doPrint },
         icon('doc', { size: 20 }), t('result.print'));
 
       const send = h('button', { class: 'btn btn--secondary', onClick: doSend },
         icon('arrow-ur', { size: 20 }), t('result.toApp'));
 
       mount(bodyEl, h('div', { class: 'panel stack g-4' },
-        h('h2', { class: 'h3' }, t('result.ready', { name: svc.name })),
+        h('h2', { class: 'h3' }, svc.name),
+        !svc.instant && !app.issued ? h('p', { class: 'small ink-2 s-result__instruction' }, t('desk.verifyIssue')) : null,
         h('div', { class: 's-result__grid' },
           preview(pdf.url, sheet),
           h('div', { class: 'stack g-2 s-result__actions' },
-            print, send,
+            !svc.instant && !app.issued ? handover : null, print, send,
             h('a', {
               class: 'btn btn--ghost', href: pdf.url, download: `${app.no}.pdf`,
             }, icon('download', { size: 20 }), t('result.download'))))));
+
+      function delivered() {
+        if (svc.instant || dead) return;
+        application.issue(app.no);
+        title.textContent = t('visit.result.issued');
+        finish.className = 'btn btn--primary btn--l';
+        handover.hidden = true;
+        bodyEl.querySelector('.s-result__instruction')?.remove();
+        app = { ...app, issued: true };
+        patchSession({ application: app });
+      }
 
       async function doPrint() {
         setLoading(print, true);
@@ -115,6 +162,7 @@ export function renderResult(host) {
         try {
           await result.sendToApp();
           if (dead) return;
+          delivered();
           mount(send, icon('check', { size: 20 }), t('result.delivered'));
           send.classList.add('is-done');
         } catch (e) {
@@ -209,16 +257,15 @@ export function renderResult(host) {
   }
 
   function deferred() {
-    const days = svc.term?.d || 1;
     mount(bodyEl, h('div', { class: 'panel stack g-4' },
-      h('h2', { class: 'h3' }, t('result.inWork', { name: svc.name })),
+      h('h2', { class: 'h3' }, svc.name),
       h('div', { class: 'timeline' },
         node(true, t('result.stAccepted', { t: fmtTime(app.at) })),
         h('span', { class: 'timeline__line' }),
-        node(false, t('result.stReview', { d: fmtDatePlus(days) })),
-        h('span', { class: 'timeline__line' }),
-        node(false, t('result.stDone'))),
-      h('p', { class: 'small ink-2' }, t('result.notify'))));
+        svc.fee ? [node(true, t('desk.paid', { fee: fmtFee(svc) })), h('span', { class: 'timeline__line' })] : null,
+        node(false, t('catalog.term') + ' · ' + fmtTerm(svc))),
+      h('p', { class: 'small ink-2' }, t('result.notify')),
+      simulation()));
   }
 
   /* §6/S8 — «ошибка… red hero + Повторить, данные не теряются». */
@@ -231,8 +278,8 @@ export function renderResult(host) {
         h('button', { class: 'btn btn--primary', onClick: retry }, t('common.retry')))));
   }
 
-  /* «Оформить ещё одну услугу → S4 в той же сессии (скоупы сохраняются)». */
   function again() {
+    if (!st.session.guest) return dispatch('CHANGE_SERVICE');
     patchSession({ service: null, draft: null, docs: {}, application: null });
     dispatch('GOTO', { step: STEP.CATALOG });
   }

@@ -24,7 +24,7 @@ body[data-platform="ministry"] .h2 {
   font-size: var(--fs-28);
   font-weight: var(--weight-semibold);
 }
-/* Panel / section title — 17 / 500, one line (§4). */
+/* Panel / section title — 17 / 530, one line (§4). */
 body[data-platform="ministry"] :is(.h3, .panel__title) {
   font-size: var(--fs-17);
   font-weight: var(--weight-medium);
@@ -35,8 +35,7 @@ body[data-platform="ministry"] .modal__title { font-size: var(--fs-20); font-wei
    the shared login heading, which is deliberately --weight-medium (§3). */
 body[data-platform="ministry"] :is(.empty__title, .doc-page__title) { font-weight: var(--weight-semibold); }
 
-/* Medium emphasis (550) — the in-between step the token ladder leaves to
-   numeric literals (§4): badges, key cells, statuses. */
+/* Shared Medium for badges, key cells and statuses (§4). */
 body[data-platform="ministry"] :is(
   .environment-badge,
   .review-badge,
@@ -47,10 +46,10 @@ body[data-platform="ministry"] :is(
   .data-table th,
   .status-pill,
   .tab
-) { font-weight: 550; }
+) { font-weight: var(--weight-medium); }
 body[data-platform="ministry"] .tab[aria-selected="true"] { font-weight: var(--weight-semibold); }
 
-/* Repeated row titles are 500; only the active/open row goes to 600 (§4). */
+/* Repeated row titles are 530; only the active/open row goes to 600 (§4). */
 body[data-platform="ministry"] :is(
   .trail__action b,
   .mfb-step__text b,
@@ -298,7 +297,7 @@ body[data-platform="ministry"] .ekh-platforms__menu small { font-size: var(--fs-
   display: grid; place-items: center;
   border-radius: var(--r-pill); corner-shape:round;
   background: var(--red-fill); color: var(--on-blue);
-  font-size: var(--fs-10); font-weight: 600; line-height: 1;
+  font-size: var(--fs-10); font-weight: var(--weight-semibold); line-height: 1;
   border: 2px solid var(--panel);
 }
 
@@ -496,7 +495,7 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
   box-shadow: var(--shadow-1);
 }
 [data-theme="dark"] .batchbar { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
-.batchbar__count { font-weight: 550; flex: none; }
+.batchbar__count { font-weight: var(--weight-medium); flex: none; }
 .batchbar__count b { font-variant-numeric: tabular-nums; }
 .batchbar__hint { color: inherit; opacity: 0.85; }
 .batchbar .btn--secondary { background: var(--field); color: inherit; }
@@ -589,7 +588,7 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
 .interop-item__glyph { flex: none; color: var(--ink-3); }
 /* Заголовок строки и её метаданные — две строки, а не одна: пока оба span
    оставались inline, «Проверка апостиля» и название ведомства слипались в
-   сплошную ленту, и роли §4 (14/500 и 12/400) читались как один текст. */
+   сплошную ленту, и роли §4 (14/530 и 12/400) читались как один текст. */
 .interop-item__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .interop-item__title { font-size: var(--fs-14); font-weight: var(--weight-medium); }
 .interop-item__meta  { font-size: var(--fs-12); font-weight: var(--weight-regular); color: var(--ink-faint); }
@@ -655,7 +654,7 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
 .report-row--head > :nth-child(n+2) { justify-self: center; }
 .report-row__who { display: flex; align-items: center; gap: var(--s-3); min-width: 0; font-size: var(--fs-14); font-weight: var(--weight-medium); }
 .report-row__service { overflow-wrap: anywhere; }
-.report-row__num { font-variant-numeric: tabular-nums; font-weight: 550; }
+.report-row__num { font-variant-numeric: tabular-nums; font-weight: var(--weight-medium); }
 .report-row__num--breach { color: var(--red-ink); }
 .report-row__rate { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-width: 0; }
 .meter { display: block; height: 8px; border-radius: var(--r-pill); corner-shape:round; background: var(--field); overflow: hidden; }
@@ -693,7 +692,7 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
 .modal .radio-card.is-checked.radio-card--deny { border-color: var(--red); background: var(--red-tint); }
 .modal .radio-card .radio__input { margin-top: 2px; }  /* размер/accent — из .radio__input дизайн-системы */
 .modal .radio-card__body { display: flex; flex-direction: column; gap: 2px; }
-.modal .radio-card__t { font-weight: 550; }
+.modal .radio-card__t { font-weight: var(--weight-medium); }
 .modal .radio-card__d { font-size: var(--fs-13); color: var(--ink-2); }
 .modal__section { display: flex; flex-direction: column; gap: var(--s-3); }
 .modal__section + .modal__section { margin-top: var(--s-4); }
@@ -750,7 +749,7 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
 }
 .form-role,.form-audience,.form-status {
   display: inline-flex; align-items: center; gap: 6px; width: max-content;
-  border-radius: var(--r-pill); corner-shape:round; font-size: var(--fs-12); font-weight: 550; line-height: 1;
+  border-radius: var(--r-pill); corner-shape:round; font-size: var(--fs-12); font-weight: var(--weight-medium); line-height: 1;
 }
 .form-role { padding: 7px 10px; color: var(--blue-ink); background: var(--blue-tint); white-space: nowrap; }
 .form-list { display: grid; }
@@ -777,7 +776,7 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
   display: inline-flex; align-items: center; gap: 5px;
   padding: 5px 8px; border-radius: var(--r-pill); corner-shape:round;
   background: var(--amber-tint); color: var(--amber-ink);
-  font-size: var(--fs-12); font-weight: 550; line-height: 1;
+  font-size: var(--fs-12); font-weight: var(--weight-medium); line-height: 1;
 }
 .form-audience { padding: 5px 8px; color: var(--ink-2); background: var(--field); }
 .form-audience--guest { color: var(--blue-ink); background: var(--blue-tint); }
@@ -835,7 +834,7 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
 .mfb-title { min-width: 0; display: flex; align-items: center; gap: var(--s-2); }
 .mfb-title h1 {
   min-width: 0; max-width: 44ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--fs-16); font-weight: 600;
+  font-size: var(--fs-16); font-weight: var(--weight-semibold);
 }
 .mfb-spacer { flex: 1; }
 .mfb-actions { display: flex; align-items: center; gap: var(--s-2); }
@@ -900,14 +899,14 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
 .mfb-step[aria-selected="true"] .mfb-step__icon { background: var(--blue); color: var(--on-blue); }
 .mfb-step__text { min-width: 0; }
 .mfb-step__text b { display: block; font-size: var(--fs-14); line-height: 1.25; }
-.mfb-step[aria-selected="true"] .mfb-step__text b { font-weight: 600; }
+.mfb-step[aria-selected="true"] .mfb-step__text b { font-weight: var(--weight-semibold); }
 .mfb-step__text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-3); font-size: var(--fs-12); }
 .mfb-step__count { color: var(--ink-3); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
 
 .mfb-editor { min-width: 0; overflow-y: auto; padding: var(--s-8) var(--s-8) var(--s-10); background: var(--bg); }
 .mfb-editor__inner { max-width: var(--w-builder-editor); margin-inline: auto; }
 .mfb-editor__head { margin-bottom: var(--s-6); }
-/* Надзаголовок — микро-подпись, а не второй заголовок: 13 / 500 (§4). */
+/* Надзаголовок — микро-подпись, а не второй заголовок: 13 / 530 (§4). */
 .mfb-editor__head > span {
   display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px;
   color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--weight-medium);
@@ -996,20 +995,20 @@ button.stat[data-act="stat-clear"][aria-pressed="true"] { border-color: var(--li
 .mfb-preview-head { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line-in); }
 .mfb-preview-head > .icon { color: var(--blue); }
 .mfb-preview-head b { flex: 1; font-size: var(--fs-13); }
-.mfb-preview-head span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; corner-shape:round; background: var(--h-rose-bg); color: var(--h-rose-fg); font-size: var(--fs-11); font-weight: 600; }
+.mfb-preview-head span { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; corner-shape:round; background: var(--h-rose-bg); color: var(--h-rose-fg); font-size: var(--fs-11); font-weight: var(--weight-semibold); }
 .mfb-preview-progress { display: flex; gap: 5px; padding: var(--s-4) var(--s-4) 0; }
 .mfb-preview-progress i { flex: 1; height: 3px; border-radius: var(--r-pill); corner-shape:round; background: var(--line); }
 .mfb-preview-progress i.is-on { background: var(--blue); }
 .mfb-preview-body { display: grid; gap: var(--s-3); padding: var(--s-4); }
 .mfb-preview-audiences { min-width: 0; display: flex; align-items: center; gap: var(--s-1); flex-wrap: nowrap; overflow: hidden; }
 .mfb-preview-audiences .form-audience { flex: none; padding: 4px 7px; font-size: var(--fs-11); }
-.mfb-preview-body h2 { font-size: var(--fs-17); font-weight: 600; line-height: 1.22; overflow-wrap: anywhere; }
+.mfb-preview-body h2 { font-size: var(--fs-17); font-weight: var(--weight-semibold); line-height: 1.22; overflow-wrap: anywhere; }
 /* Внутри макета телефона иерархия та же, что у гражданина: заголовок →
    вводный абзац → подписи полей → значения. Общий `.field__label` теперь 13
    (§4), а в аппарате подписи повторяются и уходят на ступень ниже вводного
    абзаца. */
 .mfb-preview-body > p { margin-top: calc(-1 * var(--s-2)); color: var(--ink-2); font-size: var(--fs-13); line-height: 1.45; }
-.mfb-preview-body .field__label { font-size: var(--fs-12); font-weight: 550; line-height: 1.35; }
+.mfb-preview-body .field__label { font-size: var(--fs-12); font-weight: var(--weight-medium); line-height: 1.35; }
 .mfb-preview-body .input { min-height: 52px; font-size: var(--fs-12); }
 .mfb-preview-body .input::placeholder { font-size: var(--fs-12); }
 .mfb-preview-actions .btn { font-size: var(--fs-13); }

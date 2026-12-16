@@ -1,0 +1,35 @@
+import { THREE, canvas, tex, setText, fbm, noise, field, paint, normalFrom, surface, leafShape, srand, rnd } from './lib.js';
+import { PhysicalSpotLight, PhysicalCamera, GradientEquirectTexture } from 'three-gpu-pathtracer';
+// Хиёбони Рӯдакӣ: Dushanbe's main street, an enamel plate, late sun through the plane trees
+export async function build({ W, H }) {
+  const scene = new THREE.Scene(), PW = 1.02, PH = 0.36;
+  const env = new GradientEquirectTexture(512); env.topColor.set('#9fc4f2'); env.bottomColor.set('#c9a98a'); env.exponent = 1.4; env.update(); scene.environment = env; scene.environmentIntensity = 0.55; scene.background = env;
+  // plaster
+  const n = 1024, hf = field(n, n, (u, v) => { const a = fbm(u * 7, v * 7, 6), b = fbm(u * 60 + 9, v * 60, 3), t = Math.abs(fbm(u * 5 + 40, v * 14, 4) - 0.5); return a * 0.75 + b * 0.22 + Math.min(t * 3, 0.25) * 0.5; });
+  const wallC = tex(paint(n, n, (u, v) => { const a = fbm(u * 4, v * 4, 5), s = fbm(u * 22, v * 3 + 5, 4), k = 0.84 + a * 0.22 - Math.max(0, s - 0.58) * 0.5; return [226 * k, 197 * k, 152 * k]; }));
+  const wall = new THREE.Mesh(surface(4.2, 2.6, 420, 260, (x, y) => (fbm(x * 2.2 + 30, y * 2.2 + 30, 5) - 0.5) * 0.028), new THREE.MeshPhysicalMaterial({ map: wallC, roughness: 0.95, normalMap: tex(normalFrom(hf, n, n, 9), false), normalScale: new THREE.Vector2(0.8, 0.8) })); scene.add(wall);
+  // plate: pressed steel under enamel
+  const R = 0.028, edge = (x, y) => { const dx = Math.max(0, Math.abs(x) - (PW / 2 - R)), dy = Math.max(0, Math.abs(y) - (PH / 2 - R)); return R - Math.hypot(dx, dy); };
+  const k = 4096, ph = Math.round(k * PH / PW), chips = [[-0.468, 0.137, 0.013], [0.468, 0.137, 0.010], [-0.468, -0.137, 0.011], [0.468, -0.137, 0.015], [0.19, -0.177, 0.016], [-0.505, 0.02, 0.012], [0.335, 0.178, 0.008]];
+  const chip = (x, y) => { let m = 0; for (const [a, b, s] of chips) { const d = Math.hypot(x - a, y - b) + (fbm(x * 130, y * 130, 3) - 0.5) * 0.02; m = Math.max(m, 1 - d / s); } return m; };
+  const art = canvas(k, ph, (x) => { x.fillStyle = '#0b2f8f'; x.fillRect(0, 0, k, ph); x.strokeStyle = '#f5f4ee'; x.lineWidth = 17; x.beginPath(); x.roundRect(62, 62, k - 124, ph - 124, 70); x.stroke(); setText(x, 'хиёбони', k * 0.095, ph * 0.335, 205, { w: 500, fill: '#f5f4ee' }); setText(x, 'Рӯдакӣ', k * 0.09, ph * 0.77, 640, { w: 700, fill: '#f5f4ee' }); setText(x, '14', k * 0.9, ph * 0.335, 205, { w: 500, fill: '#f5f4ee', align: 'right' }); });
+  const ax = art.getContext('2d'), im = ax.getImageData(0, 0, k, ph), rough = canvas(k / 4, ph >> 2, () => {}), rx = rough.getContext('2d'), ri = rx.createImageData(k / 4, ph >> 2);
+  for (let y = 0; y < ph; y++) for (let i = 0; i < k; i++) { const X = (i / k - 0.5) * PW, Y = (0.5 - y / ph) * PH, q = (y * k + i) * 4; let m = -1; for (const [a, b, s] of chips) if (Math.abs(X - a) < 0.04 && Math.abs(Y - b) < 0.04) { m = chip(X, Y); break; }
+    const dirt = Math.max(0, fbm(X * 9 + 3, Y * 9, 4) - 0.55) * 0.5 + Math.max(0, 0.018 - edge(X, Y)) * 14; for (let c = 0; c < 3; c++) im.data[q + c] = im.data[q + c] * (1 - dirt * 0.45) + [120, 98, 70][c] * dirt * 0.45;
+    if (m > 0) { const f = fbm(X * 300, Y * 300, 3), dark = m > 0.22; const c = dark ? [74 + f * 70, 38 + f * 30, 22 + f * 14] : [38, 40, 46]; im.data[q] = c[0]; im.data[q + 1] = c[1]; im.data[q + 2] = c[2]; }
+    if (y % 4 === 0 && i % 4 === 0) { const o = ((y >> 2) * (k / 4) + (i >> 2)) * 4, g = (m > 0 ? 0.85 : 0.07 + dirt * 0.5 + fbm(X * 30, Y * 30, 3) * 0.06) * 255; ri.data[o] = ri.data[o + 1] = ri.data[o + 2] = g; ri.data[o + 3] = 255; } }
+  ax.putImageData(im, 0, 0); rx.putImageData(ri, 0, 0);
+  const zf = (x, y) => { const e = Math.min(1, Math.max(0, edge(x, y) / 0.02)), b = 1 - (1 - e) ** 2; return 0.012 + b * 0.011 + 0.006 * (1 - (x / PW * 2) ** 2) * (1 - (y / PH * 2) ** 2) + (fbm(x * 8, y * 8, 3) - 0.5) * 0.0016 - Math.max(0, Math.min(0.0016, chip(x, y) * 0.004)); };
+  const g = surface(PW, PH, 700, 250, zf), pos = g.attributes.position, keep = []; const idx = g.index.array; for (let i = 0; i < idx.length; i += 3) { let ok = true; for (let j = 0; j < 3; j++) if (edge(pos.getX(idx[i + j]), pos.getY(idx[i + j])) < 0) ok = false; if (ok) keep.push(idx[i], idx[i + 1], idx[i + 2]); } g.setIndex(keep);
+  const plate = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: tex(art), roughnessMap: tex(rough, false), roughness: 1, clearcoat: 0.55, clearcoatRoughness: 0.06, side: THREE.DoubleSide })); plate.position.z = 0.014; plate.rotation.z = -0.006; scene.add(plate);
+  const steel = new THREE.MeshPhysicalMaterial({ color: '#8d8983', metalness: 1, roughness: 0.42 }); for (const [a, b] of chips.slice(0, 4)) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 40, 20, 0, 7, 0, 1.15), steel); s.rotation.x = Math.PI / 2; s.scale.y = 0.55; s.position.set(a, b, 0.031); scene.add(s); const c = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.0022, 0.002), new THREE.MeshStandardMaterial({ color: '#1a1714', roughness: 0.9 })); c.position.set(a, b, 0.0367); c.rotation.z = a * 7 + b * 3; scene.add(c); }
+  // sun, with a real disc so shadows soften with distance
+  const sun = new PhysicalSpotLight('#ffd9a6', 5200); sun.position.set(-7.6, 6.4, 10.5); sun.target.position.set(0, 0, 0); sun.angle = 0.16; sun.penumbra = 0.4; sun.radius = 0.075; sun.decay = 2; scene.add(sun, sun.target);
+  // branches between sun and wall, out of frame
+  srand(11); const tree = new THREE.Group(), leaf = leafShape(1), lm = new THREE.MeshStandardMaterial({ color: '#31451c', side: THREE.DoubleSide, roughness: 0.8 }), dir = sun.position.clone().normalize(), side = new THREE.Vector3(0, 1, 0).cross(dir).normalize(), upv = dir.clone().cross(side), L = [];
+  for (let i = 0; i < 150; i++) { const a = (rnd() - 0.5) * 3.4, b = (rnd() - 0.5) * 2.2, hole = Math.hypot(a * 0.75 + 0.12, b * 1.25 - 0.03); if (hole < 0.34 + rnd() * 0.3) continue; const d = 1.5 + rnd() * 2.6, m = new THREE.Mesh(leaf, lm); m.position.copy(dir).multiplyScalar(d).addScaledVector(side, a).addScaledVector(upv, b); m.scale.setScalar(0.1 + rnd() * 0.09); m.rotation.set(rnd() * 1.2 - 0.6, rnd() * 1.2 - 0.6, rnd() * 6.28); m.userData = { r: m.rotation.clone(), p: rnd() * 6.28, o: m.position.clone(), b }; L.push(m); tree.add(m); } scene.add(tree);
+  const camera = new PhysicalCamera(30, W / H, 0.05, 50); camera.fStop = 3.2; camera.apertureBlades = 8;
+  return { scene, camera, exposure: 0.95, bounces: 5, update(t) {
+    for (const m of L) { const w = Math.sin(t * 2.1 + m.userData.p) * 0.5 + Math.sin(t * 3.7 + m.userData.p * 2.3) * 0.3; m.rotation.set(m.userData.r.x + w * 0.22, m.userData.r.y + w * 0.3, m.userData.r.z + w * 0.12); m.position.copy(m.userData.o).addScaledVector(side, Math.sin(t * 1.3 + m.userData.o.x) * 0.045).addScaledVector(upv, Math.sin(t * 1.7 + m.userData.o.y * 2) * 0.02); }
+    camera.position.set(-0.30 + t * 0.02, -0.13, 1.72 - t * 0.035); camera.lookAt(0.0, -0.012, 0); camera.focusDistance = camera.position.distanceTo(new THREE.Vector3(-0.08, 0, 0.03)); camera.updateProjectionMatrix(); } };
+}

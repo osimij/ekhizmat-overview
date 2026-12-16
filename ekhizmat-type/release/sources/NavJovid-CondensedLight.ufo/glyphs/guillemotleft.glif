@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="guillemotleft" format="2">
+  <advance width="349"/>
+  <unicode hex="00AB"/>
+  <outline>
+    <contour>
+      <point x="109" y="92" type="line"/>
+      <point x="173" y="92" type="line"/>
+      <point x="88" y="262" type="line"/>
+      <point x="173" y="432" type="line"/>
+      <point x="109" y="432" type="line"/>
+      <point x="26" y="262" type="line"/>
+    </contour>
+    <contour>
+      <point x="245" y="92" type="line"/>
+      <point x="310" y="92" type="line"/>
+      <point x="226" y="262" type="line"/>
+      <point x="310" y="432" type="line"/>
+      <point x="245" y="432" type="line"/>
+      <point x="163" y="262" type="line"/>
+    </contour>
+  </outline>
+</glyph>

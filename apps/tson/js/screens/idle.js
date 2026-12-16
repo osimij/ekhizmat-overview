@@ -23,11 +23,12 @@
    Какие кнопки есть у талона и почему какая-то недоступна, решает сервер
    очереди (mock/api.js → queue): экран рисует присланный набор.
    ============================================================ */
-import { h, mount, icon, modal, statusIcon, confirmDanger, toast, hasLayers } from '../ui.js';
+import { h, mount, icon, scene, modal, statusIcon, confirmDanger, toast, hasLayers, filterSelect } from '../ui.js';
 import { t, plural, errText } from '../i18n.js';
 import { dispatch, getState, ST } from '../store.js';
 import { shift, queue } from '../mock/api.js';
-import { fmtMinutes } from '../format.js';
+import { SERVICE, QUEUE_ZONE_BY_LETTER } from '../mock/data.js';
+import { fmtTerm, fmtFee, fmtMinutes } from '../format.js';
 import {
   actionGroup, openTransfer, openFinish, ticketStatus, ticketStatusIcon,
   waitText, ticketMoment, actionErrorText,
@@ -44,6 +45,20 @@ export function renderIdle(host) {
   const q = { status: 'loading', data: null, error: null, selected: null, busy: null, settle: false, actionError: null };
   let dead = false;
   let seq = 0;
+  let statsSeq = 0;
+
+  const zones = Object.values(QUEUE_ZONE_BY_LETTER);
+  const param = new URLSearchParams(location.hash.split('?')[1]).get('zone');
+  let zone = zones.includes(param) ? param : '';
+  const visibleTickets = data => data?.tickets.filter(tk => !zone || tk.zone === zone) || [];
+  const zonePicker = filterSelect('desk-zone', 'filter', t('desk.zone'),
+    [['', t('desk.all')], ...zones.map(z => [z, t(`queue.zone.${z}`)])], zone, value => {
+      zone = value;
+      history.replaceState(null, '', zone ? '#/idle?zone=' + zone : '#/idle');
+      q.selected = null;
+      q.actionError = null;
+      draw();
+    });
 
   const queueNow = h('p', { class: 'small ink-2 s-queue__now' });
   const queueBody = h('div', { class: 's-queue__body' });
@@ -53,12 +68,14 @@ export function renderIdle(host) {
   mount(host,
     h('div', { class: 'canvas s-idle' },
       h('header', { class: 's-idle__head' },
-        h('h1', { class: 'page-title' }, t('idle.greeting', { name: st.operator?.name || '' }))),
+        h('h1', { class: 'page-title' }, t('desk.shift'))),
       h('div', { class: 's-idle__work' },
         h('section', { class: 'panel s-queue', 'aria-labelledby': 's-queue-title' },
           h('div', { class: 's-queue__head' },
-            h('h2', { class: 'h3', id: 's-queue-title' }, t('queue.title')),
-            queueNow),
+            h('div', { class: 'stack g-1' },
+              h('h2', { class: 'h3', id: 's-queue-title' }, t('queue.title')),
+              queueNow),
+            zonePicker),
           queueBody),
         windowPanel),
       body));
@@ -66,6 +83,7 @@ export function renderIdle(host) {
   draw();
   loadQueue({ hard: true });
   loadStats();
+  window.addEventListener('tson:shift', loadStats);
 
   // Сервер очереди сообщает об изменениях сам (в проде — сокет): талон
   // вызвали соседи, терминал выдал новый. 'mode' — демо сменило сценарий.
@@ -92,6 +110,7 @@ export function renderIdle(host) {
   return () => {
     dead = true;
     offQueue();
+    window.removeEventListener('tson:shift', loadStats);
     clearInterval(tick);
     removeEventListener('keydown', onKey);
   };
@@ -106,13 +125,6 @@ export function renderIdle(host) {
       q.data = data;
       q.status = 'ready';
       q.error = null;
-      // Выбор держится за талон, пока тот в очереди; ушёл — сервер
-      // подсказывает следующего для этого окна. Пока у окна свой талон,
-      // выбора нет вовсе: освободившись, окно начинает с подсказки сервера,
-      // а не со строки, на которой случайно стоял курсор.
-      const ids = data.tickets.map(x => x.id);
-      if (data.current) q.selected = null;
-      else if (!ids.includes(q.selected)) q.selected = data.nextId ?? ids[0] ?? null;
     } catch (e) {
       if (dead || my !== seq) return;
       q.status = 'error';
@@ -124,8 +136,16 @@ export function renderIdle(host) {
 
   async function loadStats() {
     // §5.3 — скелетон обязателен на каждом экране с данными.
-    const s = await shift.stats(st.bind?.window);
-    if (dead) return;
+    const version = ++statsSeq;
+    const s = await shift.stats(win);
+    if (dead || version !== statsSeq) return;
+    if (!s.visits && !s.recent.length) {
+      mount(body, idleMain(null, h('section', { class: 'panel s-idle__blank', role: 'status' },
+        scene('account-appointment'),
+        h('div', { class: 'stack g-1' }, h('h2', { class: 'h3' }, t('desk.noSessions')),
+          h('p', { class: 'small ink-2' }, t('desk.noSessionsHint'))))));
+      return;
+    }
     const avg = fmtMinutes(s.avgMin);
     mount(body, idleMain(
       h('section', { class: 'dashboard-kpis s-idle__kpis', 'aria-label': t('idle.today') },
@@ -143,7 +163,10 @@ export function renderIdle(host) {
                 r.status === 'issued'
                   ? statusIcon('success', t('idle.issuedMark'))
                   : statusIcon('info', t('idle.filedMark'), { iconName: 'clock' }))))
-          : h('p', { class: 'small ink-faint' }, t('idle.noRecent')))));
+          : h('div', { class: 's-idle__blank', role: 'status' },
+              scene('account-my-applications'),
+              h('div', { class: 'stack g-1' }, h('p', {}, t('idle.noRecent')),
+                h('p', { class: 'small ink-2' }, t('desk.noCasesHint')))))));
   }
 
   /* ---------- действия ---------- */
@@ -155,6 +178,7 @@ export function renderIdle(host) {
         onDone: result => {
           toast(t('queue.toast.finished', { no: tk.no, result: t(`visit.result.${result}.short`) }), 'success');
           loadQueue();
+          loadStats();
         },
       });
     }
@@ -222,6 +246,7 @@ export function renderIdle(host) {
   function drawQueue() {
     // Перерисовка не должна выбивать фокус из списка: оператор листает
     // стрелками, а очередь тем временем обновляется сама.
+    const scroll = queueBody.querySelector('.s-queue__list')?.scrollTop || 0;
     const hadFocus = queueBody.contains(document.activeElement);
 
     if (q.status === 'loading') {
@@ -234,7 +259,7 @@ export function renderIdle(host) {
 
     if (q.status === 'error') {
       queueNow.textContent = '';
-      mount(queueBody, stateBox('info', t('queue.error.title'), errText(q.error),
+      mount(queueBody, stateBox('state-no-connection', t('queue.error.title'), errText(q.error),
         h('button', {
           class: 'btn btn--secondary s-queue__retry', type: 'button',
           onClick: () => loadQueue({ hard: true }),
@@ -242,7 +267,13 @@ export function renderIdle(host) {
       return;
     }
 
-    const list = q.data.tickets;
+    const list = visibleTickets(q.data);
+    if (q.data.current) q.selected = null;
+    else if (!list.some(tk => tk.id === q.selected)) {
+      const next = list.find(tk => tk.id === q.data.nextId) || list.find(tk =>
+        tk.actions.some(a => a.id === 'call' && a.enabled)) || list[0];
+      q.selected = next?.id || null;
+    }
     const waiting = list.filter(x => x.status !== 'called');
     // «Сейчас», а не итог периода — под заголовком панели, как у
     // руководителя (§3 «Workstation idle»). Считается из тех же строк, что
@@ -252,12 +283,21 @@ export function renderIdle(host) {
     queueNow.textContent = !list.length ? '' : waiting.length
       ? t('queue.now', {
           n: waiting.length, w: plural(waiting.length, 'plural.waiting'),
-          m: Math.round(waiting.reduce((sum, x) => sum + (Date.now() - x.issuedAt), 0) / waiting.length / 60_000),
+          m: Math.round(waiting.reduce((sum, x) => sum + (Date.now() - x.issuedAt), 0) / waiting.length / 60_000) || '< 1',
         })
       : t('queue.nowEmpty');
 
     if (!list.length) {
-      mount(queueBody, stateBox('users', t('queue.empty.title'), t('queue.empty.hint')));
+      const filtered = zone && q.data.tickets.length > 0;
+      mount(queueBody, filtered
+        ? stateBox('state-nothing-found', t('desk.noZone'), t('desk.noZoneHint'),
+            h('button', { class: 'btn btn--secondary btn--s s-queue__retry', onClick: () => {
+              const select = zonePicker.querySelector('select');
+              select.value = '';
+              select.dispatchEvent(new Event('change'));
+              select.focus();
+            } }, t('desk.resetZone')))
+        : stateBox('state-empty', t('queue.empty.title'), t('queue.empty.hint')));
       return;
     }
 
@@ -270,10 +310,16 @@ export function renderIdle(host) {
       h('div', {
         class: `s-queue__list${free ? ' s-queue__list--pick' : ''}`,
         role: free ? 'listbox' : 'list',
+        tabindex: free ? null : '0',
         'aria-labelledby': 's-queue-title',
         onKeydown: free ? onListKey : null,
       }, ...list.map(tk => row(tk, free))));
 
+    const viewport = queueBody.querySelector('.s-queue__list');
+    viewport.scrollTop = scroll;
+    const picked = viewport.querySelector('.is-selected');
+    if (picked && !scroll && picked.getBoundingClientRect().bottom > viewport.getBoundingClientRect().bottom)
+      viewport.scrollTop = picked.getBoundingClientRect().bottom - viewport.getBoundingClientRect().bottom;
     if (hadFocus && free) queueBody.querySelector(`[data-ticket="${q.selected}"]`)?.focus();
   }
 
@@ -314,7 +360,7 @@ export function renderIdle(host) {
   /* Listbox (§6, §9): ↑↓ двигают выбор, Home/End — к краям. Выбор следует
      за фокусом — в панели окна сразу виден талон, который будет вызван. */
   function onListKey(e) {
-    const list = q.data?.tickets || [];
+    const list = visibleTickets(q.data);
     const i = list.findIndex(x => x.id === q.selected);
     const map = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 };
     if (!(e.key in map) || !list.length) return;
@@ -350,13 +396,16 @@ export function renderIdle(host) {
 
     const cur = q.data.current;
     const tk = cur || q.data.tickets.find(x => x.id === q.selected) || null;
-    const actions = tk
-      ? tk.actions
-      : [{ id: 'call', enabled: false, reason: { code: 'QUEUE_EMPTY', params: {} } }];
+    const actions = tk?.actions || [];
+    if (!tk) {
+      mount(windowPanel, head, emptyBlock());
+      return;
+    }
 
     mount(windowPanel,
       head,
-      tk ? ticketBlock(tk, !!cur) : emptyBlock(),
+      ticketBlock(tk, !!cur),
+      !cur && SERVICE[tk?.service.id] ? ticketFacts(SERVICE[tk.service.id]) : null,
       actionGroup(actions, { busy: q.busy, onRun: a => run(a, tk), kbd: { start: 'F2' } }),
       q.actionError
         ? h('div', { class: 'banner banner--error s-window__error', role: 'alert' },
@@ -400,15 +449,22 @@ export function renderIdle(host) {
       h('span', { class: 's-window__meta' }, meta.join(' · ')));
   }
 
+  function ticketFacts(svc) {
+    return h('dl', { class: 's-window__facts' },
+      ...[['catalog.term', fmtTerm(svc)], ['catalog.fee', fmtFee(svc)]].map(([key, value]) =>
+        h('div', { class: 'row between g-2' }, h('dt', {}, t(key)), h('dd', { class: 'tnum' }, value))));
+  }
+
   function emptyBlock() {
     return h('div', { class: 's-window__ticket s-window__ticket--empty' },
-      h('span', { class: 's-window__state' }, h('span', {}, t('queue.window.free'))),
-      h('span', { class: 's-window__svc' }, t('queue.window.freeHint')));
+      scene('account-profile'),
+      h('h3', { class: 'h3' }, t('queue.window.free')),
+      h('p', { class: 'small ink-2' }, t('desk.freeHint')));
   }
 
   function stateBox(iconName, title, hint, action = null) {
-    return h('div', { class: 's-queue__state' },
-      icon(iconName, { size: 40 }),
+    return h('div', { class: 's-queue__state', role: 'status' },
+      scene(iconName),
       h('p', { class: 's-queue__state-title' }, title),
       h('p', { class: 'small ink-2' }, hint),
       action);

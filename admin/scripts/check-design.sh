@@ -18,8 +18,8 @@ check() {
   fi
 }
 
-# Typography › two weights only
-check "No semibold/bold (400 and 500 only)" 'font-(semibold|bold|extrabold|black)\b|font-weight:\s*[6-9]00'
+# Typography › cap admin emphasis at Medium
+check "No semibold/bold (maximum Medium)" 'font-(semibold|bold|extrabold|black)\b|font-weight:\s*[6-9]00'
 
 # Typography › compact scale only
 check "No legacy text sizes or arbitrary type values" 'text-(15|17|28|32)\b|text-\[[0-9.]+px\]|leading-\[[0-9.]+px\]'

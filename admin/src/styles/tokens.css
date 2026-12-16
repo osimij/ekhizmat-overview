@@ -87,13 +87,16 @@
   --t-cyan-bg: #e0f2fa;   --t-cyan-fg: #0e7099;
   --t-olive-bg: #eff1dc;  --t-olive-fg: #6a7616;
 
-  --font: "Inter Variable", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  /* Codes, keys, markup, JSON. Set ~1px smaller than the Inter text beside it. */
+  /* Codes, keys, markup, JSON. Set ~1px smaller than the NavJovid text beside it. */
   --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @theme {
   --font-sans: var(--font);
+  --font-weight-normal: var(--weight-regular);
+  --font-weight-semimedium: var(--weight-semimedium);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
 
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -146,7 +149,7 @@
   --shadow-raised: var(--raised-shadow);
 
   /*
-   * Type scale (compact). Line-heights sit on a 4px grid; tracking stays neutral. Weights: 400 and 500 only.
+   * Type scale (compact). Line heights sit on a 4px grid. Tracking stays neutral.
    *   11  micro: kbd, counters on icons
    *   12  meta: captions, hints, pills, table secondary lines
    *   13  UI default: body, tables, nav, buttons, inputs

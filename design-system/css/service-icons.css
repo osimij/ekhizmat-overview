@@ -1,0 +1,121 @@
+.tile.pop-icon-tile{width:40px; height:40px; background:none; border-radius:0; color:var(--icon-body, currentColor)}
+.tile.pop-icon-tile svg{width:100%; height:100%}
+@media (max-width:560px){
+  .tile.pop-icon-tile{width:36px; height:36px}
+}
+
+/* Only details move. The icon stays upright and the card stays still. */
+.pop-reflection{--icon-key:var(--icon-paper); opacity:.85}
+.pop-id,.pop-love,.pop-entries,.pop-doorway{opacity:0}
+.pop-id{--icon-paper:currentColor}
+.pop-doorway{--icon-paper:var(--icon-key)}
+
+@media (prefers-reduced-motion:no-preference){
+  .pop-icon.is-playing{
+    --gesture:var(--t-gesture) var(--ease-in-out);
+    --spring:var(--t-gesture) var(--spring-detail, var(--ease-in-out));
+  }
+  /* Tint the glass behind a travelling reflection. */
+  .pop-icon.is-playing > .pop-part-glass{animation:pop-tint var(--gesture)}
+  .pop-icon.is-playing .pop-sweep{animation:pop-glint var(--gesture)}
+  .pop-icon.is-playing :is(.pop-part-lampL,.pop-part-lampR){
+    transform-box:fill-box; transform-origin:center;
+    animation:pop-lights var(--spring);
+  }
+  /* Write the two lines, then press the seal into the paper. */
+  .pop-icon.is-playing .pop-part-line,.pop-icon.is-playing .pop-part-sign,.pop-icon.is-playing .pop-part-text{
+    transform-origin:5px 10px; animation:pop-write var(--spring);
+  }
+  .pop-icon.is-playing .pop-part-sign{animation-delay:var(--t-fast); animation-duration:calc(var(--t-gesture) - var(--t-fast))}
+  .pop-icon.is-playing .pop-part-seal{transform-origin:16.7px 16.8px; animation:pop-stamp var(--spring)}
+  /* Turn the cover about its spine to uncover the portrait. */
+  .pop-icon.is-playing .pop-part-cover{transform-origin:3.5px 12px; animation:pop-open var(--spring)}
+  .pop-icon.is-playing .pop-id,.pop-icon.is-playing .pop-doorway{animation:pop-reveal var(--gesture)}
+  .pop-icon.is-playing .pop-part-pages{transform-origin:20.5px 12px; animation:pop-pages var(--spring)}
+  /* Feed the itemised lines past the cutout before printing the percentage. */
+  .pop-icon.is-playing .pop-part-receipt{transform-origin:11px 4px; animation:pop-feed var(--spring)}
+  .pop-icon.is-playing .pop-part-percent{animation:pop-total var(--gesture)}
+  .pop-icon.is-playing .pop-entries{animation:pop-items var(--gesture)}
+  /* Lean together, leaving space above the pair for a small heart. */
+  .i-cat-family.pop-icon.is-playing .pop-part-left{transform-origin:8px 17px; animation:pop-lean var(--spring)}
+  .i-cat-family.pop-icon.is-playing .pop-part-right{transform-origin:17px 17px; animation:pop-lean-back var(--spring)}
+  .pop-icon.is-playing .pop-love{transform-origin:12px 12px; animation:pop-love var(--spring)}
+  /* One two-part heartbeat. The cross expands during contraction. */
+  .pop-icon.is-playing .pop-part-heart,.pop-icon.is-playing .pop-part-cross{transform-origin:12px 11.45px}
+  .pop-icon.is-playing .pop-part-heart{animation:pop-beat var(--spring)}
+  .pop-icon.is-playing .pop-part-cross{animation:pop-pulse var(--spring)}
+  /* The ribbon unrolls from behind the licence as the badge turns face on. */
+  .pop-icon.is-playing .pop-part-ribbon{transform-origin:16.7px 15px; animation:pop-ribbon var(--spring)}
+  .pop-icon.is-playing .pop-part-medal{transform-origin:16.7px 13.95px; animation:pop-medal var(--spring)}
+  /* Swing the door from its jamb, light the window and bend the cypress. */
+  .i-cat-land.pop-icon.is-playing > .pop-part-door{transform-origin:5.1px 19px; animation:pop-door var(--spring)}
+  .pop-icon.is-playing .pop-part-window{animation:pop-light var(--gesture)}
+  .pop-icon.is-playing .pop-part-tree{transform-origin:19.7px 20.6px; animation:pop-tree var(--spring)}
+  /* The initial push and the free swing have different timing. Apply
+     opposite angles at the suspension points so both pans stay level. */
+  .pop-icon.is-playing .pop-balance{--tip:-16deg; transform-origin:12px 7.45px}
+  .pop-icon.is-playing .pop-tray-left{--tip:16deg; transform-origin:5.3px 8px}
+  .pop-icon.is-playing .pop-tray-right{--tip:16deg; transform-origin:18.7px 8px}
+  .pop-icon.is-playing :is(.pop-balance,.pop-tray-left,.pop-tray-right){
+    --push:calc(var(--t-gesture) * .26);
+    animation:pop-weigh var(--push) var(--ease-in-out),
+      pop-release calc(var(--t-gesture) - var(--push)) var(--spring-balance, var(--ease-in-out)) var(--push);
+  }
+}
+
+@keyframes pop-tint{38%,57%{opacity:.32}}
+@keyframes pop-glint{
+  from{transform:translateX(6px) skewX(-24deg)}
+  82%,to{transform:translateX(24px) skewX(-24deg)}
+}
+@keyframes pop-lights{
+  12%{transform:scale(1)}
+  32%{transform:scale(.97,.84); opacity:.72}
+  60%{transform:scale(1.32,1.16); opacity:1}
+}
+@keyframes pop-write{
+  29%{transform:scaleX(.32); opacity:.4}
+  77%{transform:scaleX(1); opacity:1}
+}
+@keyframes pop-stamp{
+  41%,49%{transform:translateY(-2.25px) rotate(-12deg) scale(1.17); opacity:.46}
+  71%{transform:scale(1.08,.88); opacity:1}
+}
+@keyframes pop-open{48%,52%{transform:skewY(-11deg) scaleX(.31)}}
+@keyframes pop-pages{48%,52%{transform:scaleX(1.38)}}
+@keyframes pop-reveal{24%,56%{opacity:1}}
+@keyframes pop-feed{40%{transform:scaleY(.91)} 85%{transform:scaleY(1.04)}}
+@keyframes pop-total{
+  31%{transform:translateY(9px); opacity:0}
+  46%{transform:translateY(-9px); opacity:0}
+  89%{transform:translateY(0); opacity:1}
+}
+@keyframes pop-items{
+  from{transform:translateY(-8px)}
+  34%,44%{transform:translateY(-1px); opacity:1}
+  82%,to{transform:translateY(9px); opacity:0}
+}
+@keyframes pop-lean{46%,54%{transform:translateY(.85px) rotate(9deg)}}
+@keyframes pop-lean-back{46%,54%{transform:translateY(.55px) rotate(-10deg)}}
+@keyframes pop-love{
+  0%,12%{transform:translate(.4px,-5px) scale(.18); opacity:0}
+  48%,59%{transform:translate(.4px,-8.8px) scale(.30); opacity:1}
+  93%,to{transform:translate(.4px,-10px) scale(.22); opacity:0}
+}
+@keyframes pop-beat{
+  18%{transform:scale(.95,.94)}
+  44%{transform:scale(1.1,1.09)}
+  57%{transform:scale(.97,.96)}
+  79%{transform:scale(1.06,1.05)}
+}
+@keyframes pop-pulse{21%{transform:scale(1.16)} 45%{transform:scale(.95)} 61%{transform:scale(1.09)}}
+@keyframes pop-ribbon{32%,45%{transform:scaleY(.28)}}
+@keyframes pop-medal{
+  36%{transform:translateY(-1.7px) scale(.68,.96)}
+  71%{transform:translateY(-.4px) scale(1.08)}
+}
+@keyframes pop-door{48%,52%{transform:skewY(15deg) scaleX(.28)}}
+@keyframes pop-light{29%,41%{opacity:.38} 77%{opacity:1}}
+@keyframes pop-tree{47%{transform:skewX(-5deg)}}
+@keyframes pop-weigh{to{transform:rotate(var(--tip))}}
+@keyframes pop-release{from{transform:rotate(var(--tip))}}

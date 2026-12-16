@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="quotesingle.tf" format="2">
+  <advance width="210"/>
+  <outline>
+    <contour>
+      <point x="82" y="482" type="line"/>
+      <point x="128" y="482" type="line"/>
+      <point x="139" y="707" type="line"/>
+      <point x="71" y="707" type="line"/>
+    </contour>
+  </outline>
+</glyph>

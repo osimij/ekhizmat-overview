@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Кӯдак ба кӯдакистон меравад">
+  <g fill="#fff" stroke="#16324D" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 51C12 41 17 66 8 72Q19 74 23 63Q20 73 14 76Q27 75 30 59Z"/>
+    <path d="M28 52C16 50 20 66 11 71Q19 70 23 61Q26 54 28 52ZM26 62Q23 72 18 74Q25 73 26 62Z" stroke="none" fill="#16324D"/>
+    <path d="M37 60L21 89L29 92L51 66M64 69L87 93L95 88L80 51Z"/>
+    <path d="M40 63L23 89H27L43 66ZM69 68L88 91H92L74 62Z" stroke="none" fill="#16324D"/>
+    <path d="M31 51C38 43 52 55 59 40C63 30 66 22 79 20L78 12Q86 13 88 23L106 36C108 42 103 48 96 46L82 41C81 57 75 66 65 68C56 72 44 63 32 66Q24 58 31 51Z"/>
+    <path d="M59 47C64 36 63 23 78 20C61 12 52 35 52 44Z"/>
+    <path d="M54 40Q60 22 73 20Q61 24 58 43ZM70 59Q60 70 42 61Q58 72 70 59Z" stroke="none" fill="#16324D"/>
+    <path d="M53 39L82 46L80 53L51 45Z" stroke-width="1.4"/>
+    <path d="M61 44L79 49" stroke-width="2" stroke="#AC302D" fill="none"/>
+    <circle cx="84" cy="30" r="2.3" fill="#16324D" stroke-width="0"/>
+    <circle cx="102" cy="40" r="1.5" fill="#16324D" stroke-width="0"/>
+    <path d="M72 24L93 45M95 29L89 43M64 46Q83 52 93 35" stroke-width="1.5" fill="none"/>
+    <g transform="translate(51 56) rotate(-6)">
+      <path d="M-13-8H13L12 3Q11 12 0 13Q-12 11-13 3Z" stroke-width="1.6"/>
+      <g transform="translate(0 1) scale(1.04)">
+        <g transform="rotate(0)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(36)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(72)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(108)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(144)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(180)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(216)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(252)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(288)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(324)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <path d="M0-1.9A1.9 1.9 0 1 1 0 1.9A1.9 1.9 0 1 1 0-1.9Z" stroke="none" fill="#AC302D"/>
+      </g>
+    </g>
+    <path d="M41 51Q30 55 35 64Q27 55 39 50Z" stroke="none" fill="#16324D"/>
+    <path d="M9 80Q58 103 110 79C100 103 33 114 9 80Z"/>
+    <path d="M15 85Q59 111 105 85C88 107 36 108 15 85Z" stroke="none" fill="#16324D"/>
+  </g>
+</svg>

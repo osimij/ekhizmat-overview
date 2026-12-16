@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="period" format="2">
+  <advance width="201"/>
+  <unicode hex="002E"/>
+  <outline>
+    <contour>
+      <point x="100" y="-8" type="qcurve"/>
+      <point x="124" y="-8"/>
+      <point x="154" y="23"/>
+      <point x="154" y="45.97674418604651" type="qcurve"/>
+      <point x="154" y="68.95348837209302"/>
+      <point x="124" y="99"/>
+      <point x="100" y="99" type="qcurve"/>
+      <point x="77" y="99"/>
+      <point x="47" y="68.96666666666667"/>
+      <point x="47" y="46" type="qcurve"/>
+      <point x="47" y="22.6"/>
+      <point x="77" y="-8"/>
+    </contour>
+  </outline>
+</glyph>

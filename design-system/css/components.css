@@ -259,7 +259,7 @@ textarea.input{height:auto; min-height:104px; padding:var(--s-3) var(--s-4); lin
    a label above a borderless `--field` box whose border is drawn with an
    inset shadow so validation never shifts the layout. It lived twice — once
    in each workstation stylesheet — and the two copies had already drifted
-   apart on the label role (15/550/ink-3 vs the §4 micro-label 13/500/ink-2).
+   apart on the label role (15/550/ink-3 vs the §4 micro-label 13/530/ink-2).
    Promoted here under the canonical label typography (§1 rule 9, rule 21).
 
    The layout rule is keyed on the BEM children so it reaches only fields of
@@ -339,7 +339,7 @@ select.field__input { appearance: none; cursor: pointer; }
   outline: 0;
   background: var(--field);
   color: var(--ink);
-  font-size: var(--fs-24); font-weight: 550;
+  font-size: var(--fs-24); font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -351,7 +351,7 @@ select.field__input { appearance: none; cursor: pointer; }
   display: inline-flex; align-items: center; gap: var(--s-1);
   padding: 2px var(--s-2);
   border-radius: var(--r-s);
-  font-size: var(--fs-12); line-height: 1.3; font-weight: 550;
+  font-size: var(--fs-12); line-height: 1.3; font-weight: var(--weight-medium);
   letter-spacing: 0; text-transform: none;
   white-space: nowrap;
 }
@@ -435,7 +435,7 @@ button.chip[aria-pressed="true"] b{color:var(--bg)}
 .cost-options label{
   display:flex;align-items:center;gap:var(--s-2);min-height:44px;margin:0;padding:0 var(--s-4);
   border:1px solid var(--line);border-radius:var(--r-m);background:var(--panel);
-  color:var(--ink-2);font-size:var(--fs-14);font-weight:400;cursor:pointer;
+  color:var(--ink-2);font-size:var(--fs-14);font-weight:var(--weight-regular);cursor:pointer;
   transition:border-color var(--t-fast) var(--ease),background var(--t-fast) var(--ease),color var(--t-fast) var(--ease);
 }
 .cost-options label:hover{background:var(--hover)}

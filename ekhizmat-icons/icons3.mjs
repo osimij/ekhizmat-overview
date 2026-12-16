@@ -20,7 +20,7 @@ const f = n => +(+n).toFixed(2);
 export const PALETTE3 = {
   light: {
     blue:   ['#517cb6', '#a9c4e1'], // reference shop blue
-    navy:   ['#2f4d7a', '#8ca7cc'], // deep midnight passport navy
+    navy:   ['#28529e', '#a2c7f6'], // Passport pairs match the Offset cover and its 78% back sheet on each panel.
     green:  ['#3daa4a', '#94d090'], // reference dining green
     coral:  ['#fa5d4e', '#fcb5aa'], // reference percent coral
     rose:   ['#e36586', '#f7b4c6'], // warm tender rose
@@ -40,7 +40,7 @@ export const PALETTE3 = {
   },
   dark: {
     blue:   ['#84b4ee', '#4a71a3'],
-    navy:   ['#7298cc', '#2e4a73'],
+    navy:   ['#86aeff', '#355080'],
     green:  ['#74d680', '#3d8247'],
     coral:  ['#ff887c', '#b8534a'],
     rose:   ['#f78fa9', '#a85068'],
@@ -150,6 +150,12 @@ const B = (...d) => `<path class="b" d="${d.join('')}"/>`;
 const K = (...d) => `<path class="k" d="${d.join('')}"/>`;
 const W = (...d) => `<path class="w" d="${d.join('')}"/>`;
 
+/* The gallery and downloads still get one flat drawing. The app sprite also
+   exposes its parts for animation, in this same paint order. */
+function layered(layers) {
+  return { layers, svg: Object.values(layers).join('') };
+}
+
 /* ---------- bespoke sculptural shapes ---------- */
 
 /* Image 1 right-hand car — faithful organic dome roof, curved hood smile,
@@ -162,7 +168,6 @@ const CAR3_GLASS =
   'M6.45 9.55L7.18 6.32C7.34 5.74 7.78 5.45 8.5 5.36Q12 4.94 15.5 5.36C16.22 5.45 16.66 5.74 16.82 6.32L17.55 9.55' +
   'Q12 8.38 6.45 9.55z';
 const CAR3_MIRRORS = E(3.05, 8.88, 1.18, 1.05, -10) + E(20.95, 8.88, 1.18, 1.05, 10);
-const CAR3_LAMPS = E(5.52, 12.22, 1.44, 1.18, -26) + E(18.48, 12.22, 1.44, 1.18, 26);
 
 /* Apple SF Symbols heart.fill silhouette from heart.svg, scaled cleanly to 24×24 */
 const SF_HEART =
@@ -197,11 +202,12 @@ export const ICONS3 = {
     hue: 'navy',
     why: 'Deep midnight navy — official passport cover and civic trust.',
     draws: 'A tactile passport booklet with peeking pages and the state rosette',
-    svg:
-      K(R4(8.4, 3.55, 12.1, 17.65, 1.6, 3.0, 3.0, 1.6)) +
-      B(R4(3.5, 2.55, 14.7, 18.65, 1.65, 3.0, 3.0, 1.65)) +
-      K(waveSeal(10.85, 9.7, 4.05, 3.4, 8)) +
-      W(C(10.85, 9.7, 1.42), R(7.45, 15.85, 6.8, 1.85, 0.92)),
+    ...layered({
+      pages: K(R4(8.4, 3.55, 12.1, 17.65, 1.6, 3.0, 3.0, 1.6)),
+      cover: B(R4(3.5, 2.55, 14.7, 18.65, 1.65, 3.0, 3.0, 1.65)) +
+        K(waveSeal(10.85, 9.7, 4.05, 3.4, 8)) +
+        W(C(10.85, 9.7, 1.42), R(7.45, 15.85, 6.8, 1.85, 0.92)),
+    }),
   },
 
   'cat-family': {
@@ -209,13 +215,14 @@ export const ICONS3 = {
     hue: 'sky',
     why: 'Bright sky blue — openness, warmth, and family care.',
     draws: 'A larger figure on the left with a smaller figure nestled behind on the right',
-    svg:
+    ...layered({
       /* bigger person in front on the left */
-      B(C(8.05, 8.35, 2.95)) +
-      B('M8.05 12.75C4.35 12.75 2.0 14.92 2.0 17.38C2.0 18.1 2.5 18.55 3.25 18.55H12.85C13.6 18.55 14.1 18.1 14.1 17.38C14.1 14.92 11.75 12.75 8.05 12.75z') +
+      left: B(C(8.05, 8.35, 2.95)),
+      shoulders: B('M8.05 12.75C4.35 12.75 2.0 14.92 2.0 17.38C2.0 18.1 2.5 18.55 3.25 18.55H12.85C13.6 18.55 14.1 18.1 14.1 17.38C14.1 14.92 11.75 12.75 8.05 12.75z'),
       /* smaller person on the right (tucked behind with a uniform curved cutout division) */
-      K(C(16.6, 9.12, 2.42)) +
-      K('M16.6 12.95C15.48 12.95 14.45 13.2 13.58 13.68C14.76 14.8 15.3 16.08 15.26 17.42C15.24 17.88 15.15 18.26 14.98 18.55H20.8C21.52 18.55 22.0 18.1 22.0 17.38C22.0 15.0 19.82 12.95 16.6 12.95z'),
+      right: K(C(16.6, 9.12, 2.42)),
+      partner: K('M16.6 12.95C15.48 12.95 14.45 13.2 13.58 13.68C14.76 14.8 15.3 16.08 15.26 17.42C15.24 17.88 15.15 18.26 14.98 18.55H20.8C21.52 18.55 22.0 18.1 22.0 17.38C22.0 15.0 19.82 12.95 16.6 12.95z'),
+    }),
   },
 
   'cat-edu': {
@@ -237,10 +244,11 @@ export const ICONS3 = {
     hue: 'rose',
     why: 'Warm blush rose — care, heartbeat, and vitality.',
     draws: 'A full sculpted heart with a compact medical plus inside',
-    svg:
-      B(SF_HEART) +
+    ...layered({
+      heart: B(SF_HEART),
       /* compact single-loop rounded plus centered optically in the heart (12, 11.45) */
-      W('M11.9 8.35H12.1C12.66 8.35 13.0 8.69 13.0 9.25V10.17C13.0 10.35 13.1 10.45 13.28 10.45H14.2C14.76 10.45 15.1 10.79 15.1 11.35V11.55C15.1 12.11 14.76 12.45 14.2 12.45H13.28C13.1 12.45 13.0 12.55 13.0 12.73V13.65C13.0 14.21 12.66 14.55 12.1 14.55H11.9C11.34 14.55 11.0 14.21 11.0 13.65V12.73C11.0 12.55 10.9 12.45 10.72 12.45H9.8C9.24 12.45 8.9 12.11 8.9 11.55V11.35C8.9 10.79 9.24 10.45 9.8 10.45H10.72C10.9 10.45 11.0 10.35 11.0 10.17V9.25C11.0 8.69 11.34 8.35 11.9 8.35z'),
+      cross: W('M11.9 8.35H12.1C12.66 8.35 13.0 8.69 13.0 9.25V10.17C13.0 10.35 13.1 10.45 13.28 10.45H14.2C14.76 10.45 15.1 10.79 15.1 11.35V11.55C15.1 12.11 14.76 12.45 14.2 12.45H13.28C13.1 12.45 13.0 12.55 13.0 12.73V13.65C13.0 14.21 12.66 14.55 12.1 14.55H11.9C11.34 14.55 11.0 14.21 11.0 13.65V12.73C11.0 12.55 10.9 12.45 10.72 12.45H9.8C9.24 12.45 8.9 12.11 8.9 11.55V11.35C8.9 10.79 9.24 10.45 9.8 10.45H10.72C10.9 10.45 11.0 10.35 11.0 10.17V9.25C11.0 8.69 11.34 8.35 11.9 8.35z'),
+    }),
   },
 
   'cat-tax': {
@@ -248,11 +256,12 @@ export const ICONS3 = {
     hue: 'emerald',
     why: 'Deep treasury emerald — finance, receipts, and clarity.',
     draws: 'A scalloped fiscal receipt carrying a bold percent sign',
-    svg:
+    ...layered({
       /* companion receipt slip peeking warmly behind on top-right */
-      K(R4(7.6, 2.45, 13.0, 14.6, 2.4, 2.75, 2.4, 2.4)) +
-      B(TAX_RECEIPT) +
-      W(TAX_PERCENT),
+      slip: K(R4(7.6, 2.45, 13.0, 14.6, 2.4, 2.75, 2.4, 2.4)),
+      receipt: B(TAX_RECEIPT),
+      percent: W(TAX_PERCENT),
+    }),
   },
 
   'cat-justice': {
@@ -260,19 +269,20 @@ export const ICONS3 = {
     hue: 'violet',
     why: 'Soft judicial amethyst — impartiality, dignity, and law.',
     draws: 'Balanced sculpted scales crowned with a soft finial',
-    svg:
+    ...layered({
       /* crowning orb with crisp breathing room */
-      K(C(12, 3.85, 1.75)) +
+      stand: K(C(12, 3.85, 1.75)) +
       /* sturdy central column + softly filleted pedestal base */
-      B('M10.9 7.2H13.1L13.4 17.75C13.45 18.42 13.95 18.85 14.62 18.85H16.45C17.25 18.85 17.85 19.4 17.85 20.1C17.85 20.8 17.25 21.3 16.45 21.3H7.55C6.75 21.3 6.15 20.8 6.15 20.1C6.15 19.4 6.75 18.85 7.55 18.85H9.38C10.05 18.85 10.55 18.42 10.6 17.75L10.9 7.2z') +
+      B('M10.9 7.2H13.1L13.4 17.75C13.45 18.42 13.95 18.85 14.62 18.85H16.45C17.25 18.85 17.85 19.4 17.85 20.1C17.85 20.8 17.25 21.3 16.45 21.3H7.55C6.75 21.3 6.15 20.8 6.15 20.1C6.15 19.4 6.75 18.85 7.55 18.85H9.38C10.05 18.85 10.55 18.42 10.6 17.75L10.9 7.2z'),
       /* clean single-piece sculpted V-yoke hangers (zero knobby caps!) */
-      B('M5.3 7.95L8.05 14.1H6.62L5.3 10.75L3.98 14.1H2.55L5.3 7.95z') +
-      B('M18.7 7.95L21.45 14.1H20.02L18.7 10.75L17.38 14.1H15.95L18.7 7.95z') +
+      left: B('M5.3 7.95L8.05 14.1H6.62L5.3 10.75L3.98 14.1H2.55L5.3 7.95z'),
+      right: B('M18.7 7.95L21.45 14.1H20.02L18.7 10.75L17.38 14.1H15.95L18.7 7.95z'),
       /* gently bowed thick balance beam sitting cleanly over the yokes */
-      B('M4.3 7.45C7.1 7.35 9.6 6.35 12 6.35C14.4 6.35 16.9 7.35 19.7 7.45C20.32 7.48 20.78 7.95 20.75 8.58C20.72 9.18 20.22 9.62 19.6 9.6C16.55 9.48 14.1 8.52 12 8.52C9.9 8.52 7.45 9.48 4.4 9.6C3.78 9.62 3.28 9.18 3.25 8.58C3.22 7.95 3.68 7.48 4.3 7.45z') +
+      beam: B('M4.3 7.45C7.1 7.35 9.6 6.35 12 6.35C14.4 6.35 16.9 7.35 19.7 7.45C20.32 7.48 20.78 7.95 20.75 8.58C20.72 9.18 20.22 9.62 19.6 9.6C16.55 9.48 14.1 8.52 12 8.52C9.9 8.52 7.45 9.48 4.4 9.6C3.78 9.62 3.28 9.18 3.25 8.58C3.22 7.95 3.68 7.48 4.3 7.45z'),
       /* two plush curved balance bowls */
-      K('M2.8 13.45H7.8C8.36 13.45 8.76 13.98 8.62 14.54C8.18 16.28 6.86 17.4 5.3 17.4C3.74 17.4 2.42 16.28 1.98 14.54C1.84 13.98 2.24 13.45 2.8 13.45z') +
-      K('M16.2 13.45H21.2C21.76 13.45 22.16 13.98 22.02 14.54C21.58 16.28 20.26 17.4 18.7 17.4C17.14 17.4 15.82 16.28 15.38 14.54C15.24 13.98 15.64 13.45 16.2 13.45z'),
+      leftPan: K('M2.8 13.45H7.8C8.36 13.45 8.76 13.98 8.62 14.54C8.18 16.28 6.86 17.4 5.3 17.4C3.74 17.4 2.42 16.28 1.98 14.54C1.84 13.98 2.24 13.45 2.8 13.45z'),
+      rightPan: K('M16.2 13.45H21.2C21.76 13.45 22.16 13.98 22.02 14.54C21.58 16.28 20.26 17.4 18.7 17.4C17.14 17.4 15.82 16.28 15.38 14.54C15.24 13.98 15.64 13.45 16.2 13.45z'),
+    }),
   },
 
   'cat-cert': {
@@ -280,16 +290,18 @@ export const ICONS3 = {
     hue: 'teal',
     why: 'Fresh seafoam teal — verified, stamped, and in order.',
     draws: 'An official sheet with a folded corner and undulating seal',
-    svg:
+    ...layered({
       /* rounded document sheet with exact flush dog-ear seam */
-      B('M5.65 2.45H12.25L16.85 7.05V18.35C16.85 19.75 15.75 20.85 14.35 20.85H5.65C4.25 20.85 3.15 19.75 3.15 18.35V4.95C3.15 3.55 4.25 2.45 5.65 2.45z') +
+      paper: B('M5.65 2.45H12.25L16.85 7.05V18.35C16.85 19.75 15.75 20.85 14.35 20.85H5.65C4.25 20.85 3.15 19.75 3.15 18.35V4.95C3.15 3.55 4.25 2.45 5.65 2.45z') +
       /* soft rounded folded corner ear — 100% flush with sheet diagonal */
-      K('M12.25 2.45L16.85 7.05H13.85C12.95 7.05 12.25 6.35 12.25 5.45V2.45z') +
+      K('M12.25 2.45L16.85 7.05H13.85C12.95 7.05 12.25 6.35 12.25 5.45V2.45z'),
       /* clean inscription bars */
-      W(R(5.65, 8.9, 7.6, 1.85, 0.92), R(5.65, 12.35, 5.1, 1.85, 0.92)) +
+      line: W(R(5.65, 8.9, 7.6, 1.85, 0.92)),
+      sign: W(R(5.65, 12.35, 5.1, 1.85, 0.92)),
       /* undulating rosette seal with crisp dark center */
-      K(waveSeal(16.7, 16.8, 4.95, 4.25, 8)) +
-      B(C(16.7, 16.8, 1.82)),
+      seal: K(waveSeal(16.7, 16.8, 4.95, 4.25, 8)) +
+        B(C(16.7, 16.8, 1.82)),
+    }),
   },
 
   'cat-transport': {
@@ -297,11 +309,13 @@ export const ICONS3 = {
     hue: 'cyan',
     why: 'Highway sky azure — open road and movement.',
     draws: 'A softly curved car from the front with rounded mirrors and angled headlamps',
-    svg:
-      B(CAR3_BODY) +
-      B(CAR3_MIRRORS) +
-      K(CAR3_GLASS) +
-      W(CAR3_LAMPS),
+    ...layered({
+      body: B(CAR3_BODY) +
+        B(CAR3_MIRRORS),
+      glass: K(CAR3_GLASS),
+      lampL: W(E(5.52, 12.22, 1.44, 1.18, -26)),
+      lampR: W(E(18.48, 12.22, 1.44, 1.18, 26)),
+    }),
   },
 
   'cat-land': {
@@ -309,16 +323,18 @@ export const ICONS3 = {
     hue: 'terra',
     why: 'Sunbaked terracotta — clay roof tiles, brick, and hearth.',
     draws: 'A cozy house with a warm arched door beside a cypress on its plot',
-    svg:
+    ...layered({
       /* full gable house wall — rises cleanly into the roof peak (zero hollow gap!) */
-      B('M3.25 10.35L9.35 5.05L15.45 10.35V18.65C15.45 19.75 14.55 20.65 13.45 20.65H5.25C4.15 20.65 3.25 19.75 3.25 18.65V10.35z') +
+      house: B('M3.25 10.35L9.35 5.05L15.45 10.35V18.65C15.45 19.75 14.55 20.65 13.45 20.65H5.25C4.15 20.65 3.25 19.75 3.25 18.65V10.35z') +
       /* plush overhanging pitched roof with rounded eaves */
-      K('M8.3 3.7C8.9 3.16 9.8 3.16 10.4 3.7L16.65 9.25C17.32 9.85 17.38 10.88 16.78 11.55C16.18 12.22 15.15 12.28 14.48 11.68L9.35 7.12L4.22 11.68C3.55 12.28 2.52 12.22 1.92 11.55C1.32 10.88 1.38 9.85 2.05 9.25L8.3 3.7z') +
+      K('M8.3 3.7C8.9 3.16 9.8 3.16 10.4 3.7L16.65 9.25C17.32 9.85 17.38 10.88 16.78 11.55C16.18 12.22 15.15 12.28 14.48 11.68L9.35 7.12L4.22 11.68C3.55 12.28 2.52 12.22 1.92 11.55C1.32 10.88 1.38 9.85 2.05 9.25L8.3 3.7z'),
       /* cozy rounded doorway & window */
-      W(R4(5.1, 14.35, 3.6, 6.3, 1.8, 1.8, 0, 0), R(10.35, 14.25, 3.3, 3.15, 0.95)) +
+      door: W(R4(5.1, 14.35, 3.6, 6.3, 1.8, 1.8, 0, 0)),
+      window: W(R(10.35, 14.25, 3.3, 3.15, 0.95)),
       /* sculpted cypress tree beside the house — softly rounded crown & clean breathing room */
-      B(R(18.88, 14.95, 1.65, 5.7, 0.82)) +
-      K('M19.05 6.75C19.35 6.22 20.05 6.22 20.35 6.75C21.65 8.9 22.25 11.1 22.25 13.1C22.25 14.72 21.14 15.95 19.7 15.95C18.26 15.95 17.15 14.72 17.15 13.1C17.15 11.1 17.75 8.9 19.05 6.75z'),
+      tree: B(R(18.88, 14.95, 1.65, 5.7, 0.82)) +
+        K('M19.05 6.75C19.35 6.22 20.05 6.22 20.35 6.75C21.65 8.9 22.25 11.1 22.25 13.1C22.25 14.72 21.14 15.95 19.7 15.95C18.26 15.95 17.15 14.72 17.15 13.1C17.15 11.1 17.75 8.9 19.05 6.75z'),
+    }),
   },
 
   'cat-culture': {
@@ -378,16 +394,17 @@ export const ICONS3 = {
     hue: 'slate',
     why: 'Official spruce-cerulean — regulated authority and approval.',
     draws: 'A rounded permit card with a pinned ribbon medallion',
-    svg:
+    ...layered({
       /* flowing dark ribbon tails emerging cleanly beneath the medallion */
-      B('M14.35 15.1H19.05V20.85C19.05 21.48 18.38 21.85 17.88 21.5L16.7 20.68L15.52 21.5C15.02 21.85 14.35 21.48 14.35 20.85V15.1z') +
+      ribbon: B('M14.35 15.1H19.05V20.85C19.05 21.48 18.38 21.85 17.88 21.5L16.7 20.68L15.52 21.5C15.02 21.85 14.35 21.48 14.35 20.85V15.1z'),
       /* permit card */
-      B(R(2.4, 3.55, 19.2, 13.1, 2.75)) +
+      card: B(R(2.4, 3.55, 19.2, 13.1, 2.75)),
       /* inscription bars */
-      W(R(5.1, 6.85, 7.6, 1.9, 0.95), R(5.1, 10.55, 4.9, 1.9, 0.95)) +
+      text: W(R(5.1, 6.85, 7.6, 1.9, 0.95), R(5.1, 10.55, 4.9, 1.9, 0.95)),
       /* light medallion seal contrasting crisply over card & ribbon */
-      K(C(16.7, 13.95, 3.85)) +
-      B(C(16.7, 13.95, 1.68)),
+      medal: K(C(16.7, 13.95, 3.85)) +
+        B(C(16.7, 13.95, 1.68)),
+    }),
   },
 
   'cat-accred': {

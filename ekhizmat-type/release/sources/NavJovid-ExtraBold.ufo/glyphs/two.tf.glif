@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="two.tf" format="2">
+  <advance width="674"/>
+  <outline>
+    <contour>
+      <point x="82" y="0" type="line"/>
+      <point x="583" y="0" type="line"/>
+      <point x="583" y="149" type="line"/>
+      <point x="324" y="149" type="line"/>
+      <point x="417" y="223" type="line"/>
+      <point x="463" y="258"/>
+      <point x="539" y="340"/>
+      <point x="587" y="438"/>
+      <point x="587" y="498" type="qcurve"/>
+      <point x="587" y="569"/>
+      <point x="519" y="666"/>
+      <point x="407" y="717"/>
+      <point x="339" y="717" type="qcurve"/>
+      <point x="275" y="717"/>
+      <point x="160" y="667"/>
+      <point x="86" y="567"/>
+      <point x="81" y="490" type="qcurve"/>
+      <point x="234" y="490" type="line"/>
+      <point x="239" y="521"/>
+      <point x="287" y="564"/>
+      <point x="334" y="564" type="qcurve"/>
+      <point x="381" y="564"/>
+      <point x="427" y="516"/>
+      <point x="427" y="479" type="qcurve"/>
+      <point x="427" y="451"/>
+      <point x="395" y="399"/>
+      <point x="347" y="351"/>
+      <point x="296" y="309"/>
+      <point x="276" y="293" type="qcurve"/>
+      <point x="82" y="133" type="line"/>
+    </contour>
+  </outline>
+</glyph>

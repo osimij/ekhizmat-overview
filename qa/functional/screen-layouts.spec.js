@@ -179,7 +179,7 @@ test('Authentication gates follow the responsive Figma composition across platfo
     expect(gate.inputRadius).toBeGreaterThanOrEqual(35);
     expect(gate.inputFontSize).toBe(20);
     expect(gate.titleFontSize).toBe(28);
-    expect(gate.titleFontWeight).toBe('500');
+    expect(gate.titleFontWeight).toBe('530');
     expect(gate.labelFontSize).toBe(18);
     expect(gate.labelTracking).toBe(0);
     expect(gate.inputPaddingStart).toBe(36);
@@ -232,7 +232,7 @@ test('Authentication gates follow the responsive Figma composition across platfo
       return Number.parseFloat(style.fontSize) * Math.hypot(matrix.a, matrix.b);
     })).toBeCloseTo(14, 1);
     await expect.poll(() => page.locator('label[for="l-pass"]').evaluate((label) => getComputedStyle(label).fontWeight))
-      .toBe('500');
+      .toBe('530');
 
     await page.locator('#l-pass').fill('demo');
     await page.locator('[data-act="login-next"]').click();

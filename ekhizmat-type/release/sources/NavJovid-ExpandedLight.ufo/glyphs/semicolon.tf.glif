@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="semicolon.tf" format="2">
+  <advance width="304"/>
+  <outline>
+    <contour>
+      <point x="91" y="-88" type="qcurve"/>
+      <point x="112" y="-117" type="line"/>
+      <point x="138" y="-106"/>
+      <point x="179" y="-60"/>
+      <point x="205" y="-2"/>
+      <point x="205" y="27" type="qcurve"/>
+      <point x="205" y="59"/>
+      <point x="175" y="99"/>
+      <point x="148" y="99" type="qcurve"/>
+      <point x="126" y="99"/>
+      <point x="94" y="72"/>
+      <point x="94" y="48" type="qcurve"/>
+      <point x="94" y="22"/>
+      <point x="128" y="-3"/>
+      <point x="150" y="-3" type="qcurve"/>
+      <point x="147" y="-21"/>
+      <point x="128" y="-53"/>
+      <point x="104" y="-79"/>
+    </contour>
+    <contour>
+      <point x="151" y="355" type="qcurve"/>
+      <point x="175" y="355"/>
+      <point x="205" y="385"/>
+      <point x="205" y="408" type="qcurve"/>
+      <point x="205" y="432"/>
+      <point x="175" y="462"/>
+      <point x="151" y="462" type="qcurve"/>
+      <point x="136" y="462"/>
+      <point x="111" y="449"/>
+      <point x="98" y="424"/>
+      <point x="98" y="408" type="qcurve"/>
+      <point x="98" y="385"/>
+      <point x="128" y="355"/>
+    </contour>
+  </outline>
+</glyph>

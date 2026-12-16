@@ -134,7 +134,7 @@ button { touch-action: manipulation; }
 .attention-copy strong { font-size: var(--fs-14); }
 .attention-copy span { color: var(--ink-3); font-size: 11px; }
 .attention-sum { margin-left: auto; white-space: nowrap; font-size: var(--fs-15); font-weight: var(--weight-semibold); }
-.attention-sum small { color: var(--ink-3); font-weight: 500; }
+.attention-sum small { color: var(--ink-3); font-weight: var(--weight-semimedium); }
 .chevron { width: 16px; height: 16px; flex: none; color: var(--ink-3); }
 .attention-card > .chevron { position: absolute; right: 13px; }
 

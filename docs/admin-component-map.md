@@ -16,7 +16,7 @@ restyle the mapped classes below.
 | `Hues` (28 vars) | Light / Dark | the 14 `--h-*-bg/fg` tile pairs |
 | `Spacing` (10 vars) | — | `--s-1` … `--s-16` |
 | `Radius` (5 vars) | — | `--r-s` … `--r-pill` |
-| Text styles (12) | — | Inter ramp per `tokens/type.css` |
+| Text styles (12) | — | NavJovid ramp per `tokens/type.css` |
 | `Shadow/Layer` effect | — | `--shadow-layer` |
 | `Scrollbar` foundation | Rest / hover | universal 6px treatment in `design-system/css/foundations.css` |
 

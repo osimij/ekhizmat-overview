@@ -29,8 +29,8 @@ import { dispatch, getState, legalEvents, __reset, ST } from './store.js';
 import { resetRole } from './role.js';
 import { audit } from './storage.js';
 import { clock } from './clock.js';
-import { sim, consent, queue } from './mock/api.js';
-import { CITIZENS, BASE_SCOPES, SCOPES, citizenSlice, REGISTRY } from './mock/data.js';
+import { sim, consent, queue, shift } from './mock/api.js';
+import { CITIZENS, BASE_SCOPES, SCOPES, REGISTRY } from './mock/data.js';
 
 const HUMAN = {
   MFA_OK: 'MFA пройдена', BIND_OK: 'Привязка ок', START: 'Начать приём',
@@ -54,33 +54,18 @@ const PAYLOAD = {
   MFA_OK:  () => ({ operator: { login: 'operator.sino04', name: 'Фируза' } }),
   BIND_OK: () => ({ bind: { tson: 'sino', tsonName: 'район Сино', window: 4 } }),
 
-  // Прямой GRANTED минует S3 — а значит, и consent.commit(), которым S3
-  // открывает доступ на «сервере». Без этого citizen.get() отдавал бы 403 на
-  // всё, и путь «дёрнул машину руками» вёл бы в сломанную сессию. Панель,
-  // играющая за машину, обязана привести за собой и сервер.
-  GRANTED: () => {
-    consent.commit(BASE_SCOPES);
-    // Срез по выданным скоупам, как и у настоящего ответа (Д-02): панель,
-    // кладущая в память больше сервера, проверяла бы не ту гарантию.
-    return { citizen: citizenSlice(BASE_SCOPES), scopes: BASE_SCOPES };
-  },
+  GRANTED: () => consent.approve(getState().consent?.scopes || BASE_SCOPES, getState().identify?.service),
 
   // Незарегистрированный номер — вымышленный и заведомо не из реестра (§10).
   NOT_REGISTERED: () => ({ phone: '905550001' }),
 
-  // Прыжок через весь S2b: панель проверяет МАШИНУ (§2.2), а не экран, и
-  // прогонять регистрацию сканером ради перехода ENROLL→SESSION значило бы
-  // проверять сканер. Реальная запись в реестр происходит только на экране —
-  // здесь в память ложится тот же мок-гражданин, что и на GRANTED, а согласие
-  // помечается путём «личная явка», чтобы §6/S9a не соврал в поповере.
-  ENROLLED: () => {
-    consent.commit(BASE_SCOPES, 'enrollment');
-    return { citizen: citizenSlice(BASE_SCOPES), scopes: BASE_SCOPES, maskedName: 'А***в Ф.' };
-  },
+
 };
 
 const FAULTS = [
   { id: 'network',  name: 'Сеть пропала' },
+  { id: 'noDocuments', name: 'Нет записей о документах' },
+  { id: 'imzo', name: 'Нет входа в IMZO' },
   { id: 'registry', name: 'Реестр недоступен' },
   { id: 'scanner',  name: 'Сканер недоступен' },
   { id: 'printer',  name: 'Принтер не печатает' },
@@ -114,6 +99,7 @@ const QUEUE_SCENARIOS = [
   ['error',   'Очередь недоступна'],
 ];
 let queueScenario = 'normal';
+let shiftScenario = 'normal';
 
 export function initDemo() {
   const panel = h('aside', {
@@ -178,7 +164,8 @@ export function initDemo() {
 
       h('span', { class: 'label' }, 'Легальные события (§2.2)'),
       h('div', { class: 'demo__grid' },
-        ...legalEvents().map(ev => h('button', {
+        ...legalEvents().filter(ev => !['VERIFY', 'CHANGE_SERVICE'].includes(ev)
+          && !(st.app === ST.CHOOSE && ev === 'ID_SENT')).map(ev => h('button', {
           class: 'btn btn--secondary btn--s',
           onClick: () => { dispatch(ev, PAYLOAD[ev]?.() ?? {}); draw(); },
         }, HUMAN[ev] || ev))),
@@ -215,6 +202,18 @@ export function initDemo() {
           },
         }, name))),
 
+      h('span', { class: 'label' }, 'Рабочая смена'),
+      h('div', { class: 'demo__grid' },
+        ...[['normal', 'Обычная смена'], ['first', 'Без приёмов'], ['consult', 'Без заявлений']].map(([id, name]) =>
+          h('button', {
+            class: 'btn btn--secondary btn--s', 'aria-pressed': String(shiftScenario === id),
+            onClick: () => {
+              shiftScenario = id;
+              shift.scenario(st.bind?.window, id);
+              window.dispatchEvent(new Event('tson:shift'));
+              draw();
+            },
+          }, name))),
       h('span', { class: 'label' }, 'Очередь (§11.5)'),
       h('div', { class: 'demo__grid' },
         ...QUEUE_SCENARIOS.map(([id, name]) => h('button', {
@@ -246,7 +245,7 @@ export function initDemo() {
         h('button', {
           class: 'btn btn--danger btn--s',
           onClick: () => {
-            REGISTRY.reset(); sim.resetQueue(); queueScenario = 'normal';
+            REGISTRY.reset(); sim.resetCases(); sim.resetQueue(); queueScenario = shiftScenario = 'normal';
             resetRole(); __reset(); location.hash = '#/login'; draw();
           },
         }, 'Сбросить всё')));

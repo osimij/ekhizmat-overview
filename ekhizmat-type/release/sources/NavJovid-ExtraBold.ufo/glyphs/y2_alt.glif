@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="y2_alt" format="2">
+  <advance width="577"/>
+  <outline>
+    <contour>
+      <point x="78" y="-246" type="line"/>
+      <point x="116" y="-246" type="line"/>
+      <point x="173" y="-246"/>
+      <point x="261" y="-222"/>
+      <point x="297" y="-196" type="qcurve"/>
+      <point x="325" y="-176"/>
+      <point x="370" y="-121"/>
+      <point x="405" y="-53"/>
+      <point x="433" y="22"/>
+      <point x="444" y="61" type="qcurve"/>
+      <point x="581" y="527" type="line"/>
+      <point x="410" y="527" type="line"/>
+      <point x="314" y="153" type="line"/>
+      <point x="188" y="527" type="line"/>
+      <point x="5" y="527" type="line"/>
+      <point x="222" y="-24" type="line"/>
+      <point x="208" y="-47"/>
+      <point x="172" y="-72"/>
+      <point x="119" y="-83"/>
+      <point x="78" y="-83" type="qcurve"/>
+    </contour>
+  </outline>
+</glyph>

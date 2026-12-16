@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Манзил мехарам · Дарвоза">
+  <g fill="#fff" stroke="#16324D" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 24H98V95H16Z"/>
+    <path d="M18 29H96V34L29 36V96H24V34H18Z" stroke="none" fill="#16324D"/>
+    <path d="M10 22Q19 25 31 21H83Q96 25 103 22L98 31H16Z"/>
+    <path d="M13 27Q54 30 100 27L98 31H16Z" stroke="none" fill="#16324D"/>
+    <path d="M23 25H90" stroke-width="1.4" fill="none"/>
+    <g transform="translate(22 31)">
+      <path d="M-6 0H6V6C6 10 3 9 3 17L2 53C2 56 6 61 4 63H-4C-6 60-2 56-2 53L-3 17C-3 9-6 10-6 6Z"/>
+      <path d="M1 4H6C6 10 3 10 3 17L2 55L4 61H0Z" stroke="none" fill="#16324D"/>
+      <path d="M-5 7H5M-3 15H3M-3 18H3M-2 51H2M-3 55H3" stroke-width="1.2" fill="none"/>
+      <path d="M-6 62H6V68H-6Z"/>
+    </g>
+    <g transform="translate(91 31)">
+      <path d="M-6 0H6V6C6 10 3 9 3 17L2 53C2 56 6 61 4 63H-4C-6 60-2 56-2 53L-3 17C-3 9-6 10-6 6Z"/>
+      <path d="M1 4H6C6 10 3 10 3 17L2 55L4 61H0Z" stroke="none" fill="#16324D"/>
+      <path d="M-5 7H5M-3 15H3M-3 18H3M-2 51H2M-3 55H3" stroke-width="1.2" fill="none"/>
+      <path d="M-6 62H6V68H-6Z"/>
+    </g>
+    <path d="M32 96V66C32 49 47 47 56 36C65 47 80 49 80 66V96Z"/>
+    <path d="M33 94V63Q33 52 55 39C39 54 37 57 37 69V94ZM57 41Q80 52 79 66V94H76V67Q77 55 57 41Z" stroke="none" fill="#16324D"/>
+    <path d="M56 46V96M38 62H74M38 86H74M40 90H72" stroke-width="1.7" fill="none"/>
+    <g transform="translate(56 58) scale(0.85)">
+      <path d="M0 0Q-6-8 0-13Q6-8 0 0ZM-1 1C-5-7-14-7-15-3Q-5-5-1 1ZM1 1C5-7 14-7 15-3Q5-5 1 1Z" stroke="none" fill="#16324D"/>
+    </g>
+    <path d="M40 82V66H52V82Z" stroke-width="1.1" fill="none"/>
+    <g transform="translate(46 80) rotate(0) scale(0.9)">
+      <path d="M0 0C-5-4-4-10 0-14C4-10 5-4 0 0Z" stroke="none" fill="#16324D"/>
+      <path d="M0 0L0-9L1-2Z" stroke="none" fill="#fff"/>
+    </g>
+    <circle cx="46" cy="71" r="1.45" fill="#16324D" stroke-width="0"/>
+    <path d="M60 82V66H72V82Z" stroke-width="1.1" fill="none"/>
+    <g transform="translate(66 80) rotate(0) scale(0.9)">
+      <path d="M0 0C-5-4-4-10 0-14C4-10 5-4 0 0Z" stroke="none" fill="#16324D"/>
+      <path d="M0 0L0-9L1-2Z" stroke="none" fill="#fff"/>
+    </g>
+    <circle cx="66" cy="71" r="1.45" fill="#16324D" stroke-width="0"/>
+    <path d="M14 95H99V100H14Z"/>
+    <path d="M14 98H99V101H14Z" stroke="none" fill="#16324D"/>
+    <g transform="rotate(37 89 64)">
+      <path d="M85 73H93V95H102V101H96V106H85Z"/>
+      <path d="M90 73H93V98H100V101H94V104H90Z" stroke="none" fill="#16324D"/>
+      <path d="M84 79H94M84 82H94" stroke-width="1.35" fill="none"/>
+      <path d="M78 59C77 54 81 49 86 50Q89 46 93 50C99 49 102 54 100 59C105 64 101 71 96 71C93 77 85 77 82 71C77 71 73 64 78 59Z"/>
+      <circle cx="89" cy="62" r="8.8" fill="#fff" stroke-width="1.65"/>
+      <g transform="translate(89 62) scale(0.83)">
+        <g transform="rotate(0)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(36)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(72)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(108)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(144)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(180)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(216)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(252)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(288)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <g transform="rotate(324)">
+          <path d="M0-2.4C-.8-4.3-2.9-8 0-8.4C2.9-8 1-4.1 0-2.4Z" stroke="none" fill="#AC302D"/>
+        </g>
+        <path d="M0-1.9A1.9 1.9 0 1 1 0 1.9A1.9 1.9 0 1 1 0-1.9Z" stroke="none" fill="#AC302D"/>
+      </g>
+      <path d="M88 86V99" stroke-width="0.85" fill="none"/>
+    </g>
+  </g>
+</svg>

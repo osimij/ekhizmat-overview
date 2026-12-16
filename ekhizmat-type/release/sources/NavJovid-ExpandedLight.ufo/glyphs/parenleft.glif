@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="parenleft" format="2">
+  <advance width="347"/>
+  <unicode hex="0028"/>
+  <outline>
+    <contour>
+      <point x="297" y="-216" type="qcurve"/>
+      <point x="379" y="-216" type="line"/>
+      <point x="302" y="-128"/>
+      <point x="205" y="39"/>
+      <point x="158" y="209"/>
+      <point x="158" y="301" type="qcurve"/>
+      <point x="158" y="394"/>
+      <point x="202" y="565"/>
+      <point x="300" y="733"/>
+      <point x="380" y="820" type="qcurve"/>
+      <point x="299" y="820" type="line"/>
+      <point x="231" y="748"/>
+      <point x="133" y="573"/>
+      <point x="83" y="389"/>
+      <point x="83" y="301" type="qcurve"/>
+      <point x="83" y="215"/>
+      <point x="132" y="31"/>
+      <point x="227" y="-142"/>
+    </contour>
+  </outline>
+</glyph>

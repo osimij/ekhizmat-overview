@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Барои кор ба хориҷа меравам">
+  <g fill="#fff" stroke="#16324D" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="22" cy="27" r="10" fill="#AC302D" stroke-width="0"/>
+    <path d="M6 94L21 71L28 68L36 55L54 77L65 67L73 73L87 56L113 94Z"/>
+    <path d="M6 94L25 76L21 85L36 55L35 69L30 76L37 73L27 89L48 76L45 83Q34 88 33 94ZM37 56L54 77L49 78ZM58 94L87 56L78 78L86 71L76 88L88 82L83 94Z" stroke="none" fill="#16324D"/>
+    <path d="M30 94L48 79L54 78L65 64L89 94Z"/>
+    <path d="M37 94L65 64L60 78L56 82L62 81L52 94ZM66 68L76 84L71 81L76 91ZM87 57L104 84L100 82L105 94H113Z" stroke="none" fill="#16324D"/>
+    <path d="M92 94H111M7 94H92" stroke-width="2.5" fill="none"/>
+    <g transform="translate(2 -6) rotate(-29 69 35) scale(.99 .94)">
+      <path d="M63 35L46 13L54 13L81 33Z"/>
+      <path d="M52 14L75 32L79 33Z" stroke="none" fill="#16324D"/>
+      <path d="M35 36L29 24L34 23L45 30H89C98 30 106 34 106 38Q106 42 94 42L43 41L34 39Z"/>
+      <path d="M34 36Q52 40 103 39Q100 42 92 42H41ZM90 30L97 36H101L96 32Z" stroke="none" fill="#16324D"/>
+      <path d="M32 27L36 33L44 34" stroke-width="1.5" fill="none"/>
+      <circle cx="52" cy="34" r="1.12" fill="#16324D" stroke-width="0"/>
+      <circle cx="57.5" cy="34" r="1.12" fill="#16324D" stroke-width="0"/>
+      <circle cx="63" cy="34" r="1.12" fill="#16324D" stroke-width="0"/>
+      <circle cx="68.5" cy="34" r="1.12" fill="#16324D" stroke-width="0"/>
+      <circle cx="74" cy="34" r="1.12" fill="#16324D" stroke-width="0"/>
+      <circle cx="79.5" cy="34" r="1.12" fill="#16324D" stroke-width="0"/>
+      <path d="M65 37L43 61H52L81 37Z"/>
+      <path d="M48 60L77 37H81L52 61Z" stroke="none" fill="#16324D"/>
+    </g>
+  </g>
+</svg>

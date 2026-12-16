@@ -94,7 +94,7 @@ export function actionGroup(actions, { busy = null, onRun, kbd = {} } = {}) {
         icon('info', { size: 16 }), h('span', {}, reasonText(a.reason))));
     }
     return h('button', {
-      class: `btn ${primary ? 'btn--primary btn--l' : 'btn--secondary'} visit-actions__btn${busy === a.id ? ' btn--loading' : ''}`,
+      class: `btn ${primary ? 'btn--primary btn--l' : 'btn--secondary'} visit-actions__btn`,
       type: 'button',
       dataset: { action: a.id },
       'aria-disabled': off ? 'true' : null,
@@ -297,8 +297,8 @@ export function openFinish(tk, win, { inSession = false, guest = false, serviceN
   }
 
   function draw(options, error) {
-    const accepted = options.find(o => o.id === 'accepted' && o.enabled);
-    if (!chosen && accepted) chosen = 'accepted';
+    const outcome = options.find(o => o.enabled && ['issued', 'accepted'].includes(o.id));
+    if (!chosen && outcome) chosen = outcome.id;
 
     const rows = options.map(o => {
       const hintId = `fin-${o.id}-${++reasonSeq}`;

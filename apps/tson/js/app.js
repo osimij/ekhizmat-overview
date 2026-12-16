@@ -8,7 +8,7 @@ import { start as startRouter, refresh as refreshRoute } from './router.js';
 import { getState, subscribe, dispatch, restoreWorkstation, ST, STEP } from './store.js';
 import { bindHardReloadReset, readArm, writeArm, clearArm, idleRoute } from './storage.js';
 import { getRole, setRole } from './role.js';
-import { closeTopLayer, hasLayers } from './ui.js';
+import { clearLayers, closeTopLayer, hasLayers } from './ui.js';
 import { renderLogin, preloadTsons } from './screens/login.js';
 import { renderIdle } from './screens/idle.js';
 import { renderLocked } from './screens/locked.js';
@@ -40,6 +40,7 @@ const SCREENS = {
   '#/dashboard-leadership': renderDashboardLeadership,
   '#/identify': renderIdentify,
   '#/enroll': renderEnroll,
+  '#/choose': renderCatalog,
   '#/consent': renderConsent,
   '#/session/catalog': renderCatalog,
   '#/session/data': renderData,
@@ -90,6 +91,16 @@ async function boot() {
   watchIdle();
   watchViewport();
   translateStatic();
+  // Сначала убираем старые слои, затем часы могут открыть уведомление об истечении.
+  subscribe((st, event) => {
+    if (['LOCK', 'END_CONFIRMED', 'REVOKED', 'TTL_0', 'CHANGE_SERVICE', 'RESET', 'CANCEL'].includes(event)) clearLayers();
+    if (st.app === ST.LOCKED && ['TTL_0', 'REVOKED'].includes(event)) {
+      teardown();
+      teardown = () => {};
+      mounted.route = null;
+      document.getElementById('screen').replaceChildren();
+    }
+  });
   startSessionClock(paintTimer);
 
   // Шелл перерисовывается на каждое изменение состояния: session bar и
@@ -168,6 +179,7 @@ function renderRoute(route, { locked }) {
   const R = SCREENS[route];
   if (!R) { mounted.route = null; screenRoot.replaceChildren(); return; }
 
+  screenRoot.scrollTop = 0;
   teardown = R(screenRoot) || (() => {});
 }
 
@@ -191,7 +203,7 @@ function bindHotkeys() {
     // вызванному талону, и знает его только она (screens/idle.js).
 
     // Esc на воротах = отмена приёма (§6/S2 hotkeys).
-    if (e.key === 'Escape' && (st.app === ST.IDENTIFY || st.app === ST.CONSENT_WAIT)) {
+    if (e.key === 'Escape' && (st.app === ST.IDENTIFY || st.app === ST.CHOOSE || st.app === ST.CONSENT_WAIT)) {
       e.preventDefault();
       dispatch('CANCEL');
     }

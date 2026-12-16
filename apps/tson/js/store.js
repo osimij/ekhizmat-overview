@@ -3,14 +3,8 @@
 
    Два правила, из которых растёт всё остальное:
 
-   1. Переходы — ТОЛЬКО через dispatch() по таблице TRANSITIONS.
-      «Левые» переходы мимо машины запрещены (§11.2). Нелегальный переход —
-      это ошибка программиста, поэтому он громко падает, а не тихо игнорируется.
-
-   2. Данные гражданина живут только здесь, только в памяти, и только пока
-      app === 'SESSION' (§2.3). Любой уход из сессии проходит через wipe().
-      Рефреш вкладки восстанавливает только оператора (см. restoreWorkstation);
-      приём гражданина после F5 не воскресает.
+   Только GRANTED открывает данные. VERIFY → CHOOSE передаёт лишь маску.
+   При смене услуги стираем сессию, сохраняя талон и способ входа.
    ============================================================ */
 import { clearArm } from './storage.js';
 
@@ -21,6 +15,7 @@ export const ST = {
   IDLE:         'IDLE',          // S1 главная смены
   IDENTIFY:     'IDENTIFY',      // S2 идентификация
   ENROLL:       'ENROLL',        // S2b регистрация нового гражданина
+  CHOOSE:       'CHOOSE',       // Профиль подтверждён, доступа к данным ещё нет
   CONSENT_WAIT: 'CONSENT_WAIT',  // S3 ожидание согласия
   SESSION:      'SESSION',       // S4–S8
   LOCKED:       'LOCKED',        // блокировка
@@ -33,45 +28,17 @@ export const STEP = {
 };
 
 /* ---------- таблица переходов ----------
-   Единственный источник правды о том, что законно. Читается как §2.2:
-
-     AUTH ──MFA_OK──► SETUP ──BIND_OK──► IDLE ──START(F2)──► IDENTIFY
-                                          ▲                      │
-                                          │        NOT_REGISTERED │ ID_SENT
-                                          │            ┌──────────┴───┐
-                                          │            ▼              ▼
-                                          │         ENROLL      CONSENT_WAIT
-                                          │            │   DENIED/TIMEOUT ◄┤
-                                          │            │              │ GRANTED
-                                          │   ENROLLED └──────┐       ▼
-                  END_CONFIRMED / TTL_0   │                   └► SESSION
-                                          └────────────────────────
-
-   Нюанс, которого нет на схеме, но который требует §6/S3: DENIED и TIMEOUT
-   НЕ выкидывают сразу в IDLE. Они оставляют оператора на S3 с красным/янтарным
-   состоянием и выбором «Попробовать снова / Сменить метод / Завершить».
-   В IDLE уводит уже явная CANCEL. Схема §2.2 рисует итог этого пути, а не
-   мгновенный переход — иначе оператор терял бы экран под рукой в момент отказа. */
+   IDENTIFY → CHOOSE → CONSENT_WAIT → SESSION. Демо может запросить
+   базовый доступ (ID_SENT) без выбранной услуги для проверки каталога.
+   ENROLL возвращает на поиск: регистрация сама по себе доступа не даёт. */
 const TRANSITIONS = {
   [ST.AUTH]:         { MFA_OK: ST.SETUP },
   [ST.SETUP]:        { BIND_OK: ST.IDLE },
   [ST.IDLE]:         { START: ST.IDENTIFY },
-  [ST.IDENTIFY]:     { ID_SENT: ST.CONSENT_WAIT, NOT_REGISTERED: ST.ENROLL, GUEST: ST.SESSION, CANCEL: ST.IDLE },
+  [ST.IDENTIFY]:     { VERIFY: ST.CHOOSE, ID_SENT: ST.CONSENT_WAIT, NOT_REGISTERED: ST.ENROLL, GUEST: ST.SESSION, CANCEL: ST.IDLE },
 
-  /* S2b — гражданина нет в eKhizmat (§6/S2b). Ветка идёт мимо CONSENT_WAIT, и
-     это не срезанный угол, а разница в том, ЧТО подтверждается.
-
-     На S3 гражданин подтверждает телефоном доступ к данным, которые уже лежат
-     в реестре и которых оператор не видел. При регистрации данных в реестре
-     ещё нет: они снимаются с паспорта здесь и сейчас, у оператора в руках, и
-     гражданин видит их на своей стороне стола. Подтверждать телефоном доступ
-     к тому, что он только что продиктовал сам, — обряд; приложения у него к
-     тому же ещё нет (иначе он был бы зарегистрирован).
-
-     Поэтому ENROLLED ведёт прямо в SESSION, а согласие фиксируется на
-     «сервере» с пометкой о пути получения (api.js, consent.commit(via)) —
-     чтобы §6/S9a показывал «личная явка», а не «подтверждено в приложении». */
-  [ST.ENROLL]:       { ENROLLED: ST.SESSION, CANCEL: ST.IDLE },
+  [ST.ENROLL]:       { ENROLLED: ST.IDENTIFY, CANCEL: ST.IDLE },
+  [ST.CHOOSE]:       { ID_SENT: ST.CONSENT_WAIT, CANCEL: ST.IDLE },
   [ST.CONSENT_WAIT]: {
     GRANTED: ST.SESSION,
     DENIED:  ST.CONSENT_WAIT,   // остаёмся на S3, меняется только consent.status
@@ -80,6 +47,7 @@ const TRANSITIONS = {
     CANCEL:  ST.IDLE,
   },
   [ST.SESSION]: {
+    CHANGE_SERVICE: ST.CHOOSE,
     END_CONFIRMED: ST.IDLE,
     TTL_0:         ST.IDLE,
     REVOKED:       ST.IDLE,     // отзыв согласия гражданином (§7)
@@ -237,6 +205,14 @@ export function patchSession(patch) {
   return state.session;
 }
 
+// Смена языка или переход в карточку гражданина может случиться раньше
+// автосохранения. Во время размонтирования не запускаем второй рендер.
+export function rememberForm(serviceId, values) {
+  if (state.app !== ST.SESSION || state.session?.service !== serviceId) return;
+  if (state.step !== STEP.FORM && state.step !== STEP.DATA) return;
+  state.session.draft = { serviceId, values };
+}
+
 /* ---------- dispatch ---------- */
 export function dispatch(event, payload = {}) {
   const from = state.app;
@@ -302,9 +278,25 @@ function reduce(event, p, from, to) {
       state.ticket = p.ticket || null;
       break;
 
+    case 'ENROLLED':
+      state.identify = { registered: true };
+      break;
+
+    case 'CHANGE_SERVICE': {
+      const { method, maskedName } = state.identify;
+      wipe();
+      state.step = null;
+      state.identify = { method, maskedName };
+      break;
+    }
+
+    case 'VERIFY':
+      state.identify = { method: p.method, maskedName: p.maskedName };
+      break;
+
     case 'ID_SENT':
       // Только маскированный отклик (§2.2, таблица «Данные гражданина в памяти»).
-      state.identify = { ...state.identify, ...p, maskedName: p.maskedName ?? null };
+      state.identify = { ...state.identify, ...p };
       state.consent = { status: 'waiting', scopes: p.scopes || [], requestedAt: Date.now() };
       break;
 
@@ -335,34 +327,28 @@ function reduce(event, p, from, to) {
       break;
 
     case 'GRANTED':
-    case 'ENROLLED':
-      // Здесь и только здесь появляется объект citizen (§2.3.1). Два события —
-      // одна запись: путь к согласию разный (приложение против личной явки с
-      // паспортом), но объём данных и правила их жизни одинаковые, и разводить
-      // это на две ветки значило бы завести второе место, где заводится
-      // сессия, — то есть второе место, где можно ошибиться с приватностью.
+      // Только после согласия открываем данные гражданина и дела по услуге.
       state.consent = {
         ...state.consent,
         status: 'granted',
         scopes: p.scopes || [],
-        via: event === 'ENROLLED' ? 'enrollment' : 'app',
+        via: 'app',
       };
       state.session = {
         citizen: p.citizen,
         scopes: p.scopes || [],
         startedAt: Date.now(),
-        service: null,      // выбранная услуга (S4)
+        service: state.identify.service || null,
         draft: null,        // черновик формы (S6)
         docs: {},           // сканы по пунктам чеклиста (S7)
         application: null,  // принятое заявление (S8)
-        // §6/S2b — S4 показывает «гражданин зарегистрирован» одним банером и
-        // ровно один раз; флаг гасится самим экраном после показа.
-        enrolled: event === 'ENROLLED' ? { at: Date.now(), maskedName: p.maskedName } : null,
+        pending: p.pending || [],
       };
-      state.step = STEP.CATALOG;
+      state.step = state.session.service ? STEP.FORM : STEP.CATALOG;
       break;
 
     case 'GOTO':
+      if (p.step === STEP.DATA && state.step !== STEP.DATA) state.session.returnStep = state.step;
       state.step = p.step;
       break;
 

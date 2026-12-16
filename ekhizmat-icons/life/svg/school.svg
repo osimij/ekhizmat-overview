@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Кӯдак ба синфи якум меравад">
+  <g fill="#fff" stroke="#16324D" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="">
+      <path d="M9 35Q36 27 60 43V97C43 86 26 86 9 88Z"/>
+      <path d="M10 83Q36 79 60 94V97Q38 86 10 88Z" stroke="none" fill="#16324D"/>
+      <path d="M14 29Q38 24 60 38V93Q36 79 14 83Z"/>
+      <path d="M19 24Q43 22 60 35V89Q38 74 19 78Z"/>
+      <path d="M14 29L19 27V78L35 79L17 81L16 36Z" stroke="none" fill="#16324D"/>
+    </g>
+    <g transform="translate(120 0) scale(-1 1)">
+      <g transform="">
+        <path d="M9 35Q36 27 60 43V97C43 86 26 86 9 88Z"/>
+        <path d="M10 83Q36 79 60 94V97Q38 86 10 88Z" stroke="none" fill="#16324D"/>
+        <path d="M14 29Q38 24 60 38V93Q36 79 14 83Z"/>
+        <path d="M19 24Q43 22 60 35V89Q38 74 19 78Z"/>
+        <path d="M14 29L19 27V78L35 79L17 81L16 36Z" stroke="none" fill="#16324D"/>
+      </g>
+    </g>
+    <path d="M29 79L40 80V99L34 94L29 98Z" stroke-width="1.1" stroke="#AC302D" fill="#AC302D"/>
+    <path d="M25 68Q41 68 53 75M25 73Q42 73 53 80M68 75Q78 69 94 68M68 80Q78 74 94 73" stroke-width="1.4" fill="none"/>
+    <path d="M26 60L30 59L39 35H42L51 63L54 65L42 63L46 62L43 55L34 54L32 60L35 61L35 62L26 61Z" stroke="none" fill="#AC302D"/>
+    <path d="M35 52L39 41L43 53Z" stroke="none" fill="#fff"/>
+    <g transform="rotate(33 82 39)">
+      <path d="M77 10Q82 6 87 10V60L82 72L77 60Z"/>
+      <path d="M83 20H87V60L84 58ZM79 65H85L82 72Z" stroke="none" fill="#16324D"/>
+      <path d="M77 15H87M77 19H87M80 21V58M77 60L82 57L87 60" stroke-width="1.45" fill="none"/>
+    </g>
+  </g>
+</svg>

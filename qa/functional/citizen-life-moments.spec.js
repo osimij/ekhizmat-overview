@@ -48,19 +48,20 @@ test('life situations are two rows of illustrated cards that open their page, «
   expect(layout.every(({ art: [right, top, bottom, w, h] }) => right === 24 && Math.abs(top - bottom) <= 1 && w === 90 && h === 90)).toBe(true);
   await expect(page.locator('#moments .moment-go')).toHaveCount(0);
 
-  // the section is a full-bleed paper band: white edge to edge, 64 above the title and below the cards
+  // Popular services contributes 16px to the shared 64px gap above the title.
   const band = await page.locator('#moments').evaluate((row) => {
     const section = row.closest('section');
     const box = section.getBoundingClientRect();
+    const popular = document.querySelector('#popGrid').getBoundingClientRect();
     const title = document.querySelector('#momH').getBoundingClientRect();
     return {
       background: getComputedStyle(section).backgroundColor,
-      top: Math.round(title.top - box.top), bottom: Math.round(box.bottom - row.getBoundingClientRect().bottom),
+      gap: Math.round(title.top - popular.bottom), bottom: Math.round(box.bottom - row.getBoundingClientRect().bottom),
       // the paper reaches the viewport edges through the band's spread shadow
       shadow: getComputedStyle(section).boxShadow.includes('rgb(255, 255, 255)'),
     };
   });
-  expect(band).toEqual({ background: 'rgb(255, 255, 255)', top: 80, bottom: 80, shadow: true });
+  expect(band).toEqual({ background: 'rgb(255, 255, 255)', gap: 64, bottom: 80, shadow: true });
 
   // «see all» shares the heading's line, centred on it, flush with the cards' right edge — and is the full list
   const more = page.locator('section[aria-labelledby="momH"] .sect-more');
@@ -74,10 +75,15 @@ test('life situations are two rows of illustrated cards that open their page, «
   });
   expect(Math.abs(heading.titleCenter - heading.linkCenter)).toBeLessThanOrEqual(1);
   expect(heading.linkRight).toBe(Math.max(...layout.map(({ right }) => right)));
+  // Match by destination because the full list orders these topics differently.
+  const colours = (items) => Object.fromEntries(items.map((card) => [card.hash, getComputedStyle(card).backgroundColor]));
+  const homeColours = await cards.evaluateAll(colours);
+  expect(new Set(Object.values(homeColours)).size).toBe(6);
   await more.click();
   await expect(page).toHaveURL(/#\/life$/);
   await expect(page.locator('#lifeTitle')).toHaveText('Жизненные ситуации');
   await expect(page.locator('#lifeAll > .moment')).toHaveCount(12);
+  expect(await page.locator('#lifeAll > .moment').evaluateAll(colours)).toMatchObject(homeColours);
   // the list's cards are the home's cards: same box, same scene
   const listCard = await page.locator('#lifeAll > .moment').first().evaluate((card) => Math.round(card.getBoundingClientRect().width));
   expect(listCard).toBe(layout[0].width);
@@ -105,11 +111,15 @@ test('life situations reflow to two columns, then a swipe row on phones, without
   expect(phone.perView).toBeCloseTo(1.15, 1);
   expect(phone.scrolls).toBe(true);
 
-  for (const width of [1000, 520]) {
+  for (const width of [1000, 620, 520, 390]) {
     await page.setViewportSize({ width, height: 800 });
     const overflow = await page.evaluate(() =>
       document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
+    const clipped = await page.locator('#moments .moment-copy > *').evaluateAll((lines) =>
+      lines.filter((line) => line.scrollHeight > line.clientHeight + 1 || line.scrollWidth > line.clientWidth + 1)
+        .map((line) => line.textContent));
+    expect(clipped).toEqual([]);
   }
 });
 

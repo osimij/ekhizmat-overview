@@ -137,7 +137,9 @@ test('Apply asks to sign in, with help beside the decision that leads into the g
 
 test('signed in, the aside stops explaining sign-in and the birth service opens its built flow', async ({ page }) => {
   await page.goto('/citizen/?lang=ru&theme=light#/category/family');
-  await page.locator('#cpList .svc-row', { hasText: 'Государственная регистрация рождения' }).click();
+  // The short catalogue label must still match the official registry name.
+  await page.locator('#cpSearch').fill('Государственная регистрация рождения');
+  await page.locator('#cpList').getByRole('link', { name: 'Регистрация рождения', exact: true }).click();
   await page.locator('[data-svc-apply]').click();
   await completeCitizenLogin(page);
   await expect(page.locator('#scr-journey')).toBeVisible();

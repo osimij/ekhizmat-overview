@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="dieresis" format="2">
+  <advance width="780"/>
+  <unicode hex="00A8"/>
+  <outline>
+    <contour>
+      <point x="546" y="559" type="qcurve"/>
+      <point x="581" y="559"/>
+      <point x="632" y="603"/>
+      <point x="632" y="643" type="qcurve"/>
+      <point x="632" y="685"/>
+      <point x="580" y="730"/>
+      <point x="546" y="730" type="qcurve"/>
+      <point x="512" y="730"/>
+      <point x="459" y="684"/>
+      <point x="459" y="643" type="qcurve"/>
+      <point x="459" y="603"/>
+      <point x="511" y="559"/>
+    </contour>
+    <contour>
+      <point x="235" y="559" type="qcurve"/>
+      <point x="270" y="559"/>
+      <point x="321" y="603"/>
+      <point x="321" y="643" type="qcurve"/>
+      <point x="321" y="685"/>
+      <point x="269" y="730"/>
+      <point x="235" y="730" type="qcurve"/>
+      <point x="201" y="730"/>
+      <point x="148" y="684"/>
+      <point x="148" y="643" type="qcurve"/>
+      <point x="148" y="603"/>
+      <point x="200" y="559"/>
+    </contour>
+  </outline>
+</glyph>

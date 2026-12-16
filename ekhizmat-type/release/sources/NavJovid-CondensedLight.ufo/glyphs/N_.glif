@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="N" format="2">
+  <advance width="556"/>
+  <unicode hex="004E"/>
+  <outline>
+    <contour>
+      <point x="63" y="0" type="line"/>
+      <point x="131" y="0" type="line"/>
+      <point x="131" y="593" type="line"/>
+      <point x="405" y="0" type="line"/>
+      <point x="493" y="0" type="line"/>
+      <point x="493" y="707" type="line"/>
+      <point x="424" y="707" type="line"/>
+      <point x="424" y="113" type="line"/>
+      <point x="153" y="707" type="line"/>
+      <point x="63" y="707" type="line"/>
+    </contour>
+  </outline>
+</glyph>

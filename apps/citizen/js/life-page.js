@@ -38,7 +38,8 @@ export function initLifePage(ctx){
 
   /* ---------- the card: the home row, the full list and «other situations» share it ---------- */
   function cardHtml(l){
-    return `<a class="moment" href="#/life/${l.id}" data-route>` +
+    return `<a class="moment" href="#/life/${l.id}" data-route ` +
+      `style="--moment-tint:var(--h-${l.hue}-bg); --moment-accent:var(--ic-${l.hue}-2)">` +
       `<span class="moment-copy"><span class="moment-title">${say(l.t)}</span><span class="moment-text">${say(l.p)}</span></span>` +
       art(l.art, "moment-art") +
     `</a>`;

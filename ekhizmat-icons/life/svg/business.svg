@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Тиҷорат мекушоям · Тарозу">
+  <g fill="#fff" stroke="#16324D" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 94Q45 90 50 89Q57 88 57 75V39H63V75Q63 88 70 89Q75 90 76 94Z"/>
+    <path d="M60 42H63V75Q63 88 70 89L72 92H63Q59 87 60 80Z" stroke="none" fill="#16324D"/>
+    <path d="M50 89Q60 92 70 89M55 84H65M56 81H64" stroke-width="1.1" fill="none"/>
+    <path d="M41 94Q60 91 79 94L82 99Q60 102 38 99Z"/>
+    <path d="M40 97Q60 99 80 97L82 99Q60 103 38 99Z" stroke="none" fill="#16324D"/>
+    <g transform="">
+      <path d="M56 32C43 41 33 20 22 30C14 39 31 42 28 33C25 37 23 33 26 32C33 29 43 45 56 38Z"/>
+      <path d="M24 28C33 21 44 38 57 31C50 42 32 26 24 28Z" stroke="none" fill="#16324D"/>
+      <path d="M25 37V40" stroke-width="1.7" fill="none"/>
+      <path d="M54 40Q44 50 41 40Q48 44 54 40Z" stroke="none" fill="#16324D"/>
+      <path d="M46 40Q35 41 35 36Q43 36 46 40Z" stroke="none" fill="#16324D"/>
+    </g>
+    <g transform="translate(120 0) scale(-1 1)">
+      <g transform="">
+        <path d="M56 32C43 41 33 20 22 30C14 39 31 42 28 33C25 37 23 33 26 32C33 29 43 45 56 38Z"/>
+        <path d="M24 28C33 21 44 38 57 31C50 42 32 26 24 28Z" stroke="none" fill="#16324D"/>
+        <path d="M25 37V40" stroke-width="1.7" fill="none"/>
+        <path d="M54 40Q44 50 41 40Q48 44 54 40Z" stroke="none" fill="#16324D"/>
+        <path d="M46 40Q35 41 35 36Q43 36 46 40Z" stroke="none" fill="#16324D"/>
+      </g>
+    </g>
+    <path d="M54 40C49 36 52 31 56 28Q58 26 57 22H63C62 29 68 29 68 35Q68 39 64 41L63 45H57Z"/>
+    <path d="M62 27Q71 36 63 41H57Q66 36 62 27Z" stroke="none" fill="#16324D"/>
+    <circle cx="60" cy="34.5" r="4.3" fill="#fff" stroke-width="1.5"/>
+    <circle cx="60" cy="34.5" r="1.7" fill="#16324D" stroke-width="0"/>
+    <path d="M56 46H64M57 49H63" stroke-width="1.5" fill="none"/>
+    <path d="M56 23H64C65 18 62 16 60 11C58 16 55 18 56 23Z" stroke-width="1.5"/>
+    <path d="M56 21C55 17 50 13 45 15Q48 21 56 21ZM64 21C65 17 70 13 75 15Q72 21 64 21Z" stroke="none" fill="#16324D"/>
+    <g transform="translate(25 70)">
+      <path d="M-19 0L0-30L19 0" stroke-width="1.24" fill="none"/>
+      <path d="M-20-1Q0-5 20-1C18 6 9 11 0 11C-9 11-18 6-20-1Z"/>
+      <path d="M-20-1Q0 2 20-1M-18 2Q0 5 18 2" stroke-width="1.1" fill="none"/>
+      <path d="M-16 3Q2 12 18 2C12 12-6 15-16 3Z" stroke="none" fill="#16324D"/>
+      <circle cx="0" cy="-30" r="1.9" fill="#fff" stroke-width="1.4"/>
+    </g>
+    <g transform="translate(95 70)">
+      <path d="M-19 0L0-30L19 0" stroke-width="1.24" fill="none"/>
+      <path d="M-20-1Q0-5 20-1C18 6 9 11 0 11C-9 11-18 6-20-1Z"/>
+      <path d="M-20-1Q0 2 20-1M-18 2Q0 5 18 2" stroke-width="1.1" fill="none"/>
+      <path d="M-16 3Q2 12 18 2C12 12-6 15-16 3Z" stroke="none" fill="#16324D"/>
+      <circle cx="0" cy="-30" r="1.9" fill="#fff" stroke-width="1.4"/>
+    </g>
+    <path d="M85 69L88 57H102L105 69Z"/>
+    <circle cx="95" cy="54" r="3.25" fill="#fff" stroke-width="1.7"/>
+    <path d="M97 57H102L105 68H94C98 66 99 60 97 56Z" stroke="none" fill="#16324D"/>
+    <path d="M89 59H101" stroke-width="1" fill="none"/>
+    <g transform="translate(25 58.5) rotate(-13) scale(.94)">
+      <path d="M-3-8L-5-13L-1-11L1-14L2-11L6-12L3-8C15-6 14 11 0 11C-14 11-15-6-3-8Z" stroke-width="1.2" stroke="#AC302D" fill="#AC302D"/>
+      <path d="M-9 1Q-9-5-3-6Q-6-4-7 1Z" stroke="none" fill="#fff"/>
+      <path d="M-8 3L-7.6 4M-2-8H2" stroke-width="1.15" stroke="white" fill="none"/>
+      <path d="M-3-9C-10-15-16-13-18-10Q-12-6-3-9Z" stroke="none" fill="#AC302D"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Автомобил мехарам">
+  <g fill="#fff" stroke="#16324D" stroke-width="1.44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 80L103 65L102 75L49 88Z" stroke="none" fill="#16324D"/>
+    <g transform="translate(30 81) scale(0.79)">
+      <path d="M-6-13C-16-11-16 12-6 13H-1V-13Z" stroke-width="1.4" fill="#16324D"/>
+      <path d="M0-13C-14-13-14 13 0 13C14 13 14-13 0-13Z" stroke-width="1.5" fill="#16324D"/>
+      <path d="M0-10C-10.3-10-10.3 10 0 10C10.3 10 10.3-10 0-10Z" stroke-width="1.1"/>
+      <path d="M0-7V7M-5-3L5 3M-5 3L5-3" stroke-width="1.4" fill="none"/>
+      <circle cx="0" cy="0" r="3.2" fill="#16324D" stroke-width="0.85"/>
+      <path d="M-7 10Q-13 7-12-2" stroke-width="0.8" stroke="white" fill="none"/>
+    </g>
+    <g transform="translate(101 73) scale(0.77)">
+      <path d="M-6-13C-16-11-16 12-6 13H-1V-13Z" stroke-width="1.4" fill="#16324D"/>
+      <path d="M0-13C-14-13-14 13 0 13C14 13 14-13 0-13Z" stroke-width="1.5" fill="#16324D"/>
+      <path d="M0-10C-10.3-10-10.3 10 0 10C10.3 10 10.3-10 0-10Z" stroke-width="1.1"/>
+      <path d="M0-7V7M-5-3L5 3M-5 3L5-3" stroke-width="1.4" fill="none"/>
+      <circle cx="0" cy="0" r="3.2" fill="#16324D" stroke-width="0.85"/>
+      <path d="M-7 10Q-13 7-12-2" stroke-width="0.8" stroke="white" fill="none"/>
+    </g>
+    <path d="M7 64Q9 57 25 52L38 36Q46 29 62 29C83 29 84 34 95 43L107 47Q112 48 112 55V69L109 72C107 54 93 54 91 75L67 81Q62 86 56 86L12 82Q5 80 6 75Z"/>
+    <path d="M67 78L91 71L91 75L66 80ZM7 74L51 78L58 83L11 80Q7 78 7 74Z" stroke="none" fill="#16324D"/>
+    <path d="M29 52L42 36Q54 32 70 35L60 54Q45 51 29 52Z"/>
+    <path d="M67 53L74 35Q79 34 92 46Z" stroke-width="1.75"/>
+    <path d="M29 52L43 41L47 44L54 37L63 49L60 54L48 52Z" stroke="none" fill="#16324D"/>
+    <path d="M40 46L43 43L47 47L54 39L58 45L54 43L53 46L51 44L47 49Z" stroke="none" fill="#fff"/>
+    <path d="M80 36L83 48M64 56L105 48M73 55V71M73 72L87 68M83 56L87 55M25 52L11 59M60 54L49 61L23 59" stroke-width="1.3" fill="none"/>
+    <path d="M6 62L17 63L19 69L9 68ZM39 64L54 63Q53 71 37 70Z"/>
+    <path d="M20 63L37 64L34 72L23 71Z" stroke="none" fill="#16324D"/>
+    <path d="M23 66L34 67M24 69L33 70" stroke-width="1" stroke="white" fill="none"/>
+    <path d="M21 75L36 76V82L21 81Z"/>
+    <path d="M24 78L33 79" stroke-width="1.5" fill="none"/>
+    <path d="M87 69Q88 56 98 56Q106 55 109 64Q101 52 93 63L89 73Z" stroke="none" fill="#16324D"/>
+    <path d="M103 50L112 49V56L106 57Z" stroke="none" fill="#AC302D"/>
+    <path d="M64 57C61 55 62 50 69 50Q76 50 75 54Q73 58 64 57Z"/>
+    <path d="M64 55H74Q71 58 64 57Z" stroke="none" fill="#16324D"/>
+    <g transform="translate(61 80) scale(0.95)">
+      <path d="M-6-13C-16-11-16 12-6 13H-1V-13Z" stroke-width="1.4" fill="#16324D"/>
+      <path d="M0-13C-14-13-14 13 0 13C14 13 14-13 0-13Z" stroke-width="1.5" fill="#16324D"/>
+      <path d="M0-10C-10.3-10-10.3 10 0 10C10.3 10 10.3-10 0-10Z" stroke-width="1.1"/>
+      <path d="M0-7V7M-5-3L5 3M-5 3L5-3" stroke-width="1.4" fill="none"/>
+      <circle cx="0" cy="0" r="3.2" fill="#16324D" stroke-width="0.85"/>
+      <path d="M-7 10Q-13 7-12-2" stroke-width="0.8" stroke="white" fill="none"/>
+    </g>
+    <path d="M38 36Q44 28 63 28Q79 27 86 35C78 31 69 30 57 31Q43 31 38 36Z" stroke="none" fill="#16324D"/>
+  </g>
+</svg>

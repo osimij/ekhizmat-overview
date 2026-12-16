@@ -1,0 +1,15 @@
+Aogonek
+Ccedilla
+Iogonek
+Scedilla
+Uogonek
+aogonek
+ccedilla
+eogonek
+iogonek
+scedilla
+t0163.alt
+uni0162
+uni0163
+uogonek
+iogonek.dotless

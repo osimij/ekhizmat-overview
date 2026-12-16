@@ -138,3 +138,28 @@ test('preferences live in the profile popover, not in the header chrome', async 
   await expect(page.locator('#citizenProfilePop')).toBeHidden();
   await expect(page.locator('#prefsBtn')).toBeFocused();
 });
+
+test('homepage and direct category links use the illustrated catalogue', async ({ page }) => {
+  await page.goto('/citizen/');
+  await page.locator('#cats [data-cat="docs"]').click();
+  await expect(page).toHaveURL(/\/citizen\/#\/category\/docs$/);
+  const category = page.locator('#scr-category');
+  await expect(category.locator('header .ekh-ill').first()).toBeVisible();
+  await expect(category.locator('nav [aria-current="page"]')).toHaveAttribute('data-cat', 'docs');
+  await page.locator('#cpPay').selectOption('free');
+  await category.locator('nav [data-cat="edu"]').click();
+  await expect(page).toHaveURL(/\/citizen\/#\/category\/edu$/);
+  await expect(page.locator('#cpPay')).toHaveValue('all');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.reload();
+  const categories = category.locator('nav select');
+  await expect(categories).toBeVisible();
+  await expect(categories).toHaveValue('edu');
+  await categories.selectOption('family');
+  await expect(page).toHaveURL(/#\/category\/family$/);
+  await page.locator('#cpSearch').fill('no-service-with-this-name');
+  await page.locator('#cpEmpty button').click();
+  await expect(page.locator('#cpSearch')).toBeFocused();
+  await page.locator('#cpPills a').first().click();
+  await expect(page).toHaveURL(/#\/service\/family\//);
+});

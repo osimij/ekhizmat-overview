@@ -46,7 +46,7 @@ const emit = () => listeners.forEach(fn => fn());
 export const sim = {
   /* Переключаемые сбои §7. Каждый — строка матрицы, а не «иногда бывает». */
   faults: {
-    network: false, registry: false, scanner: false,
+    network: false, registry: false, imzo: false, noDocuments: false, scanner: false,
     printer: false, blurry: false, push: false,
     // «Лицо не совпало» — и при входе без телефона (§6/S2, с профилем), и на
     // третьем шаге регистрации (§6/S2b, с фото в паспорте). Тумблер, а не
@@ -80,9 +80,7 @@ export const sim = {
      АРМ не должно попасть больше, чем гражданин выдал. Прогрессивные скоупы
      досылают свой кусок отдельно — см. scope.js. */
   consentGranted() {
-    settle('consent', {
-      status: 'granted', citizen: citizenSlice(BASE_SCOPES, who()), scopes: BASE_SCOPES,
-    });
+    settle('consent', { status: 'granted' });
   },
   consentDenied()  { settle('consent', { status: 'denied' }); },
   consentTimeout() { settle('consent', { status: 'timeout' }); },
@@ -237,10 +235,29 @@ export const auth = {
    «Окна и операторы» (TSON_DASHBOARD.center.windows): у оператора и у
    руководителя не два набора чисел, а один. Окно без данных (закрыто или
    номера нет в фикстуре) даёт нули, а не чужую строку. */
+// Both dashboards read the same simulated window totals. Keep the fixtures
+// intact so switching scenarios restores the normal day's baseline.
+const shifts = new Map();
 export const shift = {
+  windows() {
+    return TSON_DASHBOARD.center.windows.map(row => ({
+      ...row, today: shifts.get(row.no)?.today ?? row.today,
+    }));
+  },
+  scenario(windowNo, mode) {
+    const no = Number(windowNo) || 1;
+    shifts.delete(no);
+    if (mode !== 'normal') {
+      const consultations = mode === 'consult' ? 3 : 0;
+      shifts.set(no, { today: { applications: 0, consultations, issued: 0, min: consultations ? 7 : 0 }, recent: [] });
+    }
+  },
   async stats(windowNo) {
     await delay();
-    const row = TSON_DASHBOARD.center.windows.find(w => w.no === Number(windowNo));
+    return this.snapshot(windowNo);
+  },
+  snapshot(windowNo) {
+    const row = this.windows().find(w => w.no === Number(windowNo));
     const p = row?.today || { applications: 0, consultations: 0, issued: 0, min: 0 };
     return {
       visits: visitsOf(p),
@@ -255,7 +272,7 @@ export const shift = {
       // Статус — тот же, что в счётчиках выше: большинство заявлений сегодня
       // только оформлено, выдано — три. Список, где «выдано» стоит у всех
       // десяти, спорил бы с карточкой «Выдачи: 3» на том же экране.
-      recent: [
+      recent: shifts.get(row?.no)?.recent ?? (p.applications || p.issued ? [
         { no: appNoFor('fam-cert', 472), status: 'issued' },
         { no: appNoFor('marriage', 471), status: 'filed' },
         { no: appNoFor('pension-cert', 468), status: 'filed' },
@@ -266,7 +283,7 @@ export const shift = {
         { no: appNoFor('addr-reg', 459), status: 'filed' },
         { no: appNoFor('ip-reg', 457), status: 'issued' },
         { no: appNoFor('land-extract', 454), status: 'filed' },
-      ],
+      ].slice(0, p.applications + p.issued) : []),
     };
   },
 };
@@ -304,8 +321,12 @@ export const identify = {
     if (!q?.complete) throw new ApiError('BAD_LOOKUP', 'Телефон — 9 цифр, паспорт — A 12 345 678');
     if (sim.faults.registry) throw new ApiError('LOOKUP_DOWN', 'Реестр не отвечает', { status: 503 });
 
-    target = kind === 'phone' ? REGISTRY.byPhone(q.value) : REGISTRY.byDoc(q.value);
+    target = { phone: REGISTRY.byPhone, passport: REGISTRY.byDoc, inn: REGISTRY.byInn }[kind](q.value);
     if (!target) return { found: false, kind };
+    if (sim.faults.imzo) {
+      target = null;
+      return { found: true, kind, needsImzo: true };
+    }
 
     return {
       found: true,
@@ -602,16 +623,7 @@ export const enroll = {
     // записи, мимо citizen.get().
     if (face.matched) record.biometric = { face: true, enrolledAt: Date.now() };
 
-    current = record;
-    consent.commit(BASE_SCOPES, 'enrollment');
-
-    return {
-      citizenId: record.id,
-      citizen: citizenSlice(BASE_SCOPES, record),
-      scopes: BASE_SCOPES,
-      maskedName: maskFull(record.profile.full),
-      verifiedAt: Date.now(),
-    };
+    return { registered: true };
   },
 
   /* Третий шаг регистрации (§6/S2b): лицо у окна против фото в паспорте,
@@ -644,6 +656,19 @@ export const consent = {
   },
 
   wait() { return await_('consent'); },
+
+  // Only return the current person's previous cases for the approved service.
+  approve(scopes, serviceId) {
+    this.commit(scopes);
+    const pending = cases.filter(c => c.owner === who() && c.app.serviceId === serviceId && !c.issued)
+      .map(c => ({ ...c.app }));
+    return { citizen: citizenSlice(scopes, who()), scopes, pending };
+  },
+
+  clear() {
+    this.abort();
+    grant = { scopes: [], grantedAt: null, at: {}, via: null };
+  },
 
   /* Гражданин подтвердил — «сервер» открывает доступ. Ровно здесь, и нигде
      больше, скоупы становятся выданными: citizen.get() смотрит только сюда.
@@ -698,7 +723,7 @@ export const citizen = {
     // документов и адресов, но не в ЗАГСе, БДД и налоговой: паспорт этих
     // данных не содержит, а других источников о нём пока нет. 404 здесь —
     // нормальный ответ про нового человека, а не сбой.
-    const data = who()[scope];
+    const data = scope === 'documents' && sim.faults.noDocuments ? null : who()[scope];
     if (!data) throw new ApiError('NOT_FOUND', 'Нет данных', { status: 404, scope });
 
     // §7 «Реестр-источник недоступен»: снимок в кеше есть, свежесть неизвестна.
@@ -745,27 +770,55 @@ export const catalog = {
    того же гражданина — восстановить черновик?», §14: «Куда уходит
    незавершённое заявление → черновик в профиле гражданина». Значит, черновик
    обязан пережить wipe() — он принадлежит гражданину, а не рабочему месту.
-   Ключ в проде — гражданин; в моке гражданин один, поэтому услуга. */
+   Ключ — гражданин и услуга. Гостевой ввод не восстанавливается. */
 const drafts = new Map();
+const cases = [];
+const draftKey = id => SERVICE[id]?.guest ? null : who().profile.inn + '/' + id;
+sim.resetCases = () => { drafts.clear(); cases.length = 0; };
+
+function caseFor(no) {
+  const item = cases.find(c => c.owner === who() && c.app.no === no);
+  if (!item || !grant.scopes.includes('profile')) throw new ApiError('FORBIDDEN', 'Нет доступа');
+  return item;
+}
 
 export const application = {
+  // Simulation controls stand in for the payment provider and the agency.
+  advance(no) {
+    const item = caseFor(no);
+    if (item.app.status === 'payment') item.app.status = 'processing';
+    else if (item.app.status === 'processing') item.app.status = 'ready';
+    return { ...item.app };
+  },
+
+  issue(no) {
+    const item = caseFor(no);
+    if (item.app.status !== 'ready' || item.issued) return;
+    item.issued = true;
+    const tk = tickets.find(x => x.window === deskWindow && x.status === 'serving');
+    if (tk) tk.issued = no;
+  },
+
   async draft(payload) {
+    const key = draftKey(payload.serviceId);
     await delay(200);
     net();
     const d = { savedAt: Date.now(), ...payload };
-    drafts.set(payload.serviceId, d);
+    if (key) drafts.set(key, d);
     return d;
   },
 
   async getDraft(serviceId) {
     await delay(200);
-    return drafts.get(serviceId) || null;
+    return drafts.get(draftKey(serviceId)) || null;
   },
 
   async submit({ serviceId, values, docs }) {
+    const owner = who();
+    const access = grant;
     await delay();
     net();
-
+    if (owner !== who() || access !== grant) throw new ApiError('FORBIDDEN', 'Нет доступа');
     const svc = SERVICE[serviceId];
 
     /* Паспорт, сверенный при регистрации (§6/S2b), закрывает требование
@@ -783,20 +836,19 @@ export const application = {
       d.required && !docs?.[d.id]?.length && !(d.identity && idOk));
 
     if (missing.length) {
-      throw new ApiError('DOCS_REQUIRED', 'Не хватает обязательных документов', { missing });
+      throw new ApiError('DOCS_REQUIRED', 'Не хватает обязательных документов', { status: 422, missing });
     }
 
-    drafts.delete(serviceId);      // принято — черновика больше нет
+    drafts.delete(draftKey(serviceId));      // принято — черновика больше нет
     appNo += 1;
     const no = appNoFor(serviceId, appNo);
     attachApplication(no);         // результат «Заявление принято» станет доступен
-    return {
-      no,
-      at: Date.now(),
-      serviceId,
-      instant: !!svc.instant,
-      values,
+    const app = {
+      no, at: Date.now(), serviceId, instant: !!svc.instant,
+      status: svc.instant ? 'ready' : svc.fee ? 'payment' : 'processing',
     };
+    if (!svc.instant) cases.push({ owner, app, issued: false });
+    return { ...app };
   },
 };
 
@@ -873,7 +925,6 @@ export const session = {
   /* Завершение приёма: «сервер» отзывает доступ. После этого citizen.get()
      отдаёт 403 на всё — даже если бы в UI где-то остался старый экран. */
   async end() {
-    await delay(200);
     grant = { scopes: [], grantedAt: null, at: {}, via: null };
     consent.abort();
     identify.abort();
@@ -1027,7 +1078,8 @@ function transferTargets(tk, win) {
 }
 
 function resultOptions(tk) {
-  return VISIT_RESULTS.map(id => {
+  const results = tk.issued ? ['issued', ...VISIT_RESULTS] : VISIT_RESULTS;
+  return results.map(id => {
     if (id === 'accepted') {
       return tk.apps.length
         ? { id, enabled: true, reason: null, app: tk.apps[tk.apps.length - 1] }
@@ -1192,7 +1244,17 @@ export const queue = {
     }
     const option = resultOptions(tk).find(x => x.id === result);
     if (!option?.enabled) throw new ApiError('RESULT_UNAVAILABLE', 'Этот результат недоступен', { reason: option?.reason });
+    const prev = shift.snapshot(win);
     Object.assign(tk, { status: 'done', result });
+    if (['accepted', 'consultation', 'issued'].includes(result)) {
+      const { applications, consultations, issued, avgMin, visits, recent } = prev;
+      const minutes = Math.max(1, Math.round((Date.now() - tk.startedAt) / 60000));
+      const today = { applications, consultations, issued, min: Math.round((visits * avgMin + minutes) / (visits + 1)) };
+      today[{ accepted: 'applications', consultation: 'consultations', issued: 'issued' }[result]]++;
+      const no = result === 'issued' ? tk.issued : result === 'accepted' ? option.app : null;
+      const rows = no ? [{ no, status: result === 'issued' ? 'issued' : 'filed' }, ...recent.filter(r => r.no !== no)] : recent;
+      shifts.set(Number(win), { today, recent: rows.slice(0, 10) });
+    }
     queueEmit();
     return { ok: true };
   },
@@ -1268,6 +1330,7 @@ sim.setQueueMode = mode => {
   emit();
 };
 sim.resetQueue = () => {
+  shifts.clear();
   queueMode = 'normal';
   seedQueue();
   queueWaiters.splice(0).forEach(resolve => resolve());

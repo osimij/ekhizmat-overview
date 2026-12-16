@@ -1,4 +1,3 @@
-import '@fontsource-variable/inter/opsz.css';
 import '@fontsource-variable/jetbrains-mono';
 import '../../design-system/js/app-shell.js';
 import './styles/index.css';

@@ -1,4 +1,6 @@
 @import "tailwindcss" source("../");
+@import "../../../design-system/tokens/font.css" layer(base);
+@import "../../../design-system/tokens/type-scale.css" layer(base);
 @import "../../../design-system/tokens/layout.css" layer(base);
 @import "../../../design-system/tokens/space.css" layer(base);
 @import "../../../design-system/tokens/shape.css" layer(base);
@@ -16,17 +18,16 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font);
-    /* Two weights only: 400 here, 500 (font-medium) for titles, labels, buttons. */
-    font-weight: 400;
+    /* Regular body text. Titles, labels and buttons use the shared Medium weight. */
+    font-weight: var(--weight-regular);
     font-size: 13px;
     line-height: 20px;
-    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   button, input, select, textarea { font: inherit; color: inherit; }
   /* Browser default for <b>/<strong> is 700 — cap it at Medium. */
-  b, strong { font-weight: 500; }
+  b, strong { font-weight: var(--weight-medium); }
   code, kbd, samp, pre { font-family: var(--mono); font-variant-ligatures: none; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -118,9 +119,9 @@
     mask-repeat: no-repeat;
   }
   /* Headings: page title · section title · panel/card title. Medium only. */
-  .h1 { font-size: 24px; line-height: 32px; letter-spacing: 0; font-weight: 500; }
-  .h2 { font-size: 16px; line-height: 24px; letter-spacing: 0; font-weight: 500; }
-  .h3 { font-size: 14px; line-height: 20px; font-weight: 500; }
+  .h1 { font-size: 24px; line-height: 32px; letter-spacing: 0; font-weight: var(--weight-medium); }
+  .h2 { font-size: 16px; line-height: 24px; letter-spacing: 0; font-weight: var(--weight-medium); }
+  .h3 { font-size: 14px; line-height: 20px; font-weight: var(--weight-medium); }
 }
 
 @media (prefers-reduced-motion: reduce) {

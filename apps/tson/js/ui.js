@@ -46,6 +46,17 @@ export function mount(host, ...nodes) {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FILLED_ICONS = new Set(['check', 'x-strong', 'pause', 'theme-system']);
 
+export function scene(name) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'ekh-ill');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', `/design-system/assets/illustrations.svg#ill-${name}`);
+  svg.append(use);
+  return svg;
+}
+
 export function icon(name, { size = 24, label = null, cls = '' } = {}) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', `icon${size !== 24 ? ` icon--${size}` : ''}${FILLED_ICONS.has(name) ? ' icon--filled' : ''}${cls ? ` ${cls}` : ''}`);
@@ -264,6 +275,13 @@ export function closeTopLayer() {
   const top = layers[layers.length - 1];
   if (top?.closeOnEsc !== false) closeLayer(top);
   return !!top;
+}
+
+// Диалоги могут содержать ответы гражданина. При блокировке и выходе
+// убираем даже те, у которых ещё идёт анимация закрытия.
+export function clearLayers() {
+  while (layers.length) closeLayer();
+  document.getElementById('layers')?.replaceChildren();
 }
 
 export function hasLayers() { return layers.length > 0; }

@@ -549,7 +549,7 @@ export function initServicePage(ctx){
   /* the category page's «popular» row: curated first, in everyday words */
   function popularFor(catId){
     return index().filter(r => r.g.id === catId && r.cur)
-      .map(r => ({ hash:hashOf(r), label:nameOf(r.it), it:r.it }));
+      .map(r => ({ hash:hashOf(r), label:pick(r.cur.short), it:r.it }));
   }
 
   /* ---------- help: short sections with a contents menu ---------- */

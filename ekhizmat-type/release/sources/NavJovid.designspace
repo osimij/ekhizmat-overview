@@ -1,0 +1,103 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<designspace format="5.0">
+  <axes>
+    <axis tag="wdth" name="Width" minimum="75" maximum="125" default="100"/>
+    <axis tag="wght" name="Weight" minimum="300" maximum="800" default="400"/>
+  </axes>
+  <sources>
+    <source filename="NavJovid-Regular.ufo" name="Regular" familyname="NavJovid" stylename="Regular">
+      <lib copy="1"/>
+      <info copy="1"/>
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </source>
+    <source filename="NavJovid-Light.ufo" name="Light" familyname="NavJovid" stylename="Light">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="NavJovid-ExtraBold.ufo" name="ExtraBold" familyname="NavJovid" stylename="ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </source>
+    <source filename="NavJovid-Condensed.ufo" name="Condensed" familyname="NavJovid" stylename="Condensed">
+      <location>
+        <dimension name="Width" xvalue="75"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </source>
+    <source filename="NavJovid-CondensedLight.ufo" name="Condensed Light" familyname="NavJovid" stylename="Condensed Light">
+      <location>
+        <dimension name="Width" xvalue="75"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="NavJovid-CondensedExtraBold.ufo" name="Condensed ExtraBold" familyname="NavJovid" stylename="Condensed ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="75"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </source>
+    <source filename="NavJovid-Expanded.ufo" name="Expanded" familyname="NavJovid" stylename="Expanded">
+      <location>
+        <dimension name="Width" xvalue="125"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </source>
+    <source filename="NavJovid-ExpandedLight.ufo" name="Expanded Light" familyname="NavJovid" stylename="Expanded Light">
+      <location>
+        <dimension name="Width" xvalue="125"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="NavJovid-ExpandedExtraBold.ufo" name="Expanded ExtraBold" familyname="NavJovid" stylename="Expanded ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="125"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </source>
+  </sources>
+  <instances>
+    <instance name="NavJovid Light" familyname="NavJovid" stylename="Light" postscriptfontname="NavJovid-Light">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </instance>
+    <instance name="NavJovid Regular" familyname="NavJovid" stylename="Regular" postscriptfontname="NavJovid-Regular">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </instance>
+    <instance name="NavJovid Medium" familyname="NavJovid" stylename="Medium" postscriptfontname="NavJovid-Medium">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="500"/>
+      </location>
+    </instance>
+    <instance name="NavJovid SemiBold" familyname="NavJovid" stylename="SemiBold" postscriptfontname="NavJovid-SemiBold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="600"/>
+      </location>
+    </instance>
+    <instance name="NavJovid Bold" familyname="NavJovid" stylename="Bold" postscriptfontname="NavJovid-Bold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="700"/>
+      </location>
+    </instance>
+    <instance name="NavJovid ExtraBold" familyname="NavJovid" stylename="ExtraBold" postscriptfontname="NavJovid-ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </instance>
+  </instances>
+</designspace>

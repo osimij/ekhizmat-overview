@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="K_alt" format="2">
+  <advance width="882"/>
+  <outline>
+    <contour>
+      <point x="99" y="0" type="line"/>
+      <point x="274" y="0" type="line"/>
+      <point x="274" y="229" type="line"/>
+      <point x="372" y="295" type="line"/>
+      <point x="647" y="0" type="line"/>
+      <point x="862" y="0" type="line"/>
+      <point x="501" y="404" type="line"/>
+      <point x="878" y="708" type="line"/>
+      <point x="650" y="708" type="line"/>
+      <point x="274" y="418" type="line"/>
+      <point x="274" y="708" type="line"/>
+      <point x="99" y="708" type="line"/>
+    </contour>
+  </outline>
+</glyph>

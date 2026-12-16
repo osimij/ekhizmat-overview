@@ -70,7 +70,12 @@ export function startSessionClock(onTick) {
   paintTimer = onTick || (() => {});
 
   subscribe((st, event) => {
-    if (event === 'GRANTED') begin();
+    if (event === 'GRANTED' || event === 'GUEST') begin();
+    if (event === 'CHANGE_SERVICE') {
+      stop();
+      consent.clear();
+    }
+    if (event === 'CANCEL' || event === 'RESET') { stop(); api.end(); }
     if (event === 'END_CONFIRMED' || event === 'TTL_0' || event === 'REVOKED') finish(event);
     // Замок сняли — показываем то, что случилось, пока он был заперт (Д-05).
     if (event === 'UNLOCK') flushDeferred();

@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="j_alt" format="2">
+  <advance width="315"/>
+  <outline>
+    <contour>
+      <point x="-19" y="-180" type="line"/>
+      <point x="30" y="-180" type="line"/>
+      <point x="135" y="-180"/>
+      <point x="225" y="-98"/>
+      <point x="225" y="-10" type="qcurve"/>
+      <point x="225" y="527" type="line"/>
+      <point x="32" y="527" type="line"/>
+      <point x="32" y="452" type="line"/>
+      <point x="136" y="452" type="line"/>
+      <point x="136" y="-1" type="line"/>
+      <point x="136" y="-35"/>
+      <point x="117" y="-82"/>
+      <point x="68" y="-106"/>
+      <point x="25" y="-106" type="qcurve"/>
+      <point x="-19" y="-106" type="line"/>
+    </contour>
+    <contour>
+      <point x="177" y="607" type="qcurve"/>
+      <point x="201" y="607"/>
+      <point x="235" y="639"/>
+      <point x="235" y="664" type="qcurve"/>
+      <point x="235" y="689"/>
+      <point x="201" y="720"/>
+      <point x="177" y="720" type="qcurve"/>
+      <point x="161" y="720"/>
+      <point x="135" y="706"/>
+      <point x="120" y="681"/>
+      <point x="120" y="664" type="qcurve"/>
+      <point x="120" y="639"/>
+      <point x="152" y="607"/>
+    </contour>
+  </outline>
+</glyph>

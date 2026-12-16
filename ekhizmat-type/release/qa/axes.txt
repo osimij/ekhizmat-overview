@@ -1,0 +1,87 @@
+Advance and positioning comparison with NavJovid 1.101
+75 300 865 advances and 3 sample runs identical
+75 350 865 advances and 3 sample runs identical
+75 400 865 advances and 3 sample runs identical
+75 500 865 advances and 3 sample runs identical
+75 570 865 advances and 3 sample runs identical
+75 600 865 advances and 3 sample runs identical
+75 650 865 advances and 3 sample runs identical
+75 700 865 advances and 3 sample runs identical
+75 800 865 advances and 3 sample runs identical
+87.5 300 865 advances and 3 sample runs identical
+87.5 350 865 advances and 3 sample runs identical
+87.5 400 865 advances and 3 sample runs identical
+87.5 500 865 advances and 3 sample runs identical
+87.5 570 865 advances and 3 sample runs identical
+87.5 600 865 advances and 3 sample runs identical
+87.5 650 865 advances and 3 sample runs identical
+87.5 700 865 advances and 3 sample runs identical
+87.5 800 865 advances and 3 sample runs identical
+100 300 865 advances and 3 sample runs identical
+100 350 865 advances and 3 sample runs identical
+100 400 865 advances and 3 sample runs identical
+100 500 865 advances and 3 sample runs identical
+100 570 865 advances and 3 sample runs identical
+100 600 865 advances and 3 sample runs identical
+100 650 865 advances and 3 sample runs identical
+100 700 865 advances and 3 sample runs identical
+100 800 865 advances and 3 sample runs identical
+112.5 300 865 advances and 3 sample runs identical
+112.5 350 865 advances and 3 sample runs identical
+112.5 400 865 advances and 3 sample runs identical
+112.5 500 865 advances and 3 sample runs identical
+112.5 570 865 advances and 3 sample runs identical
+112.5 600 865 advances and 3 sample runs identical
+112.5 650 865 advances and 3 sample runs identical
+112.5 700 865 advances and 3 sample runs identical
+112.5 800 865 advances and 3 sample runs identical
+125 300 865 advances and 3 sample runs identical
+125 350 865 advances and 3 sample runs identical
+125 400 865 advances and 3 sample runs identical
+125 500 865 advances and 3 sample runs identical
+125 570 865 advances and 3 sample runs identical
+125 600 865 advances and 3 sample runs identical
+125 650 865 advances and 3 sample runs identical
+125 700 865 advances and 3 sample runs identical
+125 800 865 advances and 3 sample runs identical
+Width tests
+300 NavJovid  76.13 88.1 100.0 112.02 123.95
+300 Субҳ ба х 75.8 87.95 100.0 112.19 124.28
+300 Вы́бор го 75.92 88.03 100.0 112.21 124.28
+H 300 75 69 544
+H 300 87.5 70.5 635
+H 300 100 72 726
+H 300 112.5 73.5 817
+H 300 125 75 908
+400 NavJovid  76.0 88.04 100.0 112.09 124.08
+400 Субҳ ба х 75.81 87.96 100.0 112.18 124.27
+400 Вы́бор го 75.93 88.02 100.0 112.18 124.26
+H 400 75 83 545
+H 400 87.5 85 636
+H 400 100 87 727
+H 400 112.5 89 818
+H 400 125 91 909
+570 NavJovid  76.13 88.05 100.0 112.01 124.01
+570 Субҳ ба х 76.04 87.99 100.0 112.1 124.25
+570 Вы́бор го 76.21 88.08 100.0 112.12 124.25
+H 570 75 107.6 551
+H 570 87.5 113.3 643
+H 570 100 118.9 735
+H 570 112.5 121.5 827
+H 570 125 124.1 920
+650 NavJovid  76.2 88.09 100.0 111.98 123.99
+650 Субҳ ба х 76.13 88.04 100.0 112.08 124.21
+650 Вы́бор го 76.35 88.15 100.0 112.08 124.21
+H 650 75 119.2 555
+H 650 87.5 126.6 647
+H 650 100 133.9 740
+H 650 112.5 136.8 832
+H 650 125 139.8 925
+800 NavJovid  76.27 88.17 100.0 111.98 123.9
+800 Субҳ ба х 76.3 88.19 100.0 112.13 124.2
+800 Вы́бор го 76.53 88.31 100.0 112.12 124.18
+H 800 75 141 561
+H 800 87.5 151.5 654
+H 800 100 162 748
+H 800 112.5 165.5 841
+H 800 125 169 935

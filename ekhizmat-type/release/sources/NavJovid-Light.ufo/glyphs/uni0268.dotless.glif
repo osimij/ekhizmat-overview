@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni0268.dotless" format="2">
+  <advance width="209"/>
+  <outline>
+    <contour>
+      <point x="69" y="0" type="line"/>
+      <point x="140" y="0" type="line"/>
+      <point x="140" y="248" type="line"/>
+      <point x="260" y="248" type="line"/>
+      <point x="260" y="309" type="line"/>
+      <point x="140" y="309" type="line"/>
+      <point x="140" y="527" type="line"/>
+      <point x="69" y="527" type="line"/>
+      <point x="69" y="309" type="line"/>
+      <point x="-52" y="309" type="line"/>
+      <point x="-52" y="248" type="line"/>
+      <point x="69" y="248" type="line"/>
+    </contour>
+  </outline>
+</glyph>

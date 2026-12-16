@@ -156,6 +156,10 @@ const passportKey = v => {
 };
 
 export const LOOKUP = {
+  inn(raw) {
+    const value = String(raw).replace(/\D/g, '').slice(0, 9);
+    return { value, display: value.replace(/(\d{3})(?=\d)/g, '$1 '), complete: value.length === 9 };
+  },
   /* «+992» стоит в поле отдельно и не редактируется, поэтому здесь — только
      девять цифр номера. Вставленный целиком «+992 90 123 45 67» тоже
      понимаем: код страны срезаем, только если цифр больше девяти, — номер

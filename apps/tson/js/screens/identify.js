@@ -33,7 +33,7 @@
    ============================================================ */
 import { h, mount, icon, makeTablist, facescanFrame, mmss } from '../ui.js';
 import { t, errText } from '../i18n.js';
-import { dispatch } from '../store.js';
+import { dispatch, getState } from '../store.js';
 import { identify } from '../mock/api.js';
 import { LOOKUP } from '../mock/data.js';
 import { lookupField, otpInput, setLoading, resendCooldown } from '../fields.js';
@@ -55,6 +55,7 @@ const METHODS = [
 const LOOKUP_BY = {
   phone:    { prefix: '+992', numeric: true },
   passport: { prefix: '', numeric: false },
+  inn:      { prefix: '', numeric: true },
 };
 
 const REGISTRATION = ['phone', 'passport', 'face'];
@@ -66,7 +67,7 @@ export function renderIdentify(host) {
   let by = 'phone';          // выбранный способ поиска
   // Набранное — у каждого способа своё: переключился на паспорт и обратно —
   // номер на месте. «Изменить» возвращает к тому же значению.
-  const drafts = { phone: '', passport: '' };
+  const drafts = { phone: '', passport: '', inn: '' };
   let method = null;
   let lastMethod = 'qr';
   let stop = () => {};       // таймеры и ожидания текущего метода
@@ -163,10 +164,14 @@ export function renderIdentify(host) {
         }
         setLoading(find, true);
         try {
+          const submitted = look;
           const r = await identify.lookup({ kind: by, value: q.value });
-          if (dead) return;
+          if (dead || look !== submitted || look.parsed().value !== q.value) return;
           query = by === 'phone' ? `+992 ${q.display}` : q.display;
-          if (r.found) drawFound(r); else drawMissing(r);
+          if (r.needsImzo) {
+            mount(banner, h('p', { class: 'banner banner--warn', role: 'alert' }, t('desk.imzoRequired')));
+          } else if (r.found) drawFound(r);
+          else drawMissing(r);
         } catch (err) {
           if (dead) return;
           if (err.code === 'BAD_LOOKUP') look.error(t(`identify.invalid.${by}`));
@@ -177,7 +182,10 @@ export function renderIdentify(host) {
 
     // Сегмент — внутри формы: выбор, поле и действие — один блок с одним
     // шагом между ними (§5 casebook 4), а не три отдельных ряда карточки.
-    mount(card, form, guestRow());
+    mount(card,
+      getState().identify?.registered
+        ? h('p', { class: 'banner banner--ok', role: 'status' }, icon('check'), t('desk.registered')) : null,
+      form, guestRow());
     field();
     look.input.focus();
 
@@ -502,6 +510,14 @@ export function renderIdentify(host) {
     found = null;
     live.textContent = t('identify.missing');
 
+    if (r.kind === 'inn') {
+      const passport = h('button', { class: 'btn btn--primary', onClick: () => drawFind('passport') }, t('identify.searchPassport'));
+      mount(card, summary('missing'), h('div', { class: 's-identify__enroll' },
+        h('p', { class: 's-identify__lead' }, t('desk.checkId')), passport));
+      passport.focus();
+      return;
+    }
+
     // Номер из поиска переезжает в регистрацию: первый её шаг — подтвердить
     // именно его кодом, и набирать его второй раз незачем. Паспорт не
     // переезжает: его серию даст скан, а не набранная руками строка.
@@ -577,7 +593,7 @@ export function renderIdentify(host) {
 
   function done(res) {
     if (!res || dead) return;
-    dispatch('ID_SENT', { method, maskedName: res.maskedName, scopes: res.scopes });
+    dispatch('VERIFY', { method, maskedName: res.maskedName });
   }
 
   /* Часть ошибок — не тупик, а развилка: «уведомление не дошло» оставляет

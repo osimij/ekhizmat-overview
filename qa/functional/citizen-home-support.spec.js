@@ -32,9 +32,9 @@ test('under the title, on the list\'s last line, one way on: help or a message; 
   await page.setViewportSize({ width: 1440, height: 900 });
   await openHome(page);
   const box = sel => page.locator(sel).first().evaluate(el => el.getBoundingClientRect().toJSON());
-  const [h2, list, out, news] = await Promise.all([box('#faqH'), box('#faqList'), box('.faq-out'), box('.news-media')]);
-  /* the list in the news grid's right column, the way on under the title, ending with the list */
-  expect(Math.abs(list.left - news.left)).toBeLessThan(1);
+  const [h2, list, out, faq] = await Promise.all([box('#faqH'), box('#faqList'), box('.faq-out'), box('.faq')]);
+  /* the list in the FAQ grid's right column, the way on under the title, ending with the list */
+  expect(Math.abs(list.right - faq.right)).toBeLessThan(1);
   expect(Math.abs(out.left - h2.left)).toBeLessThan(1);
   expect(out.right).toBeLessThan(list.left);
   expect(Math.abs(out.bottom - list.bottom)).toBeLessThan(1);

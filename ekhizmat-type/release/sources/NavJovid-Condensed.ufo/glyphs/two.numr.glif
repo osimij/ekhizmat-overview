@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="two.numr" format="2">
+  <advance width="247"/>
+  <outline>
+    <contour>
+      <point x="224" y="389" type="line"/>
+      <point x="107" y="389" type="line"/>
+      <point x="153" y="450" type="line"/>
+      <point x="180" y="482"/>
+      <point x="225" y="553"/>
+      <point x="225" y="605" type="qcurve"/>
+      <point x="225" y="643"/>
+      <point x="198" y="694"/>
+      <point x="154" y="720"/>
+      <point x="127" y="720" type="qcurve"/>
+      <point x="84" y="720"/>
+      <point x="29" y="666"/>
+      <point x="24" y="616" type="qcurve"/>
+      <point x="78" y="616" type="line"/>
+      <point x="81" y="639"/>
+      <point x="107" y="659"/>
+      <point x="125" y="659" type="qcurve"/>
+      <point x="144" y="659"/>
+      <point x="169" y="629"/>
+      <point x="169" y="599" type="qcurve"/>
+      <point x="169" y="575"/>
+      <point x="147" y="532"/>
+      <point x="117" y="496"/>
+      <point x="107" y="481" type="qcurve"/>
+      <point x="22" y="380" type="line"/>
+      <point x="22" y="328" type="line"/>
+      <point x="224" y="328" type="line"/>
+    </contour>
+  </outline>
+</glyph>

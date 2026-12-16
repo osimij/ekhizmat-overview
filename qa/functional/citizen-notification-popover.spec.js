@@ -57,7 +57,7 @@ test('signed in, the hero keeps its composition and sums up what needs the citiz
   await expect(page.locator('#heroSummary')).toHaveText('3 дела ждут вашего решения · 1 заявление на рассмотрении');
 });
 
-test('«for you» is a bento of borderless cards on the paper band the life situations share', async ({ page }) => {
+test('«for you» matches the Popular Services card surfaces on the paper band', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const layout = await page.locator('#feedSect').evaluate((section) => {
     const box = (el) => el.getBoundingClientRect();
@@ -66,14 +66,16 @@ test('«for you» is a bento of borderless cards on the paper band the life situ
     const title = box(section.querySelector('#fyH'));
     const grid = box(section.querySelector('.fy-grid'));
     const moments = section.nextElementSibling;
+    const surface = (css) => [css.backgroundColor, css.borderTop, css.boxShadow];
     return {
       background: css.backgroundColor,
       top: Math.round(title.top - box(section).top), bottom: Math.round(box(section).bottom - grid.bottom),
+      popular: surface(getComputedStyle(document.querySelector('.pop-card'))),
       nextIsPaper: getComputedStyle(moments).backgroundColor === css.backgroundColor,
       cards: cards.map((card) => {
         const c = getComputedStyle(card);
         return { width: Math.round(box(card).width), top: Math.round(box(card).top), bottom: Math.round(box(card).bottom),
-                 border: c.borderTopWidth, radius: ((v) => `${Math.round(Number.parseFloat(v) / (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--corner-k')) || 1) * 100) / 100}px`)(c.borderTopLeftRadius) /* the designed radius (§5 Corners) */, pad: c.paddingLeft };
+                 surface: surface(c), radius: ((v) => `${Math.round(Number.parseFloat(v) / (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--corner-k')) || 1) * 100) / 100}px`)(c.borderTopLeftRadius) /* the designed radius (§5 Corners) */, pad: c.paddingLeft };
       }),
       column: (grid.width - 3 * parseFloat(getComputedStyle(section.querySelector('.fy-grid')).columnGap)) / 4,
     };
@@ -81,8 +83,10 @@ test('«for you» is a bento of borderless cards on the paper band the life situ
   expect(layout.background).toBe('rgb(255, 255, 255)');
   expect(layout.nextIsPaper).toBe(true);
   expect([layout.top, layout.bottom]).toEqual([80, 80]);
-  // every card: no border, the home's 18px corners and 24px inset
-  for (const card of layout.cards) expect([card.border, card.radius, card.pad]).toEqual(['0px', '18px', '24px']);
+  for (const card of layout.cards) {
+    expect(card.surface).toEqual(layout.popular);
+    expect([card.radius, card.pad]).toEqual(['18px', '24px']);
+  }
   // row one: the feature across two columns, the deadline and the bill one each; row two halves
   const [feature, pass, pay, apps, wallet] = layout.cards;
   expect(feature.width).toBe(Math.round(2 * layout.column + 16));
@@ -95,7 +99,7 @@ test('«for you» is a bento of borderless cards on the paper band the life situ
   expect(new Set(actionBottoms).size).toBe(1);
 });
 
-test('the bill is value first, with «all payments» as the paper twin of Pay', async ({ page }) => {
+test('the bill is value first, with «all payments» as the secondary action below Pay', async ({ page }) => {
   const primary = page.locator('#payNow');
   const secondary = page.locator('.pay-link');
   await expect(page.locator('#payCard .pay-summary > *')).toHaveCount(2);
@@ -110,7 +114,7 @@ test('the bill is value first, with «all payments» as the paper twin of Pay', 
   await expect(page).toHaveURL(/#\/profile\/payments$/);
 });
 
-test('a quiet action sits a step above its card in both themes', async ({ page }) => {
+test('a quiet action stays distinct from its panel in both themes', async ({ page }) => {
   for (const theme of ['light', 'dark']) {
     await page.goto(`/citizen/?lang=ru&theme=${theme}`);
     const { button, card } = await page.locator('.fy-pass').evaluate((el) => {
@@ -122,7 +126,8 @@ test('a quiet action sits a step above its card in both themes', async ({ page }
       ctx.fillStyle = getComputedStyle(el.querySelector('.fy-btn')).backgroundColor; ctx.fillRect(0, 0, 1, 1);
       return { button: lum(), card };
     });
-    expect(button).toBeGreaterThan(card);
+    if (theme === 'light') expect(button).toBeLessThan(card);
+    else expect(button).toBeGreaterThan(card);
   }
 });
 
@@ -185,11 +190,11 @@ test('application trackers name the steps: the current one in ink, a finished on
       color: getComputedStyle(step).color,
       fill: getComputedStyle(step.querySelector('i')).backgroundImage !== 'none' ? 'half' : getComputedStyle(step.querySelector('i')).backgroundColor,
     }))));
-  expect(moving.map((s) => s.weight)).toEqual(['400', '500', '400', '400']);
+  expect(moving.map((s) => s.weight)).toEqual(['400', '530', '400', '400']);
   expect(moving[1].fill).toBe('half');
   expect(moving[0].fill).not.toBe(moving[2].fill); // done is filled, upcoming is the bare track
   expect(new Set(done.map((s) => s.fill)).size).toBe(1);
-  expect(done[3].weight).toBe('500');
+  expect(done[3].weight).toBe('530');
   expect(done[3].color).not.toBe(done[0].color);
   // the status is in the accessible name, the drawing is hidden from it
   await expect(page.locator('#feedSect .fy-app').first()).toContainText('На рассмотрении');
@@ -252,7 +257,7 @@ test('life-situation cards group copy, keep two-line descriptions, and hover wit
   await expect(first.locator('.moment-copy')).toHaveCount(1);
   await expect(first.locator('.moment-copy > *')).toHaveCount(2);
   await expect(first.locator('.moment-title')).toHaveCSS('font-size', '17px');
-  await expect(first.locator('.moment-title')).toHaveCSS('font-weight', '500');
+  await expect(first.locator('.moment-title')).toHaveCSS('font-weight', '530');
   for (const description of await cards.locator('.moment-text').all()) {
     const lines = await description.evaluate((text) => Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)));
     expect(lines).toBeLessThanOrEqual(2);

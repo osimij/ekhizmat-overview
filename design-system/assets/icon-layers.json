@@ -1,0 +1,53 @@
+{
+  "i-cat-passport": [
+    "pages",
+    "cover"
+  ],
+  "i-cat-family": [
+    "left",
+    "shoulders",
+    "right",
+    "partner"
+  ],
+  "i-cat-health": [
+    "heart",
+    "cross"
+  ],
+  "i-cat-tax": [
+    "slip",
+    "receipt",
+    "percent"
+  ],
+  "i-cat-justice": [
+    "stand",
+    "left",
+    "right",
+    "beam",
+    "leftPan",
+    "rightPan"
+  ],
+  "i-cat-cert": [
+    "paper",
+    "line",
+    "sign",
+    "seal"
+  ],
+  "i-cat-transport": [
+    "body",
+    "glass",
+    "lampL",
+    "lampR"
+  ],
+  "i-cat-land": [
+    "house",
+    "door",
+    "window",
+    "tree"
+  ],
+  "i-cat-license": [
+    "ribbon",
+    "card",
+    "text",
+    "medal"
+  ]
+}

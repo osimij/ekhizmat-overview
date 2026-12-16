@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="P" format="2">
+  <advance width="471"/>
+  <unicode hex="0050"/>
+  <outline>
+    <contour>
+      <point x="63" y="0" type="line"/>
+      <point x="131" y="0" type="line"/>
+      <point x="131" y="239" type="line"/>
+      <point x="237" y="239" type="line"/>
+      <point x="295" y="239"/>
+      <point x="385" y="291"/>
+      <point x="437" y="397.4216216216216"/>
+      <point x="437" y="475" type="qcurve"/>
+      <point x="437" y="554.1304347826087"/>
+      <point x="391" y="657"/>
+      <point x="307" y="707"/>
+      <point x="250" y="707" type="qcurve"/>
+      <point x="63" y="707" type="line"/>
+    </contour>
+    <contour>
+      <point x="131" y="304" type="line"/>
+      <point x="131" y="642" type="line"/>
+      <point x="246" y="642" type="line"/>
+      <point x="306" y="642"/>
+      <point x="368" y="563"/>
+      <point x="368" y="479" type="qcurve"/>
+      <point x="368" y="386.1646341463415"/>
+      <point x="295" y="304"/>
+      <point x="236" y="304" type="qcurve"/>
+    </contour>
+  </outline>
+</glyph>

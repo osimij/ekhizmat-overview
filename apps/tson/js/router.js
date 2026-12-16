@@ -27,6 +27,7 @@ export const ROUTES = {
   // §6/S2b. В URL — только имя шага: паспортные данные живут в экране и в
   // адресную строку не попадают ни в каком виде (§2.3.4).
   '#/enroll':           ST.ENROLL,
+  '#/choose':           ST.CHOOSE,
   '#/consent':          ST.CONSENT_WAIT,
   '#/session/catalog':  ST.SESSION,
   '#/session/data':     ST.SESSION,
@@ -43,6 +44,7 @@ const HOME = {
   [ST.IDLE]: '#/idle',
   [ST.IDENTIFY]: '#/identify',
   [ST.ENROLL]: '#/enroll',
+  [ST.CHOOSE]: '#/choose',
   [ST.CONSENT_WAIT]: '#/consent',
   [ST.LOCKED]: null,   // LOCKED не имеет своего роута: экран закрыт поверх
 };
@@ -59,6 +61,7 @@ const HOME = {
    проверяются на ПД тем же правилом, что и весь хеш, так что коды регионов
    держим латиницей — см. `regionId` в mock/data.js. */
 const QUERY_ALLOW = {
+  '#/idle': ['zone'],
   '#/dashboard-center': ['period'],
   '#/dashboard-leadership': ['period', 'region'],
 };
@@ -71,6 +74,7 @@ function keepQuery(route, raw) {
 
   const kept = new URLSearchParams();
   for (const [k, v] of new URLSearchParams(query)) {
+    if (k === 'zone' && !['docs', 'registration', 'consulting'].includes(v)) continue;
     if (allow.includes(k) && !LOOKS_LIKE_PII.test(v)) kept.set(k, v);
   }
   const s = kept.toString();

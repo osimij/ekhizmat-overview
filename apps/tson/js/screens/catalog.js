@@ -9,33 +9,14 @@
    Поэтому автофокус здесь не украшение, а часть счёта, а ↑↓/Enter обязаны
    работать без единого клика.
    ============================================================ */
-import { h, mount, icon, drawerLayer, closeLayer, toast, statusIcon } from '../ui.js';
+import { h, mount, icon, scene, drawerLayer, closeLayer, toast, statusIcon } from '../ui.js';
 import { t, plural, errText } from '../i18n.js';
-import { dispatch, getState, patchSession, STEP } from '../store.js';
+import { dispatch, getState, patchSession, STEP, ST } from '../store.js';
 import { catalog } from '../mock/api.js';
 import { searchField } from '../fields.js';
 import { fmtTerm, fmtFee } from '../format.js';
 import { requestScope, missingScopes } from '../scope.js';
 import { CATEGORIES, CATEGORY, SITUATIONS, SERVICE, FREQUENT, SCOPES } from '../mock/data.js';
-
-/* Приём начался с регистрации (§6/S2b). Банер стоит один раз, на первом
-   экране сессии, и объясняет главное следствие: паспорт больше не нужен ни
-   для этой услуги, ни для следующих. Без него оператор, привыкший требовать
-   документ, продолжит его требовать — и весь смысл регистрации сведётся к
-   лишним трём минутам у окна.
-
-   Флаг живёт в session и гасится ЗДЕСЬ, при первой отрисовке: банер про
-   только что случившееся событие, а не постоянное свойство сессии, и на
-   втором заходе в каталог он был бы уже не новостью, а шумом. */
-function enrolledBanner() {
-  const e = getState().session?.enrolled;
-  if (!e) return null;
-  patchSession({ enrolled: null });
-
-  return h('div', { class: 'banner banner--ok' },
-    icon('shield'),
-    h('span', { class: 'banner__text' }, t('catalog.enrolled')));
-}
 
 /* readonly — справочный просмотр каталога вне приёма (§6/S1: «оператор может
    проконсультировать без идентификации», Д-09). Тот же поиск, те же категории
@@ -50,6 +31,8 @@ export function renderCatalog(host, { readonly = false } = {}) {
   let cursor = -1;
   let closeDrawer = null;
   let seq = 0;                // гонка живого поиска: отвечает только последний
+  const choosing = getState().app === ST.CHOOSE;
+  const ticketService = !readonly && !getState().session?.guest && SERVICE[getState().ticket?.service?.id];
   const guestMode = !readonly && !!getState().session?.guest;
 
   const search = searchField({ placeholder: t('catalog.search'), onInput: onSearch });
@@ -75,8 +58,10 @@ export function renderCatalog(host, { readonly = false } = {}) {
               class: 'btn btn--secondary btn--s',
               onClick: () => { location.hash = '#/idle'; },
             }, icon('chev-l', { size: 20 }), t('catalog.viewBack')))
-        : h('h1', { class: 'page-title' }, t('catalog.title')),
-      enrolledBanner(),
+        : h('header', { class: 'row between' },
+            h('h1', { class: 'page-title' }, t('catalog.title')),
+            choosing ? h('button', { class: 'btn btn--ghost btn--s', onClick: () => dispatch('CANCEL') },
+              t('common.cancelVisit')) : null),
       search.el,
       browse,
       list));
@@ -115,8 +100,10 @@ export function renderCatalog(host, { readonly = false } = {}) {
   async function onSearch(q) {
     const my = ++seq;
     const s = q.trim();
+    filter = null;
 
-    if (s.length < 2) { filter = null; return showBrowse(); }
+    results = []; cursor = -1;
+    if (s.length < 2) return showBrowse();
 
     // Скелетоны сразу: мок отвечает за 200ms, бэкенд — за сколько ответит.
     showResults([h('div', { class: 'skel skel--card' }), h('div', { class: 'skel skel--card' })]);
@@ -131,8 +118,9 @@ export function renderCatalog(host, { readonly = false } = {}) {
         : [empty(s)]);
     } catch (e) {
       if (dead || my !== seq) return;
-      showResults([h('div', { class: 'banner banner--error' },
-        icon('info'), h('span', { class: 'banner__text' }, errText(e)))]);
+      showResults([h('div', { class: 'panel empty', role: 'alert' },
+        scene('state-no-connection'), h('span', { class: 'empty__title' }, errText(e)),
+        h('button', { class: 'btn btn--secondary', onClick: () => onSearch(search.input.value) }, t('common.retry')))]);
     }
   }
 
@@ -162,7 +150,7 @@ export function renderCatalog(host, { readonly = false } = {}) {
     list.hidden = false;
     search.input.setAttribute('aria-expanded', 'true');
     mount(list, ...nodes);
-    if (filter) list.prepend(filterChip());
+    if (filter && results.length) list.prepend(filterChip());
     // Курсор стоит на первой строке уже при выдаче, а не только после ↑↓,
     // — значит и объявлен он должен быть сразу.
     paint();
@@ -193,49 +181,56 @@ export function renderCatalog(host, { readonly = false } = {}) {
     else search.input.removeAttribute('aria-activedescendant');
   }
 
-  /* ---------- витрина: ситуации + категории + частое ---------- */
   function drawBrowse() {
+    const frequent = FREQUENT.filter(id => id !== ticketService?.id);
     mount(browse,
-      h('section', { class: 'stack g-3' },
-        h('h2', { class: 'label' }, t('catalog.situations')),
-        h('div', { class: 'row wrap g-2' },
-          ...SITUATIONS.map(s => h('button', {
-            class: `chip chip--hue hue-${s.hue} s-catalog__situation`,
-            onClick: () => setFilter({ kind: 'situation', id: s.id, name: s.name }),
-          }, icon(s.icon, { size: 16 }), s.name)))),
-
       h('div', { class: 's-catalog__cols' },
-        h('section', { class: 'stack g-3' },
-          h('h2', { class: 'label' }, t('catalog.categories')),
-          h('div', { class: 's-catalog__cats' },
-            ...CATEGORIES.map(catCard))),
+        h('div', { class: 'stack g-6' },
+          h('section', { class: 'stack g-3' },
+            h('h2', { class: 'h3' }, t('catalog.categories')),
+            h('div', { class: 'panel s-catalog__cats' }, ...CATEGORIES.map(catCard))),
+          h('section', { class: 'stack g-3' },
+            h('h2', { class: 'h3' }, t('catalog.situations')),
+            h('div', { class: 'row wrap g-2' },
+              ...SITUATIONS.map(s => h('button', {
+                class: `chip chip--hue hue-${s.hue} s-catalog__situation`,
+                onClick: () => setFilter({ kind: 'situation', id: s.id, name: s.name }),
+              }, icon(s.icon, { size: 16 }), s.name))))),
+        h('aside', { class: 'stack g-6' },
+          ticketService ? recommendation(ticketService) : null,
+          h('section', { class: 'stack g-3' },
+            h('h2', { class: 'h3' }, t('catalog.frequent')),
+            h('div', { class: 'panel stack g-1 s-catalog__frequent' },
+              ...frequent.map(id => h('button', { class: 's-catalog__freq', onClick: () => open(SERVICE[id]) },
+                h('span', { class: 'grow' }, SERVICE[id].name),
+                icon('chev-r', { size: 16, cls: 'ink-faint' }))))))));
+  }
 
-        h('section', { class: 'stack g-3' },
-          h('h2', { class: 'label' }, t('catalog.frequent')),
-          h('ol', { class: 'panel stack g-1 s-catalog__frequent' },
-            ...FREQUENT.map((id, i) => {
-              const svc = SERVICE[id];
-              return h('li', {},
-                h('button', { class: 's-catalog__freq', onClick: () => open(svc) },
-                  h('span', { class: 'ink-faint tnum' }, `${i + 1}.`),
-                  h('span', { class: 'grow' }, svc.name),
-                  icon('chev-r', { size: 20, cls: 'ink-faint' })));
-            })))));
+  function recommendation(svc) {
+    return h('section', { class: 'stack g-3' },
+      h('h2', { class: 'h3' }, t('desk.ticketService')),
+      h('div', { class: 'panel stack g-4 s-catalog__ticket' },
+        h('div', { class: 'stack g-1' },
+          h('h3', { class: 'h2--card' }, svc.name),
+          h('p', { class: 'small ink-2' }, [fmtTerm(svc), fmtFee(svc)].join(' · '))),
+        h('div', { class: 'stack g-2' },
+          h('span', { class: 'label' }, t('catalog.needFromCitizen')),
+          ...svc.docs.map(d => h('div', { class: 'row-start g-2' }, icon('doc', { size: 16 }),
+            h('span', {}, d.name, d.required ? '' : ' · ' + t('catalog.optional'))))),
+        h('button', { class: 'btn btn--primary', onClick: () => svc.unavailable ? open(svc) : begin(svc) },
+          t(svc.unavailable ? 'desk.details' : choosing ? 'desk.request' : 'catalog.start'))));
   }
 
   function catCard(c) {
     return h('button', {
-      class: `panel s-catalog__cat hue-${c.hue}`,
+      class: `s-catalog__cat hue-${c.hue}`,
       onClick: () => setFilter({ kind: 'cat', id: c.id, name: c.name }),
     },
-      h('span', { class: 's-catalog__glyph' }, icon(c.icon)),
-      h('span', { class: 'stack g-1' },
-        h('span', { class: 'h3 s-catalog__catname' }, c.name),
-        h('span', { class: 'small ink-faint tnum' }, `${c.count} ${plural(c.count, 'plural.services')}`)));
+      h('span', { class: 's-catalog__glyph' }, icon(c.icon, { size: 20 })),
+      h('span', { class: 'grow s-catalog__catname' }, c.name),
+      icon('chev-r', { size: 16, cls: 'ink-faint' }));
   }
 
-  /* Счётчики на карточках — витринные (mock/data.js). Каталог грузим, чтобы
-     показать, что список приходит с сервера, и поймать офлайн (§7). */
   async function loadCounts() {
     try { await catalog.list(); } catch (e) {
       if (dead) return;
@@ -295,7 +290,7 @@ export function renderCatalog(host, { readonly = false } = {}) {
 
   function empty(q) {
     return h('div', { class: 'panel empty' },
-      icon('girih-tile'),
+      scene('state-nothing-found'),
       h('span', { class: 'empty__title' }, t('catalog.nothing')),
       h('span', { class: 'empty__hint' }, t('catalog.nothingHint', { q })),
       h('button', {
@@ -308,19 +303,16 @@ export function renderCatalog(host, { readonly = false } = {}) {
   function open(svc) {
     closeDrawer?.();
 
-    // Вне приёма оформлять нечего: гражданин не идентифицирован, скоупов нет.
-    // Поэтому CTA ведёт не в форму, а в начало приёма — честнее, чем кнопка,
-    // которая упрётся в отсутствие сессии (§6/S1, Д-09).
     const start = readonly
       ? h('button', {
           class: 'btn btn--primary s-drawer__cta',
-          onClick: () => dispatch('START'),
-        }, t('catalog.viewStartVisit'))
+          onClick: () => { location.hash = '#/idle'; },
+        }, t('catalog.viewBack'))
       : h('button', {
           class: 'btn btn--primary s-drawer__cta',
           disabled: !!svc.unavailable,
           onClick: () => begin(svc),
-        }, t('catalog.start'));
+        }, t(choosing ? 'desk.request' : 'catalog.start'));
 
     const node = h('aside', {
       class: 'drawer', role: 'dialog', 'aria-modal': 'false',
@@ -384,6 +376,11 @@ export function renderCatalog(host, { readonly = false } = {}) {
 
   /* ---------- старт оформления ---------- */
   async function begin(svc) {
+    if (choosing) {
+      closeDrawer?.();
+      dispatch('ID_SENT', { service: svc.id, scopes: svc.scopes });
+      return;
+    }
     const missing = missingScopes(svc);
 
     // §6/S4 — «Если услуга требует скоуп сверх выданного — CTA сначала

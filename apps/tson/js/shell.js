@@ -12,7 +12,7 @@ import { endVisit } from './session.js';
 import { getThemeChoice, setTheme } from '/design-system/js/preferences.js';
 import { fmtTime } from './format.js';
 import { SCOPES, SERVICE } from './mock/data.js';
-import { consent } from './mock/api.js';
+import { consent, shift } from './mock/api.js';
 import { ROLE, getRole, roleLabel, setRole, resetRole } from './role.js';
 
 /* Тема принадлежит design-system/js/preferences.js — единственному владельцу
@@ -240,7 +240,7 @@ function openOperatorMenu(anchor, st, onClose) {
   // Смену и выход в сессии не предлагаем: у окна сидит гражданин, и уйти,
   // не закрыв приём, значит бросить его данные в памяти. Сначала «Завершить
   // приём» — это же и есть wipe (§2.3.3).
-  const inVisit = st.app === ST.SESSION;
+  const inVisit = VISIT_STATES.has(st.app);
 
   const item = (icn, label, hint, onClick, disabled = false) => h('button', {
     class: 'menu__item', role: 'menuitem', disabled,
@@ -308,7 +308,7 @@ function endShift() {
     title: t('shell.endShiftTitle'),
     body: h('div', { class: 'stack g-2' },
       h('p', {}, t('shell.endShiftBody')),
-      h('p', { class: 'small ink-faint' }, t('shell.endShiftStats', { n: st.shift.served }))),
+      h('p', { class: 'small ink-faint' }, t('shell.endShiftStats', { n: shift.snapshot(st.bind?.window).visits }))),
     confirmText: t('shell.endShift'),
     onConfirm: leave,
   });
@@ -338,7 +338,7 @@ function leave() {
    кроме талона в ней ничего нет; с согласием (SESSION) она синеет, и к
    талону добавляются маскированные ФИО и ИНН (§2.3.5), объём доступа,
    таймер и «Завершить приём». Полные значения живут только в рабочей зоне. */
-const VISIT_STATES = new Set([ST.IDENTIFY, ST.ENROLL, ST.CONSENT_WAIT, ST.SESSION]);
+const VISIT_STATES = new Set([ST.IDENTIFY, ST.ENROLL, ST.CHOOSE, ST.CONSENT_WAIT, ST.SESSION]);
 
 export function renderSessionBar(host) {
   const st = getState();
@@ -356,7 +356,7 @@ export function renderSessionBar(host) {
 
   // Услуга — та, что сейчас оформляется; до выбора в каталоге — та, что
   // гражданин назвал терминалу. Один факт: «по какой услуге идёт приём».
-  const ticket = st.ticket ? ticketTag(st.ticket, SERVICE[st.session?.service]?.name) : null;
+  const ticket = st.ticket ? ticketTag(st.ticket, SERVICE[st.session?.service || st.identify?.service]?.name) : null;
 
   if (!inSession) {
     mount(host, ticket);
@@ -491,10 +491,10 @@ const STEPS = [
 
 export function renderStepper(host) {
   const st = getState();
-  const i = STEPS.findIndex(s => s.id === st.step);
+  const i = st.app === ST.CHOOSE ? 0 : STEPS.findIndex(s => s.id === st.step);
 
   // data — параллельный просмотр, а не шаг маршрута: степпер на нём не рисуем.
-  if (st.app !== ST.SESSION || i === -1) {
+  if (st.app !== ST.CHOOSE && (st.app !== ST.SESSION || i === -1)) {
     host.replaceChildren();
     host.hidden = true;
     return;
@@ -514,7 +514,11 @@ export function renderStepper(host) {
       class: `step ${done ? 'step--done' : active ? 'step--active' : 'step--todo'}`,
       disabled: !clickable,
       'aria-current': active ? 'step' : null,
-      onClick: () => clickable && dispatch('GOTO', { step: s.id }),
+      onClick: () => {
+        if (!clickable) return;
+        if (s.id === STEP.CATALOG && !st.session.guest) dispatch('CHANGE_SERVICE');
+        else dispatch('GOTO', { step: s.id });
+      },
     },
       h('span', { class: 'step__dot' }, done ? icon('check', { size: 16 }) : String(k + 1)),
       h('span', { class: 'step__label' }, t(s.key))));

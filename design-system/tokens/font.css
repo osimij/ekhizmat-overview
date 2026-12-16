@@ -1,0 +1,15 @@
+/* The one typeface of every platform: Tajik, Russian and English in one local file.
+   NavTech NavJovid 1.00, SIL OFL 1.1. See assets/fonts/NavJovid-OFL.txt.
+   Each page's <link rel="preload"> names the same file. */
+@font-face {
+  font-family: 'NavJovid';
+  src: url('../assets/fonts/NavJovid-UI.woff2?v=1.00') format('woff2');
+  font-style: normal;
+  font-weight: 300 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+:root {
+  --font: 'NavJovid', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}

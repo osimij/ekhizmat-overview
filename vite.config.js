@@ -42,6 +42,12 @@ function copyStableRuntimeFiles() {
         );
       }
 
+      mkdirSync(resolve(assetTarget, 'fonts'), { recursive: true });
+      copyFileSync(
+        resolve(import.meta.dirname, 'design-system/assets/fonts/NavJovid-OFL.txt'),
+        resolve(assetTarget, 'fonts/NavJovid-OFL.txt'),
+      );
+
       const docsTarget = resolve(import.meta.dirname, 'dist/docs');
       mkdirSync(docsTarget, { recursive: true });
       for (const file of ['demo-script.md', 'migration-map.md']) {

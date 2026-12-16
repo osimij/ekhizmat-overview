@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data: blob:; img-src data:"
+    />
+    <title>Type Studio · eKhizmat</title>
+    <style>
+      /*CSS*/
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none" fill="none"><!--SPRITE--></svg>
+    <header>
+      <h1>
+        <svg class="logo"><use href="#i-logo" /></svg>Type Studio
+      </h1>
+      <span class="picker" data-icon="chev-d"
+        ><select id="family" aria-label="Font family">
+          <option value="NavJovid">NavJovid</option>
+          <option value="Davr">Davr</option>
+          <option value="Monday38">Monday 38</option>
+          <option value="Anor">Anor</option>
+        </select></span
+      >
+      <div id="layoutTools" role="group" aria-label="Workspace layout">
+        <button id="toggleLibrary" aria-controls="library" aria-expanded="false" data-icon="chev-l">
+          Letters
+        </button>
+        <button id="focusMode" aria-pressed="false" aria-keyshortcuts="&#92;">Focus</button>
+        <button id="toggleInspector" aria-controls="inspector" aria-expanded="true" data-icon="chev-r">
+          Adjust
+        </button>
+      </div>
+      <div class="spacer"></div>
+      <span id="status" role="status"></span>
+      <button id="help" aria-label="How to edit" title="How to edit" data-icon="info"></button>
+      <button id="theme" aria-label="Switch theme" title="Switch theme" data-icon="moon"></button>
+      <button id="open" title="Open a saved project" data-icon="upload"><span>Open</span></button>
+      <input id="file" type="file" accept=".json" hidden />
+      <button id="save" class="outlined" title="Save an editable project (⌘S)">
+        <span>Save<span class="longLabel"> project</span></span>
+      </button>
+      <button id="export" class="primary" data-icon="download">
+        <span>Export<span class="longLabel"> font</span></span>
+      </button>
+    </header>
+    <nav id="mobile">
+      <button data-panel="library">Letters</button
+      ><button data-panel="workspace" aria-pressed="true">Canvas</button
+      ><button data-panel="inspector">Adjust</button>
+    </nav>
+    <main class="hide-library" data-panel="workspace">
+      <aside id="library">
+        <div class="topline">
+          <h2>Letters</h2>
+          <button id="changed" aria-pressed="false" title="Show only edited letters">
+            Edited <span id="count">0</span>
+          </button>
+        </div>
+        <div class="find">
+          <svg class="icon"><use href="#i-search" /></svg
+          ><input
+            id="find"
+            type="search"
+            placeholder="Find a letter"
+            aria-label="Find a letter"
+            spellcheck="false"
+          />
+        </div>
+        <div id="letters"></div>
+      </aside>
+      <section id="workspace" aria-label="Canvas and preview">
+        <div id="tools" class="bar">
+          <div class="pair">
+            <button id="undo" title="Undo (⌘Z)">Undo</button
+            ><button id="redo" title="Redo (⇧⌘Z)">Redo</button>
+          </div>
+          <div class="modes" role="group" aria-label="Canvas tool">
+            <button id="nodes" aria-pressed="true" title="Edit points">Points</button>
+            <button id="bend" aria-pressed="false" title="Drag a line or a curve directly">Bend</button>
+            <button id="proofMode" aria-pressed="false" title="Hide points (P)">Preview</button>
+          </div>
+          <div class="pair">
+            <button id="out" aria-label="Zoom out">−</button
+            ><button id="fit" title="Fit letter (0)">100%</button
+            ><button id="in" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+        <div id="stage">
+          <svg
+            id="canvas"
+            tabindex="0"
+            role="application"
+            aria-label="Letter outline editor. Click empty space to preview, click again to edit. Drag from empty space to select points. Scroll with two fingers to pan. Drag a point to edit. Press question mark for shortcuts."
+          ></svg>
+          <div id="marquee" hidden></div>
+          <div id="badge" hidden>Original</div>
+          <div id="feedback" hidden><strong id="targetName"></strong><span id="distances"></span></div>
+          <button
+            id="compare"
+            data-icon="eye"
+            aria-pressed="false"
+            title="Compare with the original (O)"
+          >
+            Original
+          </button>
+          <div id="hint">Drag to select · Two fingers to pan · Click to preview</div>
+        </div>
+        <section id="proof" aria-label="Live preview">
+          <div class="bar">
+            <h2>
+              <button
+                id="toggleProof"
+                aria-expanded="true"
+                aria-controls="words sample size"
+                data-icon="chev-d"
+              >
+                Live preview
+              </button>
+            </h2>
+            <div class="spacer"></div>
+            <button id="sample" title="Use sample words for this letter">Use example</button
+            ><label class="slider"
+              ><input
+                type="range"
+                min="14"
+                max="100"
+                value="54"
+                id="size"
+                aria-label="Preview size"
+              /><output for="size">54 px</output></label
+            >
+          </div>
+          <textarea
+            id="words"
+            spellcheck="false"
+            aria-label="Try your own words"
+            placeholder="Type here…"
+            rows="1"
+          ></textarea>
+        </section>
+      </section>
+      <aside id="inspector">
+        <div class="chunk">
+          <div class="bar">
+            <div id="selectedLetter"></div>
+            <div>
+              <h2 id="scriptName"></h2>
+              <small id="unicode"></small>
+            </div>
+            <div class="spacer"></div>
+            <button
+              id="prev"
+              title="Previous letter"
+              aria-label="Previous letter"
+              data-icon="chev-l"
+            ></button
+            ><button id="next" title="Next letter" aria-label="Next letter" data-icon="chev-r"></button>
+          </div>
+        </div>
+        <div class="chunk">
+          <div class="bar">
+            <label for="weight">Weight</label>
+            <div class="spacer"></div>
+            <span id="styleName"></span><output id="wValue" for="weight">500</output>
+          </div>
+          <input type="range" id="weight" min="300" max="800" value="500" step="10" />
+          <small>Edits apply across all weights.</small>
+        </div>
+        <div class="chunk precision">
+          <h2>Precision</h2>
+          <label class="bar" title="Snap to nearby points, center lines and type guides"
+            >Smart snapping<input type="checkbox" role="switch" id="magnet" checked
+          /></label>
+          <label class="bar" title="Keep adjacent handles in line at smooth joins"
+            >Keep curves smooth<input type="checkbox" role="switch" id="smooth" checked
+          /></label>
+          <label class="bar"
+            >Show guides<input type="checkbox" role="switch" id="guides" checked
+          /></label>
+          <label class="bar"
+            >Grid step
+            <div class="spacer"></div>
+            <span class="picker" data-icon="chev-d"
+              ><select id="snap">
+                <option value="1">Off</option>
+                <option value="5">5 units</option>
+                <option value="10">10 units</option>
+                <option value="25">25 units</option>
+                <option value="50">50 units</option>
+              </select></span
+            ></label
+          >
+        </div>
+        <div class="chunk">
+          <div class="bar">
+            <h2 id="what">Whole letter</h2>
+            <div class="spacer"></div>
+            <button id="clear" class="quiet">Deselect</button>
+          </div>
+          <div class="fields">
+            <label title="Move horizontally"
+              >X<input id="px" type="number" aria-label="X position"
+            /></label>
+            <label title="Move vertically"
+              >Y<input id="py" type="number" aria-label="Y position"
+            /></label>
+            <label title="Width"
+              >W<input id="sw" type="number" aria-label="Shape width" min="1"
+            /></label>
+            <label title="Height"
+              >H<input id="sh" type="number" aria-label="Shape height" min="1"
+            /></label>
+          </div>
+          <button id="join" class="quiet" hidden>Smooth join</button>
+          <button id="centerPart" class="quiet" hidden>Center on letter</button>
+          <div id="alignment" hidden>
+            <button class="quiet" id="level" title="Give both points the same height">Horizontal</button>
+            <button class="quiet" id="upright" title="Give both points the same X position">
+              Vertical
+            </button>
+          </div>
+          <div id="pointActions" hidden>
+            <button id="convert" class="outlined">Make curve</button
+            ><button id="remove" class="outlined">Delete</button>
+          </div>
+        </div>
+        <div class="chunk">
+          <h2>Spacing</h2>
+          <div class="fields">
+            <label>Left<input id="left" type="number" aria-label="Left spacing" /></label
+            ><label>Right<input id="right" type="number" aria-label="Right spacing" /></label>
+          </div>
+          <div class="bar subtle">
+            <span>Advance width</span>
+            <div class="spacer"></div>
+            <span id="advance"></span>
+          </div>
+        </div>
+        <button id="reset" data-icon="refresh" class="outlined">Reset letter</button>
+      </aside>
+    </main>
+    <dialog id="guide">
+      <div class="bar">
+        <h2>Editing a letter</h2>
+        <div class="spacer"></div>
+        <button data-close data-icon="x" aria-label="Close"></button>
+      </div>
+      <p>
+        Choose a letter or type it on your keyboard. The Latin and Cyrillic versions are independent.
+        Drag a square to move a corner or a circle to bend a curve.
+      </p>
+      <dl>
+        <dt>Magnetic guides</dt>
+        <dd>
+          Nearby points, letter boundaries and the baseline attract your selection. Green lines show a
+          match. Select two points to line them up, or select a whole accent and choose Center on letter.
+          Hold Option (Alt) to temporarily turn off snapping and linked handles.
+        </dd>
+        <dt>Draw a curve</dt>
+        <dd>
+          Choose Bend and pull an edge. Smooth curves move together and sharp corners stay put. In
+          Points, drag a circle to adjust just one handle. To repair a kink, select the square where the
+          curves meet and choose Smooth join.
+        </dd>
+        <dt>Snap direction</dt>
+        <dd>
+          Hold Shift while dragging to move horizontally, vertically or at 45°. Release Shift to move
+          freely.
+        </dd>
+        <dt>Move several points</dt>
+        <dd>
+          Drag from empty space to draw a selection box. Hold Shift to add another box, or Shift-click
+          individual points. On touchscreens, hold empty space briefly before dragging to select. Click
+          the filled shape to select its contour, including a separate accent.
+        </dd>
+        <dt>Add or remove a point</dt>
+        <dd>
+          Double-click an edge to split it. Select a point and press Delete to remove it, or change it
+          from a corner to a curve.
+        </dd>
+        <dt>Fine adjustments</dt>
+        <dd>
+          Arrow keys move by one font unit. Hold Shift for ten. X and Y refer to the lower left of the
+          selected points.
+        </dd>
+        <dt>Workspace</dt>
+        <dd>
+          Use Letters and Adjust to hide either side panel. Click Live preview to fold it away. Press
+          &#92; or click Focus to hide all three. Press it again to restore your layout.
+        </dd>
+        <dt>See the finished shape</dt>
+        <dd>
+          Click empty space to clear the selection and hide points, outlines and guides. Click the canvas
+          again to return to Points or Bend. P toggles the same view.
+        </dd>
+        <dt>Zoom and pan</dt>
+        <dd>
+          Slide two fingers on the trackpad to pan. Pinch to zoom at the pointer. With a mouse, use
+          Space-drag to pan and Ctrl-scroll to zoom. Press 0 to fit or O to compare.
+        </dd>
+        <dt>Keep your work</dt>
+        <dd>
+          Save project stores all designs in a file you can reopen. Export font creates a new variable
+          TTF for the selected family. Neither changes the original.
+        </dd>
+      </dl>
+    </dialog>
+    <dialog id="exporter">
+      <div class="bar">
+        <h2>Export font</h2>
+        <div class="spacer"></div>
+        <button data-close data-icon="x" aria-label="Close"></button>
+      </div>
+      <form id="exportform">
+        <label>Family name<input id="exportname" autocomplete="off" maxlength="42" required /></label>
+        <p id="exportdetails"></p>
+        <p>
+          Use Latin letters, spaces and numbers. Give each version a distinct name so it appears
+          separately in your font menu.
+        </p>
+        <button type="button" id="license" class="quiet">Save license</button>
+        <small>Include the SIL Open Font License when sharing this font.</small>
+        <div class="actions">
+          <button type="button" data-close>Cancel</button
+          ><button class="primary" data-icon="download">Download TTF</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm">
+      <h2>Open another project?</h2>
+      <p>
+        Opening this file will replace your current edits in all families. Save your current project
+        first to keep them.
+      </p>
+      <div class="actions">
+        <button data-close>Cancel</button><button id="replace" class="primary">Open project</button>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="application/json" id="studies">
+      <!--DATA-->
+    </script>
+    <script>
+      /*CODE*/
+    </script>
+    <script type="text/plain" id="inter-license">
+      <!--OFL-->
+    </script>
+  </body>
+</html>

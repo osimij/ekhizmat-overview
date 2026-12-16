@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monday 38 and Anor · eKhizmat</title>
+<link rel="stylesheet" href="../design-system/tokens/color.css">
+<link rel="stylesheet" href="../design-system/tokens/shape.css">
+<link rel="stylesheet" href="../design-system/tokens/space.css">
+<style>
+@font-face{font-family:"Monday 38";src:url(Monday38/Monday38.woff2) format("woff2");font-weight:300 800;font-display:swap}
+@font-face{font-family:Anor;src:url(Anor/Anor.woff2) format("woff2");font-weight:300 800;font-display:swap}
+:root{--weight:520;--size:118px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--panel);color:var(--ink);font:400 15px/1.45 "Monday 38",sans-serif}
+main{width:min(90%,1300px);margin:auto}
+header,footer,.bar,.options,.setting,.row{display:flex;align-items:center;gap:var(--s-4)}
+header,footer,.bar,.row{justify-content:space-between}
+header{padding:var(--s-6) 0}
+h1,h2,h3,p{margin:0}
+h1{font-size:24px;font-weight:650}
+h1 span{font-size:15px;font-weight:500;color:var(--ink-2);padding-left:var(--s-3)}
+button,input,a{font:inherit;color:inherit}
+button,a{cursor:pointer;font-weight:550;font-size:14px}
+button{background:transparent;border:0;min-height:40px;padding:0 var(--s-3);border-radius:var(--r-btn-s);corner-shape:var(--corner)}
+button:hover{background:var(--hover)}
+button[aria-pressed=true]{background:var(--blue-tint);color:var(--blue-ink)}
+a{text-decoration:none;color:var(--blue-ink)}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--blue-ink);outline-offset:3px}
+.bar{border-block:1px solid var(--line);padding:var(--s-4) 0;flex-wrap:wrap;gap:var(--s-3)}
+.options{gap:var(--s-1)}
+.setting{gap:var(--s-2);font-size:14px;font-weight:500}
+output{font-variant-numeric:tabular-nums;min-width:4ch}
+input{width:clamp(80px,10vw,160px);accent-color:var(--blue-ink);margin:0;cursor:pointer;height:36px}
+section{border-bottom:1px solid var(--line);display:grid;grid-template-columns:19% minmax(0,1fr) 26%;gap:3%;align-items:center;padding:clamp(32px,4vw,64px) 0}
+.monday{font-family:"Monday 38",sans-serif}
+.anor{font-family:Anor,sans-serif}
+h2{font-size:clamp(23px,2.2vw,34px);font-weight:600;line-height:1.17}
+.note{font:400 14px/1.5 "Monday 38",sans-serif;color:var(--ink-2);max-width:24ch;margin:var(--s-3) 0 var(--s-5)}
+.display{font-weight:var(--weight);font-size:var(--size);line-height:1.19;overflow-wrap:anywhere;caret-color:var(--blue-ink);width:fit-content;min-width:1ch;max-width:100%}
+.display:empty::before{content:"Aa";color:var(--ink-3)}
+.alphabet{margin-top:var(--s-5);font-size:clamp(24px,2.85vw,46px);font-weight:var(--weight);line-height:1.3;color:var(--blue-ink);word-spacing:.09em}
+.samples{display:grid;gap:var(--s-3);font-size:clamp(16px,1.37vw,22px);line-height:1.3;font-weight:var(--weight);overflow-wrap:anywhere}
+.code{font-size:15px;font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.instructions,footer{font-size:13px;color:var(--ink-2);padding:var(--s-4) 0}
+#interfaces{margin:var(--s-6) 0 var(--s-10);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8%}
+article{min-width:0}
+article>p{color:var(--ink-2);font-size:13px;font-weight:500}
+h3{font-size:28px;line-height:1.2;font-weight:600;margin:var(--s-3) 0 var(--s-4)}
+.row{min-height:48px;border-top:1px solid var(--line);padding:var(--s-2) 0;font-size:14px;font-weight:500}
+.row span:last-child{font-variant-numeric:tabular-nums;flex-shrink:0;color:var(--ink-2);font-size:13px}
+footer{border-top:1px solid var(--line);flex-wrap:wrap}
+@media(max-width:1050px){
+  section{grid-template-columns:23% minmax(0,1fr);gap:var(--s-5)}
+  .samples{grid-column:2;display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5)}
+
+  .alphabet{font-size:4vw;margin-top:var(--s-2)}
+}
+@media(max-width:700px){
+  h1 span{display:block;padding:0;font-size:13px}
+  header{padding:var(--s-4) 0}
+  .bar{justify-content:flex-start;gap:var(--s-2) var(--s-4)}
+  .options{width:100%}
+  .setting{font-size:13px;gap:var(--s-1)}
+  input{width:18vw}
+  section{display:flex;align-items:stretch;flex-direction:column;gap:var(--s-5)}
+  .about{display:grid;grid-template-columns:1fr auto;align-items:center}
+  .note{grid-area:2/1/3/3;max-width:none;margin:var(--s-1) 0 0}
+
+  .alphabet{font-size:5.7vw}
+  .samples{display:grid}
+  #interfaces{grid-template-columns:1fr;gap:var(--s-8)}
+  footer{gap:var(--s-2)}
+}
+</style>
+<main>
+<header><h1>eKhizmat <span>Type studies</span></h1><div><a href="Type%20Studio.html" target="_blank" rel="noopener">Edit letters</a> <button id="theme">Dark mode</button></div></header>
+<div class="bar">
+<div class="options" role="group" aria-label="Sample language">
+<button aria-pressed="true" lang="tg">Тоҷикӣ</button>
+<button aria-pressed="false" lang="ru">Русский</button>
+<button aria-pressed="false" lang="en">English</button>
+</div>
+<label class="setting">Weight <input id="weight" type="range" min="300" max="800" step="10" value="520"><output for="weight">520</output></label>
+<label class="setting">Size <input id="size" type="range" min="12" max="144" value="118"><output for="size">118</output></label>
+<button id="reset">Reset</button>
+</div>
+<p class="instructions">Edit either headline to try your own text in both fonts.</p>
+<section class="monday">
+<div class="about"><h2>Monday 38</h2><p class="note">Named for Dushanbe’s Monday market and its latitude, 38° north.</p><a href="Monday38/Monday38.ttf" download="Monday38.ttf">Download TTF</a></div>
+<div><div class="display" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Monday 38 sample" lang="tg">Душанбе</div><p class="alphabet" lang="tg">Ғғ Ққ Ҳҳ Ҷҷ Ӣӣ Ӯӯ</p></div>
+<div class="samples"></div>
+</section>
+<section class="anor">
+<div class="about"><h2>Anor</h2><p class="note">Named for the pomegranate. Round bowls and soft ends on the marks above ӣ and ӯ.</p><a href="Anor/Anor.ttf" download="Anor.ttf">Download TTF</a></div>
+<div><div class="display" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Anor sample" lang="tg">Душанбе</div><p class="alphabet" lang="tg">Ғғ Ққ Ҳҳ Ҷҷ Ӣӣ Ӯӯ</p></div>
+<div class="samples"></div>
+</section>
+<div id="interfaces"></div>
+<!-- portal preview -->
+<footer><span>Monday 38 is based on Manrope. Anor is based on Onest.</span><span><a href="Monday38/OFL.txt" download="Monday38-OFL.txt">Monday 38 license</a> · <a href="Anor/OFL.txt" download="Anor-OFL.txt">Anor license</a></span></footer>
+</main>
+<script>
+const root=document.documentElement;
+const byId=id=>document.getElementById(id);
+const displays=[...document.querySelectorAll('.display')];
+const languages=[...document.querySelectorAll('.options button[lang]')];
+const samples={
+ tg:['Душанбе','Ҳуҷҷатҳои ман','Шиноснома','Шаҳодатномаи таваллуд','Шаҳодатномаи ақди никоҳ'],
+ ru:['Душанбе','Мои документы','Паспорт','Свидетельство о рождении','Свидетельство о браке'],
+ en:['Dushanbe','My documents','Passport','Birth certificate','Marriage certificate']
+};
+const dates=['12.09.2032','08.04.1994','21.05.2024'];
+for(const block of document.querySelectorAll('.samples')){
+  block.innerHTML='<p lang="tg">Хизматҳои давлатӣ</p><p lang="ru">Госуслуги и платежи</p><p lang="en">Digital public services</p><p class="code">Il1 &nbsp; № 038 &nbsp; 0123456789</p>';
+}
+function language(lang){
+  for (const button of languages) button.setAttribute('aria-pressed',button.lang===lang);
+  const [headline,title,...rows]=samples[lang];
+  for(const d of displays){d.lang=lang; d.textContent=headline}
+  byId('interfaces').innerHTML=['Monday 38','Anor'].map((name,i)=>
+    '<article class="'+(i?'anor':'monday')+'" lang="'+lang+'"><p>'+name+' · 28 / 14 / 13 px</p><h3>'+title+'</h3>'+
+    rows.map((text,index)=>'<div class="row"><span>'+text+'</span><span>'+dates[index]+'</span></div>').join('')+'</article>'
+  ).join('');
+}
+for(const b of languages) b.onclick=()=>language(b.lang);
+for(const d of displays){
+  d.oninput=()=>{for(const other of displays)if(d!==other)other.textContent=d.innerText};
+  d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.blur()}};
+}
+function fitSize(){
+  const control=byId('size');
+  const max=Math.min(144,Math.floor(displays[0].parentElement.clientWidth/4.98));
+  const preferred=Number(control.dataset.preferred||118);
+  control.max=max;
+  control.value=Math.min(max,preferred);
+  sliders();
+}
+function sliders(){
+  for(const id of ['size','weight']){
+    const control=byId(id);
+    root.style.setProperty('--'+id,control.value+(id==='size'?'px':''));
+    control.nextElementSibling.value=control.value;
+  }
+}
+byId('weight').oninput=sliders;
+byId('size').oninput=()=>{byId('size').dataset.preferred=byId('size').value;sliders()};
+window.addEventListener('resize',fitSize);
+fitSize();
+byId('theme').onclick=()=>{
+  const dark=root.dataset.theme==='dark';
+  root.dataset.theme=dark?'light':'dark';
+  byId('theme').textContent=dark?'Dark mode':'Light mode';
+};
+byId('reset').onclick=()=>{
+  byId('weight').value=520; delete byId('size').dataset.preferred;fitSize();language('tg');
+};
+language('tg');
+</script>
+</html>

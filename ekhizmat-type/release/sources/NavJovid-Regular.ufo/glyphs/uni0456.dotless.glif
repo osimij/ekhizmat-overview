@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni0456.dotless" format="2">
+  <advance width="233"/>
+  <outline>
+    <contour>
+      <point x="74" y="0" type="line"/>
+      <point x="159" y="0" type="line"/>
+      <point x="159" y="527" type="line"/>
+      <point x="74" y="527" type="line"/>
+    </contour>
+  </outline>
+</glyph>

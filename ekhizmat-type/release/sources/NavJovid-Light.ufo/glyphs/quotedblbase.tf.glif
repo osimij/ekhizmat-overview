@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="quotedblbase.tf" format="2">
+  <advance width="319"/>
+  <outline>
+    <contour>
+      <point x="182" y="-88" type="qcurve"/>
+      <point x="203" y="-117" type="line"/>
+      <point x="229" y="-106"/>
+      <point x="270" y="-60"/>
+      <point x="296" y="-2"/>
+      <point x="296" y="27" type="qcurve"/>
+      <point x="296" y="59"/>
+      <point x="266" y="99"/>
+      <point x="239" y="99" type="qcurve"/>
+      <point x="217" y="99"/>
+      <point x="185" y="72"/>
+      <point x="185" y="48" type="qcurve"/>
+      <point x="185" y="22"/>
+      <point x="219" y="-3"/>
+      <point x="241" y="-3" type="qcurve"/>
+      <point x="238" y="-21"/>
+      <point x="219" y="-53"/>
+      <point x="195" y="-79"/>
+    </contour>
+    <contour>
+      <point x="22" y="-88" type="qcurve"/>
+      <point x="43" y="-117" type="line"/>
+      <point x="69" y="-106"/>
+      <point x="110" y="-60"/>
+      <point x="136" y="-2"/>
+      <point x="136" y="27" type="qcurve"/>
+      <point x="136" y="59"/>
+      <point x="106" y="99"/>
+      <point x="79" y="99" type="qcurve"/>
+      <point x="57" y="99"/>
+      <point x="25" y="72"/>
+      <point x="25" y="48" type="qcurve"/>
+      <point x="25" y="22"/>
+      <point x="59" y="-3"/>
+      <point x="81" y="-3" type="qcurve"/>
+      <point x="78" y="-21"/>
+      <point x="59" y="-53"/>
+      <point x="35" y="-79"/>
+    </contour>
+  </outline>
+</glyph>

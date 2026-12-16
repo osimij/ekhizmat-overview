@@ -1,11 +1,13 @@
 import '../services-data.js';
 import { I18N } from './i18n.js';
 import { GUEST_CATALOG, initCitizenExpansion } from './citizen-expansion.js';
-import { initServicePage, svcKey, rankByWords, HELP_IDS } from './service-page.js';
+import { initCategoryPage } from './category-page.js';
+import { initServicePage, rankByWords, HELP_IDS } from './service-page.js';
 import { initHomeSupport } from './home-support.js';
 import { initHomeNews } from './home-news.js';
 import { initNewsPage } from './news-page.js';
 import { NEWS_IDS } from './news-data.js';
+import { CAT_ICONS, CAT_TILES, popularIconTile, initPopularIcons } from '/design-system/js/service-icons.js';
 import { initHomeStart } from './home-start.js';
 import { initLifePage, LIFE_IDS } from './life-page.js';
 import { presentAtLoginScale } from '/design-system/js/login-scale.js';
@@ -698,7 +700,6 @@ function applyRoute(route, opts){
   if (needsAuth(route)){ navigate("#/", { replace:true }); return; }
   if (route.screen === "category"){
     if (!route.cat || !findGroup(route.cat)){ navigate("#/", { replace:true }); return; }
-    setPay(readParam("pay", "all"));
     renderCategory(route.cat);
   }
   if (route.screen === "emergency") emergView(route.step || "pitch");
@@ -778,22 +779,6 @@ window.addEventListener("hashchange", () => {
 
 /* ---------- service catalogue (services-data.js, official registry) ---------- */
 const CATALOG = { ...(window.EKHIZMAT_DATA || { person:[], biz:[] }), guest:GUEST_CATALOG };
-const CAT_ICONS = {
-  docs:"i-cat-passport", family:"i-cat-family", edu:"i-cat-edu", health:"i-cat-health",
-  transport:"i-cat-transport", land:"i-cat-land", tax:"i-cat-tax", justice:"i-cat-justice",
-  certs:"i-cat-cert", culture:"i-cat-culture", gov:"i-cat-gov", other:"i-cat-other",
-  license:"i-cat-license", accred:"i-cat-accred"
-};
-/* each category keeps its own semantic gouache hue (ekhizmat-icons/icons3.mjs
-   `why`): midnight navy for identity, bright sky blue for family, rose for
-   health, deep treasury emerald for taxes & fines, sunny marigold for culture
-   & sport, terracotta for hearth & land, calm slates and blues for agencies and law. */
-const CAT_TILES = {
-  docs:"t-navy", family:"t-sky", edu:"t-indigo", health:"t-rose",
-  transport:"t-cyan", land:"t-terra", tax:"t-emerald", justice:"t-violet",
-  certs:"t-teal", culture:"t-amber", gov:"t-steel", other:"t-gray",
-  license:"t-slate", accred:"t-olive"
-};
 /* the hero shows every group in a 3×4 grid, most-used first and the catch-all
    last (Figma «Web» 152:2932) — no category hides behind a disclosure */
 const HOME_CATS = {
@@ -802,7 +787,7 @@ const HOME_CATS = {
 };
 /* six everyday requests for the «Popular services» band right below the hero:
    each resolves against the active audience's official registry entry, using six
-   distinct categories so every card carries its own Pack 3 icon and hue */
+   distinct categories so each card has its hero category icon and hue */
 const HOME_POPULAR = {
   person:[
     { cat:"transport", re:/тонированными стеклами/i, title:{ tg:"Иҷозат барои шишаҳои сиёҳ", ru:"Талон на тонировку", en:"Window tint permit" } },
@@ -821,21 +806,13 @@ const HOME_POPULAR = {
     { cat:"justice", re:/Апостиль к официальным документам государственных нотариусов/i, title:{ tg:"Апостили ҳуҷҷатҳо", ru:"Апостиль документов", en:"Document apostille" } }
   ]
 };
-const POPULAR_CARD_VISUALS = [
-  { tone:"popular-card__icon--blue", icon:"i-doc" },
-  { tone:"popular-card__icon--violet", icon:"i-star8" },
-  { tone:"popular-card__icon--teal", icon:"i-card" }
-];
 const COPY_GUEST = { tg:"меҳмон", ru:"гость", en:"guest" };
 let currentCat = null;
-let payFilter = "all";
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function findGroup(id){ return CATALOG[acct].find(g => g.id === id); }
-function groupTotal(g){ return g.subs.reduce((a, s) => a + s.items.length, 0); }
 /* item: [name_tg, org_tg, flags, name_ru, org_ru] - the registry has no English, so ru/en show the Russian text */
 function svcName(it){ return (lang !== "tg" && it[3]) || it[0]; }
 function svcOrg(it){ return (lang !== "tg" && it[4]) || it[1]; }
-function paySel(it){ return payFilter === "all" || ((it[2] & 4) ? "paid" : "free") === payFilter; }
 function catTile(cls, icon, label, attrs){
   return '<button class="cat" type="button" ' + attrs + '>' +
     '<span class="tile ' + cls + '"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#' + icon + '"/></svg></span>' +
@@ -860,121 +837,29 @@ function renderPopular(){
   }).filter(Boolean);
   sect.hidden = !items.length;
   grid.innerHTML = items.map(({ item, hit }) => {
-    const tone = CAT_TILES[item.cat] || "t-gray";
-    const icon = CAT_ICONS[item.cat] || "i-cat-other";
     const label = item.title[lang] || item.title.ru;
     return '<a class="pop-card" href="' + hit.hash + '" data-route>' +
       '<span class="pop-card__title">' + esc(label) + '</span>' +
       '<span class="pop-card__foot">' +
-        '<span class="tile ' + tone + '" aria-hidden="true"><svg><use href="/design-system/assets/icons.svg#' + icon + '"/></svg></span>' +
+        popularIconTile(item.cat) +
         '<svg class="pop-card__go" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-arrow-ur"/></svg>' +
       '</span>' +
     '</a>';
   }).join("");
 }
-/* One row = one service. Cost always occupies the same trailing badge slot;
-   showOrg is false when the group already names its shared agency. */
-/* A registry service opens its overview — a real link, so it can be opened in a
-   new tab or shared. Guest-catalogue notes keep their own actions. */
-function svcOpen(it, cls, extra){
-  if (it[5] === "guest-appointment") return ['<button class="' + cls + '" type="button" data-go="guestService"' + (extra || '') + '>', '</button>'];
-  if (it[5]) return ['<button class="' + cls + '" type="button" data-toast="toast.demo"' + (extra || '') + '>', '</button>'];
-  return ['<a class="' + cls + '" href="#/service/' + encodeURIComponent(currentCat) + '/' + svcKey(it) + '" data-route' + (extra || '') + '>', '</a>'];
-}
-function svcRow(it, showOrg){
-  const paid = it[2] & 4;
-  const [open, close] = svcOpen(it, "svc-row");
-  const guestBadge = acct === "guest" ? '<span class="audience-badge audience-badge--guest">' + t("meta.free") + ' · ' + ((COPY_GUEST[lang]) || COPY_GUEST.tg) + '</span>' : '';
-  const meta = [];
-  if (showOrg) meta.push(esc(svcOrg(it)));
-  return open +
-    '<span class="tt"><b>' + esc(svcName(it)) + '</b>' +
-      (meta.length ? '<span class="org">' + meta.join(" · ") + '</span>' : '') + '</span>' +
-    guestBadge +
-    '<span class="tag ' + (paid ? 'pay' : 'free') + '">' + t(paid ? "meta.paid" : "meta.free") + '</span>' +
-    '<svg class="svc-go" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-r"/></svg>' +
-  close;
-}
-/* The agency belongs above the group rather than repeating on every row. The
-   payment filter already exposes cost, so section headings stay focused. */
-function svcGroup(items, label, org){
-  const head = [label, org].filter(Boolean).join(" · ");
-  const rows = '<div class="rows">' + items.map(it => svcRow(it, !org)).join("") + '</div>';
-  if (!head) return rows;
-  return '<section class="svc-group">' +
-    '<button type="button" class="svc-group__toggle" aria-expanded="true">' +
-      '<span class="svc-sub">' + esc(head) +
-        '<svg class="svc-group__chev" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-d"/></svg>' +
-      '</span>' +
-    '</button>' + rows + '</section>';
-}
-function renderCatList(){
-  const g = findGroup(currentCat); if (!g) return;
-  const q = $("#cpSearch").value.trim().toLowerCase();
-  let html = "", shown = 0;
-  g.subs.forEach(s => {
-    const items = s.items.filter(it =>
-      paySel(it) && (!q || (svcName(it) + " " + svcOrg(it)).toLowerCase().includes(q)));
-    if (!items.length) return;
-    /* the same agency repeats on almost every row: print it once as the group's
-       subheading instead of 37 times down the list (rule 6). A labelled section
-       keeps its label; an unlabelled one is grouped by agency. */
-    const label = s.label ? s.label[lang] : null;
-    const orgs = [...new Set(items.map(svcOrg))];
-    if (label || orgs.length === 1) html += svcGroup(items, label, orgs.length === 1 ? orgs[0] : null);
-    else orgs.forEach(org => { html += svcGroup(items.filter(it => svcOrg(it) === org), null, org); });
-    shown += items.length;
-  });
-  $("#cpList").innerHTML = html;
-  $("#cpEmpty").hidden = shown > 0;
-  $("#cpCount").textContent = (q || payFilter !== "all")
-    ? t("cp.found").replace("{n}", shown)
-    : t("cp.count").replace("{n}", groupTotal(g));
-}
+const categoryPage = initCategoryPage({
+  esc, t, svcName, svcOrg, openCat, tones:CAT_TILES,
+  onPayChange:pay => navigate(hashFor(currentRoute), { params:{ pay }, replace:true })
+});
 function renderCategory(id){
-  const g = findGroup(id); if (!g) return false;
+  const g = findGroup(id); if (!g) return;
   currentCat = id;
-  $("#cpTitle").textContent = g.label[lang];
-  /* The services citizens ask for most lead (service-page.js); the shortest
-     names fill the row where none is known. Each opens its overview directly —
-     a shortcut that only filtered the list cost a second click. */
-  const curated = servicePage ? servicePage.popularFor(id).map(x => x.it) : [];
-  const pop = curated.concat(g.subs.flatMap(s => s.items).filter(it => !curated.includes(it))
-    .sort((a, b) => svcName(a).length - svcName(b).length)).slice(0, 3);
-  $("#cpPills").innerHTML = '<span class="popular-services__label">' + t("cp.popular") + '</span>' +
-    '<div class="popular-services__grid">' + pop.map((it, index) => {
-      const visual = POPULAR_CARD_VISUALS[index];
-      const name = esc(svcName(it));
-      const [open, close] = svcOpen(it, "popular-card", ' title="' + name + '"');
-      return open +
-        '<span class="popular-card__icon ' + visual.tone + '"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#' + visual.icon + '"/></svg></span>' +
-        '<span>' + name + '</span>' + close;
-    }).join("") + '</div>';
-  renderCatList();
-  return true;
-}
-function setPay(val){
-  payFilter = PARAM_VALUES.pay.includes(val) ? val : "all";
-  $("#cpPay").value = payFilter;
+  categoryPage.show(g, lang, acct, servicePage.popularFor(id), readParam("pay", "all"));
 }
 function openCat(id){
   $("#cpSearch").value = "";
-  navigate("#/category/" + encodeURIComponent(id));
+  navigate("#/category/" + encodeURIComponent(id), { params:{ pay:"all" } });
 }
-$("#cpPay").addEventListener("change", e => {
-  setPay(e.target.value);
-  renderCatList();
-  navigate(hashFor(currentRoute), { params:{ pay:payFilter }, replace:true });
-});
-$("#cpSearch").addEventListener("input", renderCatList);
-$("#cpList").addEventListener("click", e => {
-  const toggle = e.target.closest(".svc-group__toggle");
-  if (!toggle) return;
-  const group = toggle.closest(".svc-group");
-  const open = toggle.getAttribute("aria-expanded") === "true";
-  toggle.setAttribute("aria-expanded", String(!open));
-  group.classList.toggle("is-collapsed", open);
-});
 
 /* ---------- delegated clicks ---------- */
 document.addEventListener("click", e => {
@@ -1421,6 +1306,7 @@ homeSupport = initHomeSupport({
   esc,
   reduceMotion
 });
+initPopularIcons($('#popGrid'));
 initHomeStart({ reduceMotion });
 homeNews = initHomeNews({
   getLang:() => lang,
@@ -1459,4 +1345,5 @@ jstep(1);
   }
   applyRoute(route, { initial:true });
 })();
+
 })();

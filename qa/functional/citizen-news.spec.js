@@ -7,15 +7,25 @@ import { test, expect } from '@playwright/test';
 const left = (page, sel) => page.locator(sel).first().evaluate((el) => Math.round(el.getBoundingClientRect().left));
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-test('the home band leads into the news: «read more» to the story on show, «all news» to the list', async ({ page }) => {
+test('the home band leads into the news: central card to the story on show, «all news» to the list', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/citizen/?lang=ru&theme=light');
-  const more = page.locator('#newsMore');
+  const more = page.locator('#newsGrid .ns-hero');
   await expect(more).toHaveAttribute('href', '#/news/president-day');
-  // the band previews the six newest, however many the list holds
-  await expect(page.locator('#newsCount')).toHaveText('01 / 06');
-  // turning the story turns the link with it
-  await page.locator('[data-news-step="1"]').click();
+  await expect(page.locator('.ns-switch')).toHaveCount(0);
+  const nav = page.locator('.ns-gallery-nav button');
+  await expect(nav).toHaveText(['Назад', 'Вперёд']);
+  const stories = new Set();
+  for (let i = 0; i < 6; i++) {
+    stories.add(await more.getAttribute('href'));
+    await nav.last().click();
+  }
+  expect(stories.size).toBe(6);
+  await expect(more).toHaveAttribute('href', '#/news/president-day');
+  await nav.first().click();
+  await expect(more).toHaveAttribute('href', '#/news/civil-registry');
+  await page.locator('.ns-wing[data-turn="1"]').click();
+  await nav.last().click();
   await expect(more).toHaveAttribute('href', '#/news/amonatbank');
   await more.click();
   await expect(page).toHaveURL(/#\/news\/amonatbank$/);

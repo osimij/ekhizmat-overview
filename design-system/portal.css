@@ -1,0 +1,5 @@
+/* The citizen portal's own entry to the same shared styles as global.css, font included.
+   Keep it separate: linked directly, global.css becomes a chunk shared with the other pages,
+   and the production build loads that chunk after the portal's app.css, so shared rules
+   override the portal's. Through this file they are bundled together, in order. */
+@import url('./global.css');

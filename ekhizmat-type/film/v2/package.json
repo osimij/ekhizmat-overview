@@ -1,0 +1,1 @@
+{"name":"navjovid-film-v2","private":true,"type":"module","dependencies":{"@napi-rs/canvas":"^1.2.1","puppeteer-core":"^26.2.0","three":"^0.170.0","three-gpu-pathtracer":"^0.0.23","three-mesh-bvh":"^0.7.8","xatlas-web":"^0.1.0"}}

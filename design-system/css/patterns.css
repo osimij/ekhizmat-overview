@@ -244,7 +244,7 @@ html[data-mode='present'] [data-prototype], html[data-mode='present'] [data-dev-
   background:var(--panel);
   color:var(--ink-2);
   font-size:var(--fs-14);
-  font-weight:500;
+  font-weight:var(--weight-medium);
   cursor:pointer;
   transition:border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
@@ -717,10 +717,11 @@ body:has(.login) #topbar {
   .panel.login__card .otp { gap: var(--s-2); }
   .panel.login__card .otp__cell { height: clamp(var(--s-16), 20vw, calc(var(--s-16) + var(--s-4))); border-radius: var(--r-l); }
   .overlay.s-locked { padding: var(--s-4); }
-  .overlay.s-locked .s-locked__card { padding: var(--s-6); }
+  .overlay.s-locked .panel.login__card.s-locked__card { padding: var(--s-6); }
   .overlay.s-locked .s-locked__body {
     min-width: 0;
-    width: min(var(--w-login-card), calc((100vw - var(--s-4) * 2 - var(--s-6) * 2) / var(--login-scale)));
+    /* Reserve both 1px card borders before scaling the sign-in text and fields. */
+    width: min(var(--w-login-card), calc((100vw - var(--s-4) * 2 - var(--s-6) * 2 - 2px) / var(--login-scale)));
   }
   .overlay.s-locked .s-locked__controls { width: 100%; }
   .overlay.s-locked .s-locked__body .login__heading h1 { white-space: normal; }

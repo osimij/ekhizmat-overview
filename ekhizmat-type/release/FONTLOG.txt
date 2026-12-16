@@ -1,0 +1,55 @@
+NavJovid 1.00 • 16 December 2026
+
+First public release candidate. OpenType version 1.000.
+The drawings, spacing and two variable axes are unchanged from the last
+private build. Earlier development numbers were internal. They do not
+represent published releases. Remove any private copy before installing.
+NavTech used AI assistance for outline editing, build scripts, proofs and QA.
+
+Private development history
+
+NavTech’s upright sans for eKhizmat brings Tajik, Russian and English together.
+The family has a continuous weight range from Light (300) to ExtraBold (800).
+The working family name Pereval was changed to NavJovid. Version 1.001 redraws Latin a and Cyrillic а with a swept join, an angled upper terminal and a straight foot. Advances and kerning are unchanged.
+
+Version 1.002 squares the descenders on Қ қ, Ҳ ҳ and Ҷ ҷ. Their depth, width and spacing are unchanged.
+
+Version 1.100 adds continuous width from 75% through 125% at every weight.
+Six additional masters carry the condensed and expanded shapes. The design
+adjusts vertical strokes, spaces, accents and kerning across the range.
+At 100% width all 865 glyphs retain their earlier outlines and metrics.
+
+Version 1.101 rebalances the bowls and joins of a and а, the feet and
+crossbars of Д and д, the stems and diagonals of M, М and м, and the arms
+of y. It tunes И, Й, Ӣ, и, й and ӣ together and corrects the width response
+of N, narrow stems, diagonals and crowded letters. Advances are unchanged.
+
+Design history
+
+The Anor study adapted Onest and supplied the starting proportions, the barred
+capital I, Latin m and Cyrillic у. The Monday 38 study adapted Manrope and
+supplied y, Д and д, refitted for NavJovid. Latin M, Cyrillic М and м
+have angular strokes. Latin m retains its arches. The macrons on Ӣ ӣ Ӯ ӯ
+have flat ends. The English and Cyrillic lowercase a share the same design.
+
+Production changes
+
+• Prepared compatible Light, Regular and ExtraBold source masters.
+• Cleaned intersections at the joins of a and а and adjusted the caron on ť.
+• Added the dotted circle, rupee sign, separators and soft-dot variants.
+• Revised combining mark positioning, including Cyrillic stress marks.
+• Rebuilt naming, weight and metric tables and set installable embedding.
+• Exported quadratic TrueType and cubic OpenType editions and compressed web fonts.
+
+Upstream sources
+
+Onest[wght].ttf
+https://github.com/google/fonts/tree/4c1db3aec83c67dd223dd82a68c039cab30917a9/ofl/onest
+SHA-256 966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31
+
+Manrope[wght].ttf
+https://github.com/google/fonts/tree/b31870aff700ab7a1d74fa0c6887d95beb9e0037/ofl/manrope
+SHA-256 3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6
+
+Each source used the SIL Open Font License 1.1. The embedded notices differ
+slightly from the upstream OFL files. Both sets are preserved in OFL.txt.

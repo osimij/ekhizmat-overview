@@ -11,19 +11,19 @@
    wipe(). Мок-сканы приходят data-url'ами и revoke не требуют, но правило
    одно: URL, созданный из данных гражданина, регистрируется всегда.
    ============================================================ */
-import { h, mount, icon, toast, modal, confirmDanger } from '../ui.js';
+import { h, mount, icon, scene, toast, modal, confirmDanger } from '../ui.js';
 import { t, plural, errText } from '../i18n.js';
 import { getState, patchSession, dispatch, trackBlobUrl, STEP } from '../store.js';
 import { docs as api, application, sim } from '../mock/api.js';
 import { setLoading } from '../fields.js';
-import { SERVICE } from '../mock/data.js';
-import { isExpired } from '../format.js';
+import { SERVICE, FORM_STUB } from '../mock/data.js';
+import { isExpired, fmtTerm, fmtFee } from '../format.js';
 
 export function renderDocs(host) {
   let dead = false;
   let activeDoc = null;
   let activePage = 0;
-  let retryOnline = null;
+  let sending = false;
 
   const st = getState();
   const svc = SERVICE[st.session?.service];
@@ -55,7 +55,7 @@ export function renderDocs(host) {
   const uploadBtn = h('button', { class: 'btn btn--secondary', onClick: () => fileInput.click() },
     icon('upload', { size: 20 }), t('docs.upload'));
 
-  const submitBtn = h('button', { class: 'btn btn--primary', onClick: confirmSubmit }, t('docs.submit'));
+  const submitBtn = h('button', { class: 'btn btn--primary', onClick: confirmSubmit }, h('span', {}, t('desk.review')));
 
   /* Почему «Отправить» недоступна — видимой строкой рядом с кнопкой, а не в
      её title. Подсказка стояла на disabled-кнопке, а `.btn:disabled` гасит
@@ -63,11 +63,13 @@ export function renderDocs(host) {
      недостижимо ни мышью, ни клавиатурой (§6, §9). */
   const submitWhy = h('span', { class: 'small ink-2 s-docs__why' });
 
+  const progress = h('span', { class: 'small ink-2 tnum', role: 'status' });
   mount(host,
     h('div', { class: 'canvas s-docs' },
+      h('header', { class: 'row between' }, h('h1', { class: 'page-title' }, t('step.docs')), progress),
       banner,
       h('div', { class: 's-docs__cols' },
-        h('div', { class: 's-docs__list panel stack g-4' },
+        svc.docs.length ? h('div', { class: 's-docs__list panel stack g-4' },
           h('h2', { class: 'label' }, t('docs.required')),
           listEl,
           // Левая колонка — только чеклист и «иной документ». Кнопки захвата
@@ -76,7 +78,7 @@ export function renderDocs(host) {
           // дважды и не знал, какая из них про выбранный пункт (правило 7).
           h('button', { class: 'btn btn--ghost btn--s s-docs__add', onClick: addOther },
             icon('plus', { size: 20 }), t('docs.addOther')),
-          fileInput),
+          fileInput) : null,
         stageEl),
       h('div', { class: 's-docs__foot' },
         h('button', {
@@ -87,10 +89,7 @@ export function renderDocs(host) {
         submitWhy,
         submitBtn)));
 
-  // Сеть вернулась — доотправляем то, что не уехало (§7 «сабмиты в очередь
-  // повторов»). Подписка снимается в teardown, иначе повтор переживёт экран.
   const unsubSim = sim.onChange(() => {
-    if (!dead && retryOnline && !sim.faults.network) { const f = retryOnline; retryOnline = null; f(); }
     if (!dead) drawBanner();
   });
 
@@ -123,7 +122,7 @@ export function renderDocs(host) {
   const done = d => byRegistry(d) || pages(d.id).length > 0;
   const complete = () => items.filter(d => d.required).every(done);
 
-  dropZone(stageEl);
+  if (svc.docs.length) dropZone(stageEl);
   draw();
 
   return () => {
@@ -143,8 +142,11 @@ export function renderDocs(host) {
     drawStage();
     drawBanner();
     const ok = complete();
-    submitBtn.disabled = !ok;
-    submitBtn.setAttribute('aria-describedby', ok ? null : 'docs-why');
+    const required = items.filter(d => d.required);
+    progress.textContent = required.length ? t('desk.progress', { done: required.filter(done).length, total: required.length }) : '';
+    submitBtn.disabled = !ok || sending;
+    if (ok) submitBtn.removeAttribute('aria-describedby');
+    else submitBtn.setAttribute('aria-describedby', 'docs-why');
     submitWhy.id = 'docs-why';
     submitWhy.textContent = ok ? '' : t('docs.missing', {
       list: items.filter(d => d.required && !done(d)).map(d => d.name).join(', '),
@@ -157,7 +159,7 @@ export function renderDocs(host) {
       nodes.push(h('div', { class: 'banner banner--warn banner--sticky' },
         icon('info'), h('span', { class: 'banner__text' }, t('err.offline'))));
     }
-    if (sim.faults.scanner) {
+    if (svc.docs.length && sim.faults.scanner) {
       // §7 — «сканер недоступен: банер + путь через загрузку файла».
       nodes.push(h('div', { class: 'banner banner--warn' },
         icon('info'), h('span', { class: 'banner__text' }, t('docs.noScanner'))));
@@ -213,6 +215,13 @@ export function renderDocs(host) {
     // столе, и ему нужно, с чем сверить номер. Возможность приложить скан
     // остаётся — паспорт могли заменить после регистрации, и упереться в
     // «система знает лучше» было бы худшим ответом на живой документ в руке.
+    if (!d) {
+      mount(stageEl, h('div', { class: 'empty', role: 'status' },
+        scene('account-my-applications'),
+        h('p', { class: 'empty__title' }, t('desk.noDocs')),
+        h('p', { class: 'empty__hint' }, t('desk.noDocsHint'))));
+      return;
+    }
     if (byRegistry(d) && !list.length) {
       const p = verifiedPassport();
       mount(stageEl,
@@ -240,7 +249,7 @@ export function renderDocs(host) {
     if (!list.length) {
       // Пустое состояние (§5.3) — с инструкцией, а не с извинением.
       mount(stageEl, h('div', { class: 'empty' },
-        icon('doc'),
+        scene('account-my-documents'),
         h('span', { class: 'empty__title' }, t('docs.emptyTitle')),
         h('span', { class: 'empty__hint' }, t('docs.emptyHint', { name: d?.name || '' })),
         // Действие стоит под подсказкой, которая его объясняет (§6: пустое
@@ -317,12 +326,13 @@ export function renderDocs(host) {
   /* ---------- действия ---------- */
   async function scan() {
     setLoading(scanBtn, true);
+    const id = activeDoc;
     stageEl.classList.add('is-scanning');     // «шторка» 600ms (§6/S7)
     try {
       const page = await api.scan(pages(activeDoc).length + 1);
       if (dead) return;
-      setPages(activeDoc, [...pages(activeDoc), page]);
-      activePage = pages(activeDoc).length - 1;
+      setPages(id, [...pages(id), page]);
+      if (activeDoc === id) activePage = pages(id).length - 1;
       draw();
     } catch (e) {
       if (dead) return;
@@ -334,28 +344,31 @@ export function renderDocs(host) {
   }
 
   async function rescan() {
-    const list = [...pages(activeDoc)];
+    const id = activeDoc, index = activePage;
+    const list = [...pages(id)];
     if (!list.length) return scan();
     setLoading(scanBtn, true);
     try {
       const page = await api.scan(activePage + 1);
       if (dead) return;
-      list[activePage] = page;
-      setPages(activeDoc, list);
+      if (list[index] !== pages(id)[index]) return;
+      list[index] = page;
+      setPages(id, list);
       draw();
     } catch (e) { if (!dead) toast(errText(e), 'error'); }
     finally { if (!dead) setLoading(scanBtn, false); }
   }
 
   async function upload(file) {
-    if (!file) return;
+    const id = activeDoc;
+    if (!file || !id) return;
     try {
       const r = await api.upload(file);
-      if (dead) return;
+      if (dead) { URL.revokeObjectURL(r.url); return; }
       // Файл гражданина в памяти вкладки — регистрируем, чтобы wipe отозвал.
       trackBlobUrl(r.url);
-      setPages(activeDoc, [...pages(activeDoc), r]);
-      activePage = pages(activeDoc).length - 1;
+      setPages(id, [...pages(id), r]);
+      if (activeDoc === id) activePage = pages(id).length - 1;
       draw();
     } catch (e) {
       if (!dead) toast(errText(e), 'error');
@@ -408,11 +421,18 @@ export function renderDocs(host) {
 
   /* ---------- отправка (§6/S7) ---------- */
   function confirmSubmit() {
-    const count = Object.values(getState().session?.docs || {}).flat().length;
-    // Пункт, закрытый реестром, в сводке назван, а не молча посчитан нулём:
-    // оператор подтверждает состав пакета вслух, и «0 страниц» под услугой,
-    // требующей паспорт, звучало бы как недосмотр.
-    const fromRegistry = items.filter(d => byRegistry(d) && !pages(d.id).length).length;
+    if (sending || !complete()) return;
+    const values = getState().session.draft?.values || {};
+    const summary = (svc.form || FORM_STUB).sections.map(section => {
+      const rows = section.fields.filter(f => values[f.id]).map(f =>
+        sumRow(f.label, f.options?.find(o => o.v === values[f.id])?.n || values[f.id]));
+      return rows.length ? h('section', {},
+        h('h3', { class: 'h3' }, section.title), h('div', { class: 'def' }, ...rows)) : null;
+    });
+    const attachments = items.filter(done).map(d => {
+      const n = pages(d.id).length;
+      return sumRow(d.name, n ? n + ' ' + plural(n, 'plural.pages') : t('docs.fromRegistry'));
+    });
     const aloud = h('input', { class: 'check__input', type: 'checkbox' });
 
     let close = () => {};
@@ -422,26 +442,32 @@ export function renderDocs(host) {
     aloud.addEventListener('change', () => { ok.disabled = !aloud.checked; });
 
     close = modal({
-      title: t('docs.confirmTitle'),
+      title: t('desk.reviewTitle'),
+      wide: true,
+      className: 's-review',
       body: h('div', { class: 'stack g-4' },
-        h('div', { class: 'def' },
-          sumRow(t('docs.sumService'), svc.name),
-          sumRow(t('docs.sumDocs'), [
-            `${count} ${plural(count, 'plural.pages')}`,
-            fromRegistry ? t('docs.sumRegistry', { n: fromRegistry }) : null,
-          ].filter(Boolean).join(' · ')),
-          sumRow(t('docs.sumTerm'), svc.instant ? t('term.instant') : t('docs.sumDeferred'))),
-        // Не украшение: оператор подтверждает, что прочитал заявление вслух —
-        // гражданин не видит экрана и подписывается под тем, что услышал.
-        h('label', { class: 'check' }, aloud, h('span', {}, t('docs.aloud')))),
+        h('div', { class: 's-review__details stack g-4', tabindex: '0' },
+          h('div', { class: 'def' },
+            sumRow(t('docs.sumService'), svc.name),
+            sumRow(t('catalog.term'), fmtTerm(svc)),
+            sumRow(t('catalog.fee'), fmtFee(svc))),
+          ...summary,
+          attachments.length ? h('section', {},
+            h('h3', { class: 'h3' }, t('step.docs')), h('div', { class: 'def' }, ...attachments)) : null),
+        h('label', { class: 'check' }, aloud, h('span', {}, t('desk.confirm')))),
       actions: [
-        h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('common.cancel')),
+        h('button', { class: 'btn btn--ghost', onClick: () => {
+          close();
+          dispatch('GOTO', { step: STEP.FORM });
+        } }, t('desk.edit')),
+        h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('step.docs')),
         ok,
       ],
     });
   }
 
   async function send() {
+    sending = true;
     setLoading(submitBtn, true);
     try {
       const app = await application.submit({
@@ -454,14 +480,14 @@ export function renderDocs(host) {
       dispatch('GOTO', { step: STEP.RESULT });
     } catch (e) {
       if (dead) return;
-      if (e.code === 'OFFLINE') {
-        // §7 — «сабмиты в очередь повторов; вводимое не теряется».
-        retryOnline = send;
-        toast(t('docs.queued'), 'warn');
-      } else {
-        toast(errText(e), 'error');
-      }
-    } finally { if (!dead) setLoading(submitBtn, false); }
+      const missing = e.code === 'DOCS_REQUIRED' && e.missing?.map(d => d.name).join(', ');
+      const error = missing ? t('docs.missing', { list: missing }) : errText(e);
+      mount(banner, h('p', { class: 'banner banner--error', role: 'alert' }, icon('info'),
+        h('span', {}, error + ' ' + t('desk.retry'))));
+    } finally {
+      sending = false;
+      if (!dead) setLoading(submitBtn, false);
+    }
   }
 }
 

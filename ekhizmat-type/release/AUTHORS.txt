@@ -1,0 +1,4 @@
+# Parties credited for the font software. See OFL.txt for the full notices.
+NavTech (NavJovid modifications)
+The Onest Project Authors (https://github.com/simpals/onest)
+The Manrope Project Authors (https://github.com/googlefonts/manrope)

@@ -6,7 +6,7 @@
    НАД таблицей и кликабельны, а не оставлены баннером под ней (§6: тревожное
    состояние обязано отвечать «что делать дальше»).
    ============================================================ */
-import { h, mount, icon, statusIcon, titleAlignedCell, filterSelect } from '../ui.js';
+import { h, mount, icon, scene, statusIcon, titleAlignedCell, filterSelect } from '../ui.js';
 import { t } from '../i18n.js';
 import { TSON_DASHBOARD } from '../mock/data.js';
 import { setCenterContext, setRole, ROLE } from '../role.js';
@@ -48,6 +48,9 @@ export function renderDashboardLeadership(host) {
   // Пары «код → подпись»: в адрес уезжает код, человеку показывается подпись.
   const regions = [...new Map(d.centers.map(row => [row.regionId, row.region])).entries()];
   const allowed = ['all', ...regions.map(([id]) => id)];
+  let mode = 'normal';
+  const onScenario = e => { mode = e.detail; draw(); };
+  window.addEventListener('tson:dash-scenario', onScenario);
   let state = readState(allowed);
   draw();
 
@@ -55,7 +58,10 @@ export function renderDashboardLeadership(host) {
      и правка строки вручную обязаны вернуть экран к тому, что в адресе. */
   const onHash = () => { state = readState(allowed); draw(); };
   addEventListener('hashchange', onHash);
-  return () => removeEventListener('hashchange', onHash);
+  return () => {
+    removeEventListener('hashchange', onHash);
+    window.removeEventListener('tson:dash-scenario', onScenario);
+  };
 
   function draw() {
     const centers = d.centers.filter(row => state.region === 'all' || row.regionId === state.region);
@@ -76,6 +82,26 @@ export function renderDashboardLeadership(host) {
         filterSelect('net-region', 'filter', t('dash.network.region'),
           [['all', t('dash.network.all')], ...regions],
           state.region, v => { state.region = v; writeState(state); draw(); })));
+
+    if (mode === 'loading') {
+      mount(host, h('div', { class: 'canvas dashboard', 'aria-busy': 'true' }, head,
+        h('div', { class: 'dashboard-kpis' }, ...d.kpis.map(() => h('div', { class: 'skel skel--card' }))),
+        h('div', { class: 'skel skel--card' })));
+      return;
+    }
+    if (!centers.length || mode === 'empty' || mode === 'error') {
+      const error = mode === 'error';
+      mount(host, h('div', { class: 'canvas dashboard' }, head,
+        h('div', { class: 'panel dashboard-state', role: 'status' },
+          scene(error ? 'state-no-connection' : 'state-nothing-found'),
+          h('h2', { class: 'h3' }, t(error ? 'dash.center.errorText' : 'desk.noReports')),
+          h('button', { class: 'btn btn--secondary', onClick: () => {
+            if (!error) { state = { period: 'week', region: 'all' }; writeState(state); }
+            mode = 'normal';
+            draw();
+          } }, t(error ? 'dash.center.retry' : 'desk.resetFilters')))));
+      return;
+    }
 
     const kpis = h('section', { class: 'dashboard-kpis', 'aria-label': 'KPI' },
       ...d.kpis.map(k => h('article', { class: 'kpi' },

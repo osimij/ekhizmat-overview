@@ -13,9 +13,9 @@
      поля — но кнопка «изменить» участвует: запрет портить данные реестра
      не должен превращаться в невозможность их поправить.
    ============================================================ */
-import { h, mount, icon, toast } from '../ui.js';
+import { h, mount, icon, scene, toast } from '../ui.js';
 import { t, plural, errText } from '../i18n.js';
-import { getState, patchSession, dispatch, subscribe, STEP } from '../store.js';
+import { getState, patchSession, rememberForm, dispatch, subscribe, STEP, ST } from '../store.js';
 import { citizen, application } from '../mock/api.js';
 import { field, maskedField, selectField, textareaField, radioGroup, setLoading } from '../fields.js';
 import { renderDataPanel } from './data.js';
@@ -27,6 +27,7 @@ const AUTOSAVE_MS = 10_000;   // §6/S6 — «каждые 10с изменени
 export function renderForm(host) {
   let dead = false;
   let saveTimer = null;
+  let edited = false;
   let destroyPanel = () => {};
 
   const st = getState();
@@ -47,7 +48,7 @@ export function renderForm(host) {
   if (!formSpec?.sections?.length) {
     mount(host, h('div', { class: 'canvas s-form' },
       h('div', { class: 'panel empty' },
-        icon('info', { size: 48 }),
+        scene('state-error'),
         h('span', { class: 'empty__title' }, t('form.noFormTitle')),
         h('span', { class: 'empty__hint' }, t('form.noFormHint', { name: svc.name })),
         h('button', {
@@ -61,7 +62,20 @@ export function renderForm(host) {
   const summary = h('div', { class: 's-form__summary', hidden: true, tabindex: '-1' });
   const savedMark = h('span', { class: 'small ink-faint s-form__saved' });
   const banner = h('div', {});
-  const sections = h('div', { class: 'stack g-8' });
+  const sections = h('div', { class: 'stack g-4' });
+  const priorCases = (st.session.pending || []).map(app =>
+    h('button', {
+      class: 'panel s-form__prior', type: 'button',
+      onClick: () => {
+        patchSession({ application: app });
+        dispatch('GOTO', { step: STEP.RESULT });
+      },
+    },
+      icon(app.status === 'ready' ? 'check' : 'clock', { cls: app.status === 'ready' ? 'green-ink' : 'ink-2' }),
+      h('span', { class: 'stack g-1 grow' },
+        h('span', { class: 'h3' }, t('desk.' + app.status)),
+        h('span', { class: 'small ink-2' }, t('visit.result.acceptedNo', { no: app.no }))),
+      icon('chev-r', { size: 20 })));
 
   const next = h('button', {
     class: 'btn btn--primary', type: 'submit',
@@ -80,13 +94,12 @@ export function renderForm(host) {
     class: 's-form__col s-form__form', novalidate: true,
     onSubmit: e => { e.preventDefault(); submit(); },
   },
-    h('div', { class: 'stack g-2' },
-      h('h1', { class: 'page-title' }, svc.name),
-      savedMark),
+    h('h1', { class: 'page-title' }, svc.name),
+    ...priorCases,
     banner,
     summary,
     sections,
-    h('div', { class: 's-form__foot' }, saveBtn, h('span', { class: 'spacer' }), next));
+    h('div', { class: 's-form__foot' }, saveBtn, savedMark, h('span', { class: 'spacer' }), next));
 
   const context = h('aside', { class: 's-form__context stack g-4' });
   const reqHost = h('div', {});
@@ -114,7 +127,7 @@ export function renderForm(host) {
   fill();
 
   const onKey = e => {
-    if (!(e.ctrlKey || e.metaKey)) return;
+    if (getState().app !== ST.SESSION || !(e.ctrlKey || e.metaKey)) return;
     if (e.key === 'Enter') { e.preventDefault(); submit(); }
     if (e.key.toLowerCase() === 's') { e.preventDefault(); save(true); }
   };
@@ -122,6 +135,7 @@ export function renderForm(host) {
 
   return () => {
     dead = true;
+    if (edited) rememberForm(svc.id, values());
     clearTimeout(saveTimer);
     destroyPanel();
     unsubReq();
@@ -131,14 +145,20 @@ export function renderForm(host) {
   /* ---------- построение формы из описания услуги ---------- */
   function build() {
     mount(sections, ...formSpec.sections.map(sec =>
-      h('section', { class: 'stack g-4' },
+      h('section', { class: 'panel stack g-4' },
         // §6/S6 — «Секции формы = H3 + 32px до следующей».
         h('h2', { class: 'h3' }, sec.title),
         h('div', { class: 's-form__grid' }, ...sec.fields.map(build1)))));
 
     // Контекст справа: данные гражданина (те же вкладки, §6/S6) + требования.
+    if (st.session.guest) return;
     const panelHost = h('div', {});
-    mount(context, panelHost, reqHost);
+    const history = !priorCases.length ? h('details', { class: 'panel s-form__history' },
+      h('summary', { class: 'row between' }, t('desk.history'), icon('chev-d', { size: 16 })),
+      h('div', { class: 'empty' }, scene('account-my-applications'),
+        h('p', { class: 'empty__title' }, t('desk.noCases')),
+        h('p', { class: 'empty__hint' }, t('desk.noPrior')))) : null;
+    mount(context, history, panelHost, reqHost);
     destroyPanel = renderDataPanel(panelHost);
     drawRequirements();
   }
@@ -162,9 +182,10 @@ export function renderForm(host) {
     // Валидация на blur (§6/S6). На вводе — только гасим ошибку: ругаться на
     // каждую букву незаполненного поля значит ругаться на процесс печати.
     api.input.addEventListener('blur', () => validate1(f.id));
-    api.input.addEventListener('input', () => { api.error(''); touch(); });
+    api.input.addEventListener('input', () => { api.input.dataset.touched = 'yes'; api.error(''); touch(); });
     api.input.addEventListener('change', touch);
 
+    if (f.type === 'textarea' || f.id.endsWith('full') || f.id.endsWith('addr')) api.el.classList.add('s-form__wide');
     return api.el;
   }
 
@@ -234,7 +255,7 @@ export function renderForm(host) {
     const stale = Object.values(data).some(d => d?.stale);
 
     for (const [id, { api, spec }] of fields) {
-      if (!spec.from) continue;
+      if (!spec.from || api.input.dataset.touched) continue;
       const [scope, key] = spec.from.split('.');
 
       // Скоуп не доехал (офлайн/403). Поле остаётся ручным — и чип обязан
@@ -290,15 +311,18 @@ export function renderForm(host) {
   function applyDraft(draft, { announce = true } = {}) {
     for (const [id, v] of Object.entries(draft.values || {})) {
       const f = fields.get(id);
-      if (!f) continue;
+      if (!f || (!announce && f.api.input.dataset.touched)) continue;
 
       // §6/S6 «конфликт данных»: реестр отдал одно, в черновике другое.
       // Молча затирать нельзя ни в одну сторону — оператор должен видеть оба.
       const reg = f.api.value();
-      if (reg && v && reg !== v) { conflict(f.api, reg, v); }
+      if (f.spec.from && reg && v && reg !== v) { conflict(f.api, reg, v); }
       f.api.set(v);
     }
-    if (announce) toast(t('form.draftRestored'), 'success');
+    if (announce) {
+      edited = true;
+      toast(t('form.draftRestored'), 'success');
+    }
     focusFirstEmpty();
   }
 
@@ -308,11 +332,11 @@ export function renderForm(host) {
       h('span', { class: 'banner__text' }, t('form.draftFound', { t: fmtTime(draft.savedAt) })),
       h('button', {
         class: 'btn btn--ghost btn--s',
-        onClick: e => { applyDraft(draft); e.currentTarget.closest('.banner').remove(); },
+        type: 'button', onClick: e => { applyDraft(draft); e.currentTarget.closest('.banner').remove(); },
       }, t('form.draftRestore')),
       h('button', {
         class: 'btn btn--ghost btn--s',
-        onClick: e => e.currentTarget.closest('.banner').remove(),
+        type: 'button', onClick: e => e.currentTarget.closest('.banner').remove(),
       }, t('form.draftIgnore'))));
   }
 
@@ -333,6 +357,7 @@ export function renderForm(host) {
   }
 
   function touch() {
+    edited = true;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => save(false), AUTOSAVE_MS);
   }
@@ -399,8 +424,8 @@ export function renderForm(host) {
 
   function focusFirstEmpty() {
     for (const [, f] of fields) {
-      if (!f.api.input.readOnly && !String(f.api.value()).trim()) { f.api.input.focus(); return; }
+      if (f.spec.required && !f.api.input.readOnly && !String(f.api.value()).trim()) { f.api.input.focus(); return; }
     }
-    next.focus();
+    (priorCases[0] || next).focus({ preventScroll: true });
   }
 }

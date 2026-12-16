@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni030C.alt" format="2">
+  <outline>
+    <contour>
+      <point x="53" y="475" type="qcurve"/>
+      <point x="104" y="412" type="line"/>
+      <point x="148" y="424"/>
+      <point x="228" y="480"/>
+      <point x="279" y="560"/>
+      <point x="279" y="608" type="qcurve"/>
+      <point x="279" y="653"/>
+      <point x="225" y="718"/>
+      <point x="172" y="718" type="qcurve"/>
+      <point x="131" y="718"/>
+      <point x="71" y="676"/>
+      <point x="71" y="635" type="qcurve"/>
+      <point x="71" y="598"/>
+      <point x="122" y="557"/>
+      <point x="156" y="554" type="qcurve"/>
+      <point x="150" y="542"/>
+      <point x="114" y="510"/>
+      <point x="71" y="482"/>
+    </contour>
+  </outline>
+</glyph>

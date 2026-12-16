@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni2153" format="2">
+  <advance width="699"/>
+  <unicode hex="2153"/>
+  <outline>
+    <component base="one.numr" xOffset="30"/>
+    <component base="fraction" xOffset="96"/>
+    <component base="three.numr" xOffset="421" yOffset="-328"/>
+  </outline>
+</glyph>

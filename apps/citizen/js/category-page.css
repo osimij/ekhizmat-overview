@@ -1,0 +1,154 @@
+/* A stable catalogue with category colour confined to orientation. */
+#scr-category{overflow-x:clip}
+.cp-header{
+  position:relative; isolation:isolate; display:grid; align-items:center;
+  grid-template-columns:minmax(0, 1fr) 36%; gap:var(--s-6);
+  min-height:208px;
+}
+.cp-header::before{
+  content:""; position:absolute; inset-block:0; z-index:-1;
+  left:50%; width:100vw; translate:-50% 0;
+  background:linear-gradient(106deg,
+    color-mix(in srgb, var(--category-wash) 58%, var(--panel)),
+    var(--category-wash) 45%,
+    color-mix(in srgb, var(--category-accent) 36%, var(--category-wash)));
+}
+.cp-copy{padding:var(--s-5) 0 var(--s-8)}
+.cp-copy .back{margin-block:0 var(--s-4); color:color-mix(in srgb,var(--ink) 25%,var(--ink-2))}
+.cp-copy p{max-width:64ch; margin-top:var(--s-3); font-size:var(--fs-16); line-height:1.5; color:color-mix(in srgb,var(--ink) 65%,var(--ink-2)); text-wrap:pretty}
+.cp-scene{
+  position:relative; justify-self:center; width:296px; height:200px;
+  --ill-line:color-mix(in srgb,var(--category-ink) 65%,var(--ink));
+  --ill-tint-1:color-mix(in srgb,var(--category-accent) 12%,var(--ill-paper));
+  --ill-tint-2:color-mix(in srgb,var(--category-accent) 20%,var(--ill-paper));
+  --ill-tint-3:color-mix(in srgb,var(--category-accent) 30%,var(--ill-paper));
+  --ill-tint-4:color-mix(in srgb,var(--category-accent) 40%,var(--ill-paper));
+  --ill-tint-5:color-mix(in srgb,var(--category-accent) 50%,var(--ill-paper));
+  --ill-tint-6:color-mix(in srgb,var(--category-accent) 60%,var(--ill-paper));
+}
+.cp-scene .ekh-ill{position:absolute; height:auto; aspect-ratio:1}
+.cp-scene .ekh-ill:first-child{width:65%; left:0; bottom:0}
+.cp-scene .ekh-ill:last-child{width:41%; right:-2%; top:2%; rotate:10deg}
+/* Leave the inset around an active category outside the icon column. */
+.cp-body{display:grid; grid-template-columns:264px minmax(0,1fr); align-items:start; gap:var(--s-10); margin-top:var(--s-8)}
+.cp-index{
+  position:sticky; top:calc(var(--h-portalbar) + var(--s-4));
+  max-height:calc(100dvh - var(--h-portalbar) - var(--s-8)); overflow:auto;
+  margin-inline-start:calc(-1 * var(--s-3)); padding-inline-start:var(--s-3);
+}
+.cp-index h2{display:flex; align-items:center; height:var(--h-btn-l); font-size:var(--fs-17); font-weight:var(--weight-medium)}
+.cp-index .ekh-filter{display:none}
+.cp-links{display:grid; grid-template-columns:minmax(0,1fr); row-gap:var(--s-1); margin-inline-start:calc(-1 * var(--s-3))}
+.cp-link{
+  display:flex; align-items:flex-start; gap:var(--s-3); min-height:44px;
+  padding:10px var(--s-3); border-radius:var(--r-btn);
+  text-align:left; font-size:var(--fs-14); line-height:24px;
+}
+.cp-link .tile,.cp-link .tile svg{width:24px; height:24px; flex:none; background:none; color:var(--icon-body)}
+.cp-link[aria-current]{color:color-mix(in srgb,var(--category-ink) 85%,var(--ink)); background:var(--category-wash); font-weight:var(--weight-semibold)}
+.cp-link:focus-visible{outline-offset:-2px}
+.cp-link:active{background:var(--press)}
+
+/* Search, result count and cost share one surface. */
+.cp-tools{display:flex; align-items:center; height:var(--h-btn-l); border-radius:var(--r-m); background:var(--panel); box-shadow:inset 0 0 0 1px var(--line)}
+.cp-tools .cp-meta{min-width:0; flex:1; margin:0}
+.cp-tools .cp-search{background:none; border:0; box-shadow:none}
+.cp-tools:has(.cp-search:focus-within){box-shadow:inset 0 0 0 2px var(--focus)}
+.cp-tools #cpFilters{gap:var(--s-2); padding-inline:var(--s-4) var(--s-2); position:relative}
+.cp-tools #cpFilters::before{content:""; position:absolute; left:0; height:var(--s-6); width:1px; background:var(--line)}
+.cp-tools #cpFilters .ekh-filter__field{width:auto; border-color:transparent; border-radius:var(--r-btn-s); corner-shape:var(--corner); background:transparent}
+.cp-tools #cpFilters .ekh-filter__field:focus-within{border-color:var(--focus)}
+.cp-tools #cpPay{font-size:var(--fs-14); font-weight:var(--weight-medium); padding-left:var(--s-2); padding-right:var(--s-8); field-sizing:content}
+.cp-tools #cpPayLabel{color:var(--ink-2); font-size:var(--fs-13)}
+.cp-tools .ekh-filter__field > svg{right:var(--s-2)}
+.cp-tools .cp-count{color:var(--ink-3)}
+
+/* Quiet links beneath the field, with a full hit area even when they wrap. */
+.cp-list .popular-services{display:flex; align-items:baseline; flex-wrap:wrap; gap:0 var(--s-4); margin:var(--s-1) 0 0}
+.cp-list .popular-services__label{color:var(--ink-3); font-size:var(--fs-13)}
+.cp-list .popular-services__grid{min-width:0; gap:0 var(--s-5)}
+.cp-list .popular-card{
+  min-height:36px; gap:0; padding:var(--s-1) 0; border:0; border-radius:var(--r-s);
+  color:var(--blue-ink); background:transparent; font-size:var(--fs-13); font-weight:var(--weight-regular);
+}
+.cp-list .popular-card > span:last-child{display:block; overflow:visible; overflow-wrap:anywhere}
+.cp-list .popular-card:active{color:var(--ink)}
+
+/* No gray header stripes. The provider is secondary to the service. */
+.cp-list,.cp-list .svc-group,.cp-list .rows,.cp-list h2{min-width:0; overflow-wrap:anywhere}
+.cp-list .cp-results{margin-top:var(--s-4)}
+.cp-list .svc-list{--group-space:var(--s-3); gap:var(--group-space); grid-template-columns:minmax(0,1fr)}
+.cp-list .svc-group{gap:0; grid-template-columns:minmax(0,1fr)}
+.cp-list .svc-group + .svc-group{border-top:1px solid var(--line); padding-top:var(--group-space)}
+.cp-list .svc-group__toggle{
+  display:flex; align-items:center; gap:var(--s-1); max-width:100%; min-height:44px;
+  margin:0; padding:var(--s-2) 0;
+  color:var(--ink-2); font-size:var(--fs-13); font-weight:var(--weight-medium); line-height:1.45;
+}
+.cp-list .svc-group__chev{margin:0; flex:none}
+.cp-list .rows{background:none; border:0; border-radius:0}
+.cp-list .svc-row{min-height:44px; padding:var(--s-2) 0; border-top:0}
+.cp-list .svc-row:hover{background:transparent}
+.cp-list .svc-row .tt b{font-weight:var(--weight-medium); font-size:var(--fs-14); line-height:1.5; text-wrap:pretty}
+.cp-list .svc-row:focus-visible{outline:2px solid var(--focus); outline-offset:-2px}
+.cp-list .cp-empty button{margin-top:var(--s-4)}
+.cp-list .svc-row:active{background:var(--press)}
+@media (hover:hover) and (pointer:fine){
+  .cp-link:hover:not([aria-current]),.cp-tools #cpFilters .ekh-filter__field:hover{background:var(--hover)}
+  .cp-list .svc-group__toggle:hover,.cp-list .svc-row:hover .tt b{color:var(--blue-ink)}
+  .cp-list .popular-card:hover{text-decoration:underline; text-underline-offset:3px}
+}
+
+@media (max-width:1080px){
+  .cp-body{grid-template-columns:220px minmax(0,1fr); gap:var(--s-6)}
+  .cp-scene{width:260px; height:172px}
+}
+@media (max-width:840px){
+  .cp-body{grid-template-columns:minmax(0,1fr); gap:var(--s-3); margin-top:var(--s-5)}
+  .cp-index{position:static; max-height:none; overflow:visible; margin:0; padding:0}
+  .cp-index h2,.cp-links{display:none}
+  .cp-index .ekh-filter{display:flex; justify-content:space-between}
+  .cp-index .ekh-filter__field{width:min(65%,280px); height:44px}
+  .cp-tools #cpFilters .ekh-filter__field{height:44px}
+  .cp-scene{width:210px; height:140px}
+}
+@media (max-width:680px){
+  .cp-header{display:block; min-height:0}
+  .cp-copy{padding:var(--s-3) 0 var(--s-5)}
+  .cp-copy .back{margin-bottom:var(--s-2)}
+  .cp-copy .cp-head{padding-right:104px; min-height:40px; display:flex; align-items:center}
+  .cp-copy p{font-size:var(--fs-14); margin-top:var(--s-2)}
+  .cp-scene{position:absolute; top:var(--s-3); right:0; width:116px; height:84px}
+  .cp-tools{display:contents}
+  .cp-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .cp-list{display:contents}
+  .cp-index,.cp-tools #cpFilters{display:flex; align-self:stretch; flex-direction:column; align-items:stretch; gap:var(--s-1)}
+  .cp-index .ekh-filter{flex-direction:column; align-items:start; gap:var(--s-1)}
+  .cp-body:has(#cpFilters[hidden]) .cp-index{grid-column:1/-1}
+  .cp-index .ekh-filter__field,.cp-tools #cpFilters .ekh-filter__field{width:100%; min-width:0}
+  .cp-tools .cp-meta,.cp-body .cp-results,.cp-body .popular-services{grid-column:1/-1}
+  .cp-tools #cpFilters{grid-area:1/2; padding:0; justify-content:space-between}
+  .cp-tools #cpFilters::before{display:none}
+  .cp-tools #cpFilters .ekh-filter__field{width:100%; background:var(--panel); border-color:var(--line)}
+  .cp-tools #cpPay{field-sizing:fixed; padding-left:var(--s-3)}
+  .cp-tools .cp-search{border:1px solid var(--line); background:var(--panel)}
+  .cp-tools .cp-search:focus-within{border-color:var(--focus); box-shadow:0 0 0 1px var(--focus)}
+  .cp-list .cp-results{margin-top:0}
+  .cp-list .svc-list{--group-space:var(--s-2)}
+  .cp-list .popular-services{margin:0; display:grid; grid-template-columns:minmax(0,1fr)}
+  .cp-list .popular-services__grid{gap:0 var(--s-4)}
+}
+@media (max-width:440px){
+  .cp-scene{width:92px; height:92px}
+  .cp-scene .ekh-ill:first-child{width:100%}
+  .cp-scene .ekh-ill:last-child{display:none}
+  /* With one fee type the category label has room for the full count. */
+  .cp-body{position:relative}
+  .cp-tools .cp-search{position:static}
+  .cp-tools .cp-search .ic{position:static; translate:none; margin-left:var(--s-4); flex:none}
+  .cp-tools .cp-search input{padding-left:var(--s-3)}
+  .cp-body:has(#cpFilters[hidden]) .cp-count{position:absolute; top:0; right:0; padding:0}
+}
+@media (pointer:coarse){
+  .cp-list .popular-card,.cp-tools #cpFilters .ekh-filter__field{min-height:44px}
+}

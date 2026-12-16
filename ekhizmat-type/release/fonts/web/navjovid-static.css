@@ -1,0 +1,61 @@
+/* NavJovid by NavTech. Include OFL.txt when distributing this font. */
+
+@font-face {
+  font-family: "NavJovid";
+  font-style: normal;
+  font-weight: 300;
+  font-stretch: normal;
+  font-display: swap;
+  src: url("./NavJovid-Light.woff2") format("woff2"),
+       url("./NavJovid-Light.woff") format("woff");
+}
+
+@font-face {
+  font-family: "NavJovid";
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: normal;
+  font-display: swap;
+  src: url("./NavJovid-Regular.woff2") format("woff2"),
+       url("./NavJovid-Regular.woff") format("woff");
+}
+
+@font-face {
+  font-family: "NavJovid";
+  font-style: normal;
+  font-weight: 500;
+  font-stretch: normal;
+  font-display: swap;
+  src: url("./NavJovid-Medium.woff2") format("woff2"),
+       url("./NavJovid-Medium.woff") format("woff");
+}
+
+@font-face {
+  font-family: "NavJovid";
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: normal;
+  font-display: swap;
+  src: url("./NavJovid-SemiBold.woff2") format("woff2"),
+       url("./NavJovid-SemiBold.woff") format("woff");
+}
+
+@font-face {
+  font-family: "NavJovid";
+  font-style: normal;
+  font-weight: 700;
+  font-stretch: normal;
+  font-display: swap;
+  src: url("./NavJovid-Bold.woff2") format("woff2"),
+       url("./NavJovid-Bold.woff") format("woff");
+}
+
+@font-face {
+  font-family: "NavJovid";
+  font-style: normal;
+  font-weight: 800;
+  font-stretch: normal;
+  font-display: swap;
+  src: url("./NavJovid-ExtraBold.woff2") format("woff2"),
+       url("./NavJovid-ExtraBold.woff") format("woff");
+}

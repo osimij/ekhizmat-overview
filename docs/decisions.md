@@ -6,7 +6,7 @@ Vite serves clean HTML routes without iframes. This preserves browser history, d
 
 ## One canonical design system
 
-Home/Citizen supplied the baseline visual language. Proven workstation and back-office primitives from ЦОН, Ministry, and Admin were added as variants. Foundation files, the bundled Inter font, logo, icon sprite, dialog behavior, preferences, and platform switching exist only under `design-system/`.
+Home/Citizen supplied the baseline visual language. Proven workstation and back-office primitives from ЦОН, Ministry, and Admin were added as variants. Foundation files, the bundled NavJovid font, logo, icon sprite, dialog behavior, preferences, and platform switching exist only under `design-system/`.
 
 The binding visual rules — action color, typography, surfaces, density variants per platform, and the polish method — live in [docs/design-guide.md](design-guide.md), the canonical design contract.
 

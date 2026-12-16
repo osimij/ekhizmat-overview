@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NavJovid — Variable type tester</title>
+<style>
+@font-face{font-family:NavJovid;src:url(data:font/woff2;base64,FONT_HERE) format('woff2');font-weight:300 800;font-stretch:75% 125%;font-display:block}
+*{box-sizing:border-box}
+:root{--ink:#121417;--sub:#63646a;--line:#c8c9c4;--paper:#f7f6f1;--blue:#172dcb;--w:560;--d:100;--size:132px}
+body{margin:0;background:var(--paper);font:480 16px/1.28 NavJovid,system-ui;color:var(--ink);letter-spacing:-.015em}
+main,header{margin:auto;width:min(91%,1580px)}
+header,.row,.controls,.field>div,.presets,.notes{display:flex;align-items:center;justify-content:space-between}
+header{padding:24px 0 21px;border-bottom:1px solid var(--ink);font-size:17px}
+header b{font-weight:690;font-size:23px;letter-spacing:-.05em}
+header span{margin-left:14px;padding-left:16px;border-left:1px solid var(--line);color:var(--sub)}
+small{font:inherit;font-size:14px;color:var(--sub)}
+button{appearance:none;cursor:pointer;font:inherit;color:inherit;border:none;background:none;padding:8px 12px;border-radius:8px;letter-spacing:inherit}
+button:hover{background:#1010100b}button:active{transform:translateY(1px)}
+button:focus-visible,input:focus-visible,[contenteditable]:focus-visible{outline:2px solid #6374f9;outline-offset:4px}
+.row{margin:24px 0 0;gap:12px}
+.lang{display:flex;flex-wrap:wrap;gap:3px;margin-left:-10px;font-size:15px}
+.lang [aria-pressed=true]{background:var(--ink);color:white}
+#reset{display:inline-flex;align-items:center;gap:7px;color:var(--blue);margin-right:-10px}
+.stage{display:flex;flex-direction:column;justify-content:center;min-height:min(43vh,500px);padding:28px 0 42px}
+#text{cursor:text;overflow-wrap:anywhere;font-size:var(--size);line-height:1.12;letter-spacing:-.042em;color:var(--blue);text-align:center;white-space:pre-wrap;caret-color:var(--ink);padding:0 2px .08em}
+#text:empty:before{content:'Type here';opacity:.46}
+.variable{font-weight:var(--w);font-variation-settings:'wdth' var(--d),'wght' var(--w)}
+.controls{align-items:stretch;gap:6%;padding:28px 0 12px;border-top:1px solid var(--ink)}
+.field{flex:1;min-width:0}.field>div{margin-bottom:8px}
+label{font-size:20px;font-weight:570}
+output{font-size:20px;color:var(--blue);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;display:block;cursor:pointer;appearance:none;margin:0;background:linear-gradient(to right,var(--blue) 0 var(--p),var(--line) var(--p) 100%) no-repeat center/100% 3px}
+input::-webkit-slider-thumb{appearance:none;width:19px;height:19px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px var(--paper)}
+input::-moz-range-thumb{width:19px;height:19px;border:none;border-radius:50%;background:var(--blue)}
+.presets button{padding:7px 0;font-size:14px;color:var(--sub)}
+.presets button:hover,.presets button:focus-visible{color:var(--blue);background:transparent;text-decoration:underline}
+.notes{margin:18px 0 38px;border-top:1px solid var(--line);padding-top:16px;gap:12px}
+#css{font-size:14px;background:#e7e8f7;color:#1526ac}
+#alphabet{font-size:clamp(28px,4.5vw,78px);line-height:1.32;overflow-wrap:anywhere;letter-spacing:-.021em;margin:18px 0 6vh}
+#alphabet div{padding:16px 0;border-top:1px solid var(--line)}
+@media(max-width:720px){header{padding:16px 0}header span{display:none}.row{margin-top:14px}.lang{font-size:14px;gap:0}.lang button{padding:8px 10px}#reset{font-size:14px}
+.stage{min-height:29vh;padding:30px 0}.controls{display:grid;gap:15px;grid-template-columns:100%;padding:17px 0 0}.field>div{margin:0}label,output{font-size:17px}.presets button{padding:2px 0 5px}.notes{margin:13px 0 26px}.notes small{max-width:60%}#alphabet{font-size:30px}}
+</style></head>
+<body><header><div><b>NavJovid</b><span>Variable type tester</span></div><small>NavTech &nbsp; / &nbsp; 1.00</small></header>
+<main><div class="row"><div class="lang" role="group" aria-label="Sample text"><button data-lang="en" aria-pressed="true">English</button><button data-lang="tg" aria-pressed="false">Тоҷикӣ</button><button data-lang="ru" aria-pressed="false">Русский</button></div>
+<button id="reset"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v5h5M3.2 8a7 7 0 1 1 .4 5"/></svg>Reset</button></div>
+<div class="stage"><div id="text" role="textbox" contenteditable="plaintext-only" class="variable" spellcheck="false" aria-label="Edit sample text" aria-multiline="true">NavJovid</div></div>
+<div class="controls">
+<div class="field"><div><label for="width">Width</label><output for="width"></output></div><input id="width" type="range" min="75" max="125" value="100" step="0.1"><nav class="presets" aria-label="Width presets"><button data-v="75">Condensed</button><button data-v="100">Normal</button><button data-v="125">Expanded</button></nav></div>
+<div class="field"><div><label for="weight">Weight</label><output for="weight"></output></div><input id="weight" type="range" min="300" max="800" value="560" step="1"><nav class="presets" aria-label="Weight presets"><button data-v="300">Light</button><button data-v="400">Regular</button><button data-v="800">ExtraBold</button></nav></div>
+<div class="field"><div><label for="size">Size</label><output for="size"></output></div><input id="size" type="range" min="14" max="260" value="132"><nav class="presets" aria-label="Size presets"><button data-v="18">Body</button><button data-v="64">Heading</button><button data-v="160">Display</button></nav></div>
+</div>
+<div class="notes"><small>Click the sample to type your own text.</small><button id="css">Copy CSS</button></div>
+<div id="alphabet" class="variable"><div lang="tg">Тоҷикистон &nbsp; Ғғ Ӣӣ Ққ Ӯӯ Ҳҳ Ҷҷ</div><div lang="ru">Доброе утро, Душанбе</div><div>Every letter counts</div><div style="font-variant-numeric:tabular-nums">0123456789 &nbsp; 08:45</div></div>
+</main>
+<script>
+const get=id=>document.getElementById(id),text=get("text"),w=get("weight"),d=get("width"),s=get("size"),root=document.documentElement;
+const words={en:'NavJovid',tg:'Душанбе',ru:'Навсегда'},langs=[...document.querySelectorAll('[data-lang]')];
+const initSize=()=>Math.min(226,Math.round(innerWidth*.147));
+let auto=true;
+function update(){
+ for(const [el,unit] of [[d,'%'],[w,''],[s,' px']]){
+  el.style.setProperty('--p',100*(el.value-el.min)/(el.max-el.min)+'%')
+  el.parentElement.querySelector('output').value=el.value+unit
+  el.setAttribute('aria-valuetext',el.value+unit)
+ }
+ root.style.setProperty('--w',w.value);root.style.setProperty('--d',d.value);root.style.setProperty('--size',s.value+'px')
+}
+function change(el){if(el===s)auto=false;update()}
+for(const el of [w,d,s]){
+ el.oninput=()=>change(el);
+ for(const b of el.parentElement.querySelectorAll('[data-v]'))b.onclick=()=>{el.value=b.dataset.v;change(el)}
+}
+function reset(){auto=true;w.value=560;d.value=100;s.value=initSize();update()}
+get('reset').onclick=reset
+window.onresize=()=>{if(auto)s.value=initSize();update()}
+for(const b of langs)b.onclick=()=>{
+ if(text.lang in words)words[text.lang]=text.innerText;
+ text.lang=b.dataset.lang;text.textContent=words[text.lang];for(const btn of langs)btn.setAttribute('aria-pressed',String(btn===b))
+}
+text.lang='en'
+let timer
+get('css').onclick=async function(){
+ const css='font-family: "NavJovid", sans-serif;\nfont-size: '+s.value+'px;\nfont-weight: '+w.value+';\nfont-stretch: '+d.value+'%;\nfont-variation-settings: "wdth" '+d.value+', "wght" '+w.value+';'
+ try{await navigator.clipboard.writeText(css);this.textContent='Copied';clearTimeout(timer);timer=setTimeout(()=>this.textContent='Copy CSS',1500)}
+ catch{prompt('Copy your CSS',css)}
+}
+reset()
+</script>
+<!--LICENSE_HERE--></body></html>

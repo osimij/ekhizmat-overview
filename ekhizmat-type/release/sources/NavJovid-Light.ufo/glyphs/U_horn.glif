@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="Uhorn" format="2">
+  <advance width="780"/>
+  <unicode hex="01AF"/>
+  <outline>
+    <contour>
+      <point x="361.7701863354037" y="-8" type="qcurve"/>
+      <point x="459.54037267080747" y="-8"/>
+      <point x="582" y="73"/>
+      <point x="639" y="214.3852813852814"/>
+      <point x="639" y="303" type="qcurve"/>
+      <point x="639" y="589" type="line"/>
+      <point x="728" y="598"/>
+      <point x="798" y="695"/>
+      <point x="798" y="794.8787878787879" type="qcurve"/>
+      <point x="798" y="823" type="line"/>
+      <point x="730" y="823" type="line"/>
+      <point x="730" y="799" type="line"/>
+      <point x="730" y="751.7102803738318"/>
+      <point x="714" y="689"/>
+      <point x="675" y="654"/>
+      <point x="639" y="648" type="qcurve"/>
+      <point x="639" y="707" type="line"/>
+      <point x="567" y="707" type="line"/>
+      <point x="567" y="305" type="line"/>
+      <point x="567" y="237"/>
+      <point x="528.2773109243698" y="124.36842105263158"/>
+      <point x="439" y="57"/>
+      <point x="363" y="57" type="qcurve"/>
+      <point x="286.8987341772152" y="57"/>
+      <point x="196" y="124"/>
+      <point x="156" y="237.25730994152048"/>
+      <point x="156" y="305" type="qcurve"/>
+      <point x="156" y="707" type="line"/>
+      <point x="84" y="707" type="line"/>
+      <point x="84" y="303.3658536585366" type="line"/>
+      <point x="84" y="213"/>
+      <point x="141.36263736263737" y="73.26457399103138"/>
+      <point x="264" y="-8"/>
+    </contour>
+  </outline>
+</glyph>

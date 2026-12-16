@@ -617,7 +617,7 @@ export function renderEnroll(host) {
           class: 'btn btn--primary',
           // Обратно на S2 — через два легальных перехода (§2.2), а не
           // самодельный ENROLL→IDENTIFY: машина такого ребра не знает.
-          onClick: () => { close(); dispatch('CANCEL'); dispatch('START'); },
+          onClick: () => { close(); const ticket = getState().ticket; dispatch('CANCEL'); dispatch('START', { ticket }); },
         }, t('enroll.dupIdentify')),
       ],
     });
@@ -793,7 +793,7 @@ export function renderEnroll(host) {
         h('button', {
           class: 'btn btn--secondary btn--s', type: 'button',
           // Обратно на S2 — через два легальных перехода (§2.2).
-          onClick: () => { dispatch('CANCEL'); dispatch('START'); },
+          onClick: () => { const ticket = getState().ticket; dispatch('CANCEL'); dispatch('START', { ticket }); },
         }, t('enroll.findProfile'))));
     }
   }
@@ -970,7 +970,7 @@ export function renderEnroll(host) {
         [id, id === 'inn' && api.raw ? api.raw() : api.value()]));
 
       const bind = getState().bind;
-      const res = await enroll.submit({
+      await enroll.submit({
         fields,
         phone,
         face,
@@ -981,8 +981,7 @@ export function renderEnroll(host) {
       // Реестр принял — копия паспорта на рабочем месте больше не нужна.
       dropScans();
 
-      dispatch('ENROLLED', { citizen: res.citizen, scopes: res.scopes, maskedName: res.maskedName });
-      toast(t('enroll.done'), 'success');
+      dispatch('ENROLLED');
     } catch (e) {
       if (dead) return;
       if (e.code === 'DUPLICATE_INN') {

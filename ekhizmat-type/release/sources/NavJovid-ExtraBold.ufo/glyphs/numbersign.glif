@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="numbersign" format="2">
+  <advance width="691"/>
+  <unicode hex="0023"/>
+  <outline>
+    <contour>
+      <point x="113" y="0" type="line"/>
+      <point x="246" y="0" type="line"/>
+      <point x="266" y="162" type="line"/>
+      <point x="380" y="162" type="line"/>
+      <point x="361" y="0" type="line"/>
+      <point x="491" y="0" type="line"/>
+      <point x="512" y="162" type="line"/>
+      <point x="619" y="162" type="line"/>
+      <point x="619" y="303" type="line"/>
+      <point x="528" y="303" type="line"/>
+      <point x="540" y="404" type="line"/>
+      <point x="648" y="404" type="line"/>
+      <point x="648" y="545" type="line"/>
+      <point x="557" y="545" type="line"/>
+      <point x="578" y="708" type="line"/>
+      <point x="447" y="708" type="line"/>
+      <point x="426" y="545" type="line"/>
+      <point x="311" y="545" type="line"/>
+      <point x="330" y="708" type="line"/>
+      <point x="200" y="708" type="line"/>
+      <point x="179" y="545" type="line"/>
+      <point x="71" y="545" type="line"/>
+      <point x="71" y="404" type="line"/>
+      <point x="162" y="404" type="line"/>
+      <point x="150" y="303" type="line"/>
+      <point x="43" y="303" type="line"/>
+      <point x="43" y="162" type="line"/>
+      <point x="134" y="162" type="line"/>
+    </contour>
+    <contour>
+      <point x="281" y="303" type="line"/>
+      <point x="294" y="404" type="line"/>
+      <point x="409" y="404" type="line"/>
+      <point x="397" y="303" type="line"/>
+    </contour>
+  </outline>
+</glyph>

@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="I.barred" format="2">
+  <advance width="542"/>
+  <unicode hex="0049"/>
+  <outline>
+    <contour>
+      <point x="56" y="0" type="line"/>
+      <point x="486" y="0" type="line"/>
+      <point x="486" y="134" type="line"/>
+      <point x="359" y="134" type="line"/>
+      <point x="359" y="574" type="line"/>
+      <point x="486" y="574" type="line"/>
+      <point x="486" y="708" type="line"/>
+      <point x="56" y="708" type="line"/>
+      <point x="56" y="574" type="line"/>
+      <point x="183" y="574" type="line"/>
+      <point x="183" y="134" type="line"/>
+      <point x="56" y="134" type="line"/>
+    </contour>
+  </outline>
+</glyph>

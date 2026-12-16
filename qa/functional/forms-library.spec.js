@@ -14,7 +14,7 @@ test('Forms registry highlights its navigation row and has a medium title', asyn
   const selected = page.locator('aside [aria-current=page]');
   await expect(selected).toHaveText('Формы');
   await expect(selected).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(page.locator('h1')).toHaveCSS('font-weight', '500');
+  await expect(page.locator('h1')).toHaveCSS('font-weight', '530');
 });
 
 test('Forms status filters and full text search compose and reset', async ({ page }) => {

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="threeeighths" format="2">
+  <advance width="778"/>
+  <unicode hex="215C"/>
+  <outline>
+    <component base="three.numr" xOffset="15"/>
+    <component base="fraction" xOffset="165"/>
+    <component base="eight.numr" xOffset="504" yOffset="-328"/>
+  </outline>
+</glyph>

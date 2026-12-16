@@ -13,12 +13,12 @@
    себя. Итоги в карточках не хранятся, а складываются из строк таблицы
    (centerTotals) — иначе они разойдутся (правило 49).
    ============================================================ */
-import { h, mount, icon, statusIcon, titleAlignedCell, drawerLayer, filterSelect } from '../ui.js';
+import { h, mount, icon, scene, statusIcon, titleAlignedCell, drawerLayer, filterSelect } from '../ui.js';
 import { t } from '../i18n.js';
 import { TSON_DASHBOARD, visitsOf } from '../mock/data.js';
 import { fmtMinutes } from '../format.js';
 import { getCenterContext } from '../role.js';
-import { queue } from '../mock/api.js';
+import { queue, shift } from '../mock/api.js';
 
 const statusTone = { serving: 'success', break: 'warning', closed: 'danger' };
 
@@ -124,7 +124,7 @@ export function renderDashboardCenter(host) {
   function onScenario(e) { mode = e.detail || 'normal'; draw(); }
 
   function draw() {
-    const d = TSON_DASHBOARD.center;
+    const d = { ...TSON_DASHBOARD.center, windows: shift.windows() };
 
     if (mode === 'loading') {
       mount(host, h('div', { class: 'canvas dashboard' },
@@ -140,11 +140,11 @@ export function renderDashboardCenter(host) {
       mount(host, h('div', { class: 'canvas dashboard' },
         dashboardHeader(d),
         h('div', { class: 'panel dashboard-state' },
-          icon(isError ? 'info' : 'history', { size: 48 }),
+          scene(isError ? 'state-no-connection' : 'state-empty'),
           h('h2', { class: 'h3' }, t(isError ? 'dash.center.errorText' : 'dash.center.emptyText')),
           h('button', {
             class: 'btn btn--primary',
-            onClick: () => { mode = 'normal'; draw(); },
+            onClick: () => { if (!isError) { period = 'today'; writePeriod(period); } mode = 'normal'; draw(); },
           }, t(isError ? 'dash.center.retry' : 'dash.center.today')))));
       return;
     }

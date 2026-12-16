@@ -20,22 +20,22 @@ const uppercaseTextTransform = /text-transform\s*:\s*uppercase\b/i;
 const loginWordmarkFile = 'design-system/css/patterns.css';
 const loginWordmarkTracking = /\.login__brand\s+b[\s\S]{0,120}\{[^}]*letter-spacing\s*:\s*-0\.02em(?:\s*!important)?\s*;/;
 const heroTitleFile = 'apps/citizen/app.css';
-const heroTitleTracking = /#heroTitle[\s\S]{0,80}\{[^}]*letter-spacing\s*:\s*-0\.02em\s*;/;
+const heroTitleTracking = /#heroTitle[\s\S]{0,80}\{[^}]*letter-spacing\s*:\s*-0\.01em\s*;/;
 const trackingExceptions = [
-  { file: loginWordmarkFile, selector: /\.login__brand\s+b\b/ },
-  { file: heroTitleFile, selector: /#heroTitle\b/ },
+  { file: loginWordmarkFile, selector: /\.login__brand\s+b\b/, value: '-0.02em' },
+  { file: heroTitleFile, selector: /#heroTitle\b/, value: '-0.01em' },
 ];
 
 function stripTrackingExceptions(file, source) {
   const normalized = file.replaceAll('\\', '/');
   const allowed = trackingExceptions.filter(({ file: path }) => normalized === path || normalized.endsWith(`/${path}`));
   if (!allowed.length) return source;
-  return source.replace(/letter-spacing\s*:\s*-0\.02em(?:\s*!important)?\s*;/g, (match, offset) => {
+  return source.replace(/letter-spacing\s*:\s*(-0\.0[12]em)(?:\s*!important)?\s*;/g, (match, spacing, offset) => {
     const before = source.slice(0, offset);
     const open = before.lastIndexOf('{');
     const prevClose = before.lastIndexOf('}', open);
     const selector = before.slice(prevClose + 1, open);
-    return allowed.some(({ selector: pattern }) => pattern.test(selector)) ? '' : match;
+    return allowed.some(({ selector: pattern, value }) => value === spacing && pattern.test(selector)) ? '' : match;
   });
 }
 
@@ -71,11 +71,11 @@ if (!loginWordmarkTracking.test(patternsCss)) {
 }
 const citizenCss = await readFile(heroTitleFile, 'utf8');
 if (!heroTitleTracking.test(citizenCss)) {
-  errors.push(`${heroTitleFile}: #heroTitle must keep letter-spacing: -0.02em (display-title exception)`);
+  errors.push(`${heroTitleFile}: #heroTitle must keep letter-spacing: -0.01em (display-title exception)`);
 }
 
-const sharedTypeTokens = await readFile('design-system/tokens/type.css', 'utf8');
-if (!/--tracking\s*:\s*0\s*;/.test(sharedTypeTokens)) errors.push('design-system/tokens/type.css: --tracking must remain 0');
+const sharedTypeTokens = await readFile('design-system/tokens/type-scale.css', 'utf8');
+if (!/--tracking\s*:\s*0\s*;/.test(sharedTypeTokens)) errors.push('design-system/tokens/type-scale.css: --tracking must remain 0');
 
 const htmlFiles = ['index.html', ...await files('citizen', '.html'), ...await files('tson', '.html'), ...await files('ministry', '.html'), ...await files('admin', '.html')];
 for (const file of htmlFiles) {

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="M" format="2">
+  <advance width="849"/>
+  <unicode hex="004D"/>
+  <outline>
+    <contour>
+      <point x="84" y="0" type="line"/>
+      <point x="155" y="0" type="line"/>
+      <point x="155" y="576" type="line"/>
+      <point x="397" y="0" type="line"/>
+      <point x="453" y="0" type="line"/>
+      <point x="695" y="576" type="line"/>
+      <point x="695" y="0" type="line"/>
+      <point x="766" y="0" type="line"/>
+      <point x="766" y="707" type="line"/>
+      <point x="675" y="707" type="line"/>
+      <point x="425" y="98" type="line"/>
+      <point x="175" y="707" type="line"/>
+      <point x="84" y="707" type="line"/>
+    </contour>
+  </outline>
+</glyph>

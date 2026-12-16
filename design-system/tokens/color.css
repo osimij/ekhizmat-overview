@@ -101,9 +101,9 @@
   --h-olive-bg: #eff1dc; --h-olive-fg: #687312;
   /* Service pictograms (ekhizmat-icons/ pack 3): curated gouache pairs anchored
      on cornflower blue, botanical leaf green, and sunlit coral.
-     Printed by `node ekhizmat-icons/build.mjs --tokens`; change them there. */
+     Printed by `node ekhizmat-icons/build.mjs --app=v3 --tokens`; change them there. */
   --ic-blue: #517cb6; --ic-blue-2: #a9c4e1;
-  --ic-navy: #2f4d7a; --ic-navy-2: #8ca7cc;
+  --ic-navy: #28529e; --ic-navy-2: #a2c7f6;
   --ic-green: #3daa4a; --ic-green-2: #94d090;
   --ic-coral: #fa5d4e; --ic-coral-2: #fcb5aa;
   --ic-rose: #e36586; --ic-rose-2: #f7b4c6;
@@ -225,7 +225,7 @@
   --h-emerald-bg: #142c1e; --h-emerald-fg: #63ca88;
   --h-olive-bg: #272b14; --h-olive-fg: #b5c45c;
   --ic-blue: #84b4ee; --ic-blue-2: #4a71a3;
-  --ic-navy: #7298cc; --ic-navy-2: #2e4a73;
+  --ic-navy: #86aeff; --ic-navy-2: #355080;
   --ic-green: #74d680; --ic-green-2: #3d8247;
   --ic-coral: #ff887c; --ic-coral-2: #b8534a;
   --ic-rose: #f78fa9; --ic-rose-2: #a85068;
@@ -278,3 +278,38 @@
    neutral elevated surface instead of a competing blue block (see sidebar.css). */
 :root { --nav-selected: var(--blue-tint); }
 [data-theme='dark'] { --nav-selected: #232325; }
+
+/* Offset colours for the pack preview.
+   Printed by node ekhizmat-icons/build.mjs --app=v4 --tokens. */
+.pal-4 {
+  --ic-navy: #28529e; --ic-navy-2: #88b7f3;
+  --ic-sky: #207ae2; --ic-sky-2: #92caff;
+  --ic-indigo: #6057cf; --ic-indigo-2: #afaeff;
+  --ic-rose: #e34268; --ic-rose-2: #ffa9a8;
+  --ic-emerald: #06875d; --ic-emerald-2: #84daba;
+  --ic-violet: #8947bd; --ic-violet-2: #c8a9ef;
+  --ic-teal: #008d89; --ic-teal-2: #85dbd3;
+  --ic-cyan: #0987be; --ic-cyan-2: #8dd9f5;
+  --ic-terra: #e36031; --ic-terra-2: #ffb787;
+  --ic-amber: #d57d09; --ic-amber-2: #ffcd6d;
+  --ic-steel: #456594; --ic-steel-2: #a8c3e7;
+  --ic-gray: #666e83; --ic-gray-2: #bcc5da;
+  --ic-slate: #237894; --ic-slate-2: #94cfdf;
+  --ic-olive: #69922e; --ic-olive-2: #bcdf86;
+}
+[data-theme='dark'] .pal-4 {
+  --ic-navy: #86aeff; --ic-navy-2: #3c5f9c;
+  --ic-sky: #76b8ff; --ic-sky-2: #407dc5;
+  --ic-indigo: #aba4ff; --ic-indigo-2: #655bc0;
+  --ic-rose: #ff859e; --ic-rose-2: #bc5866;
+  --ic-emerald: #58dba2; --ic-emerald-2: #297d69;
+  --ic-violet: #cd9aff; --ic-violet-2: #8655aa;
+  --ic-teal: #53d7c8; --ic-teal-2: #2c8986;
+  --ic-cyan: #69ceff; --ic-cyan-2: #3685ad;
+  --ic-terra: #ff996b; --ic-terra-2: #ba6944;
+  --ic-amber: #ffc055; --ic-amber-2: #bd852b;
+  --ic-steel: #9ebcf1; --ic-steel-2: #5978a4;
+  --ic-gray: #b7bfd5; --ic-gray-2: #717c99;
+  --ic-slate: #7bcbe6; --ic-slate-2: #46839d;
+  --ic-olive: #b4dc72; --ic-olive-2: #6b923e;
+}

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="uni0458.dotless" format="2">
+  <advance width="294"/>
+  <outline>
+    <contour>
+      <point x="-30" y="-185" type="line"/>
+      <point x="9" y="-185" type="line"/>
+      <point x="84" y="-185"/>
+      <point x="166" y="-146"/>
+      <point x="202" y="-68"/>
+      <point x="202" y="-11" type="qcurve"/>
+      <point x="202" y="527" type="line"/>
+      <point x="128" y="527" type="line"/>
+      <point x="128" y="-3" type="line"/>
+      <point x="128" y="-41"/>
+      <point x="110" y="-95"/>
+      <point x="57" y="-124"/>
+      <point x="5" y="-124" type="qcurve"/>
+      <point x="-30" y="-124" type="line"/>
+    </contour>
+  </outline>
+</glyph>

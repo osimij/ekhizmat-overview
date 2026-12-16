@@ -10,7 +10,7 @@
    вкладка не блюрит и не прячет значения — она их не имеет. Данных нет ни в
    DOM, ни в памяти экрана, потому что сервер их не прислал.
    ============================================================ */
-import { h, mount, icon, toast, makeTablist } from '../ui.js';
+import { h, mount, icon, scene, toast, makeTablist } from '../ui.js';
 import { t, errText } from '../i18n.js';
 import { getState, subscribe, dispatch, STEP } from '../store.js';
 import { citizen } from '../mock/api.js';
@@ -34,8 +34,8 @@ export function renderData(host) {
             t('data.accessUntil', { t: fmtTime(Date.now() + ttlLeft()) }))),
         h('button', {
           class: 'btn btn--secondary btn--s',
-          onClick: () => dispatch('GOTO', { step: STEP.CATALOG }),
-        }, icon('chev-l', { size: 20 }), t('data.back'))),
+          onClick: () => dispatch('GOTO', { step: getState().session.returnStep || STEP.CATALOG }),
+        }, icon('chev-l', { size: 20 }), t('common.back'))),
       view.el));
   return view.destroy;
 }
@@ -114,13 +114,23 @@ function dataView({ compact }) {
       paint(id, data);
     } catch (e) {
       if (dead || active !== id) return;
+      if (e.code === 'NOT_FOUND') {
+        mount(paneEl, h('div', { class: 'panel' }, noRecords()));
+        return;
+      }
       mount(paneEl, h('div', { class: 'panel' },
-        h('div', { class: 'banner banner--error' },
+        h('div', { class: 'banner banner--error', role: 'alert' },
           icon('info'),
           h('span', { class: 'banner__text' },
             e.code === 'FORBIDDEN' ? t('data.forbidden') : errText(e)),
           h('button', { class: 'btn btn--ghost btn--s', onClick: () => load(id) }, t('common.retry')))));
     }
+  }
+
+  function noRecords() {
+    return h('div', { class: 'empty', role: 'status' }, scene('state-empty'),
+      h('p', { class: 'empty__title' }, t('desk.noRecords')),
+      h('p', { class: 'empty__hint' }, t('desk.noRecordsHint')));
   }
 
   function paint(id, data) {
@@ -137,7 +147,8 @@ function dataView({ compact }) {
               h('span', { class: 'banner__text' }, t('data.stale', { registry: src?.registry || '' })))
           : null,
 
-        h('div', { class: 'def' }, ...rows),
+        rows.length ? h('div', { class: 'def' }, ...rows)
+          : noRecords(),
 
         src
           ? h('div', { class: 'def__source' },
@@ -150,7 +161,7 @@ function dataView({ compact }) {
   function locked(id) {
     mount(paneEl,
       h('div', { class: 'panel empty' },
-        icon('lock'),
+        scene('account-security'),
         h('span', { class: 'empty__title' }, t('data.lockedTitle')),
         h('span', { class: 'empty__hint' }, t('data.lockedHint', { scope: SCOPES[id].name })),
         h('button', {

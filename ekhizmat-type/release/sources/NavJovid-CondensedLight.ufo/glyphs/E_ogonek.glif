@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="Eogonek" format="2">
+  <advance width="456"/>
+  <unicode hex="0118"/>
+  <outline>
+    <contour>
+      <point x="398" y="-216" type="qcurve"/>
+      <point x="411" y="-216"/>
+      <point x="436" y="-210"/>
+      <point x="448" y="-202" type="qcurve"/>
+      <point x="439" y="-152" type="line"/>
+      <point x="432" y="-157"/>
+      <point x="414" y="-163"/>
+      <point x="406" y="-163" type="qcurve"/>
+      <point x="385" y="-162"/>
+      <point x="359" y="-130"/>
+      <point x="359" y="-100" type="qcurve"/>
+      <point x="359" y="-69"/>
+      <point x="389" y="-17"/>
+      <point x="409" y="0" type="qcurve"/>
+      <point x="422" y="0" type="line"/>
+      <point x="422" y="65" type="line"/>
+      <point x="132" y="65" type="line"/>
+      <point x="132" y="317" type="line"/>
+      <point x="389" y="317" type="line"/>
+      <point x="389" y="383" type="line"/>
+      <point x="132" y="383" type="line"/>
+      <point x="132" y="642" type="line"/>
+      <point x="422" y="642" type="line"/>
+      <point x="422" y="707" type="line"/>
+      <point x="63" y="707" type="line"/>
+      <point x="63" y="0" type="line"/>
+      <point x="353" y="0" type="line"/>
+      <point x="332" y="-18"/>
+      <point x="305" y="-74"/>
+      <point x="305" y="-109" type="qcurve"/>
+      <point x="305" y="-160"/>
+      <point x="355" y="-216"/>
+    </contour>
+  </outline>
+</glyph>

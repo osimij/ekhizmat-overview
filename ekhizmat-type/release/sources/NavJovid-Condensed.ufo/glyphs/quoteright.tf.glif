@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="quoteright.tf" format="2">
+  <advance width="221"/>
+  <outline>
+    <contour>
+      <point x="52" y="532" type="qcurve"/>
+      <point x="74" y="499" type="line"/>
+      <point x="97" y="508"/>
+      <point x="136" y="558"/>
+      <point x="163" y="622"/>
+      <point x="163" y="652" type="qcurve"/>
+      <point x="163" y="690"/>
+      <point x="133" y="732"/>
+      <point x="108" y="732" type="qcurve"/>
+      <point x="88" y="732"/>
+      <point x="56" y="703"/>
+      <point x="56" y="675" type="qcurve"/>
+      <point x="56" y="650"/>
+      <point x="83" y="620"/>
+      <point x="104" y="618" type="qcurve"/>
+      <point x="101" y="602"/>
+      <point x="84" y="570"/>
+      <point x="64" y="542"/>
+    </contour>
+  </outline>
+</glyph>

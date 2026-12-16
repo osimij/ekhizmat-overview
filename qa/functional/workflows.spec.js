@@ -327,7 +327,7 @@ test('Ministry MFA, queue, detail tabs and decision dialogs flow', async ({ page
   expect(ministryLockLayout.padTop).toBe('40px');
   expect(ministryLockLayout.padLeft).toBe('32px');
   expect(ministryLockLayout.titleSize).toBe('24px');
-  expect(ministryLockLayout.titleWeight).toBe('500');
+  expect(ministryLockLayout.titleWeight).toBe('530');
   expect(ministryLockLayout.inputHeight).toBeCloseTo(56, 1);
   expect(ministryLockLayout.buttonHeight).toBeCloseTo(56, 1);
   expect(ministryLockLayout.shellBlurred).toBe(true);
@@ -656,7 +656,7 @@ test('TSON MFA reaches the shift dashboard and exposes operational start', async
   expect(lockLayout.padRight).toBe('32px');
   expect(lockLayout.padBottom).toBe('32px');
   expect(lockLayout.padLeft).toBe('32px');
-  expect(lockLayout.titleWeight).toBe('500');
+  expect(lockLayout.titleWeight).toBe('530');
   expect(lockLayout.titleSize).toBe('24px');
   expect(lockLayout.hintWeight).toBe('400');
   expect(lockLayout.titleLines).toBe(1);
@@ -749,6 +749,7 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   // words, and window 1's row is exactly what its operator saw at home.
   await expect(page.locator('.dashboard-kpis .kpi__label'))
     .toHaveText(['Визиты', 'Заявления', 'Консультации', 'Выдачи', 'Среднее время']);
+  await expect(page.locator('.window-table')).toBeVisible();
   const windowOne = await page.locator('.window-table tbody tr').first()
     .locator('td:nth-child(n+4):not(.data-table__go)').allInnerTexts();
   expect(windowOne.map(text => text.replace(/\s+/g, ' ').trim()))
@@ -866,8 +867,11 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   expect(queueHeadAlignment.direction).toBe('column');
   expect(queueHeadAlignment.leftDifference).toBeLessThan(0.5);
   expect(queueHeadAlignment.captionGap).toBeCloseTo(4, 0);
-  await expect(page.locator('.window-table .status-icon').first())
-    .toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  // Repeated rows use the shared tinted status glyph (§3).
+  const working = page.locator('.window-table .status-icon').first();
+  await expect(working).toHaveAttribute('aria-label', 'Работает');
+  await expect(working).toHaveClass(/status-icon--success/);
+  await expect(working).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(page.locator('.window-table .status-icon[aria-label="Перерыв"] use'))
     .toHaveAttribute('href', '/design-system/assets/icons.svg#i-pause');
   await expect(page.locator('.window-table .status-icon[aria-label="Закрыто"] use'))
@@ -1033,6 +1037,9 @@ test('TSON demo: any unknown number can continue down the registered path', asyn
   await identify.getByRole('button', { name: 'Отправить код' }).click();
   const cells = identify.locator('.otp__cell');
   for (let index = 0; index < 6; index += 1) await cells.nth(index).fill(String(index + 2));
+  await expect(page).toHaveURL(/#\/choose/);
+  await expect(page.locator('.sessionbar__who')).toHaveCount(0);
+  await page.locator('.s-catalog__ticket .btn').click();
   await expect(page).toHaveURL(/#\/consent/);
 });
 

@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="W_alt" format="2">
+  <advance width="697"/>
+  <outline>
+    <contour>
+      <point x="145" y="0" type="line"/>
+      <point x="265" y="0" type="line"/>
+      <point x="350" y="417" type="line"/>
+      <point x="436" y="0" type="line"/>
+      <point x="552" y="0" type="line"/>
+      <point x="689" y="707" type="line"/>
+      <point x="602" y="707" type="line"/>
+      <point x="493" y="75" type="line"/>
+      <point x="398" y="538" type="line"/>
+      <point x="305" y="538" type="line"/>
+      <point x="209" y="75" type="line"/>
+      <point x="98" y="707" type="line"/>
+      <point x="8" y="707" type="line"/>
+    </contour>
+  </outline>
+</glyph>
