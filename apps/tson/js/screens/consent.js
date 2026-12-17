@@ -13,7 +13,7 @@
    уводит на S4, и играть было бы уже негде и некому.
    ============================================================ */
 import { h, mount, icon, ring, toast, mmss } from '../ui.js';
-import { t, errText } from '../i18n.js';
+import { t, errText, serviceTitle } from '../i18n.js';
 import { dispatch, getState, subscribe } from '../store.js';
 import { consent, sim } from '../mock/api.js';
 import { countdown } from '../clock.js';
@@ -88,18 +88,22 @@ export function renderConsent(host) {
     }, t('desk.grant'));
     const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
 
+    const via = t(`consent.via.${st.identify?.method || 'qr'}`);
+    const service = SERVICE[st.identify?.service];
     mount(card,
-      r,
-      h('h1', { class: 'h2--card s-consent__title' }, t('consent.waiting')),
-      h('p', { class: 'small' }, `${st.identify?.maskedName || ''} · ${t(`consent.via.${st.identify?.method || 'qr'}`)}`),
-      st.identify?.service ? h('h2', { class: 'h3' }, SERVICE[st.identify.service].name) : null,
-      scopeList(st.consent?.scopes || []),
-      h('p', { class: 'small ink-faint s-consent__note' }, t('consent.note')),
+      h('header', { class: 's-consent__head' },
+        h('div', {},
+          h('h1', { class: 's-consent__title' }, t('consent.waiting')),
+          h('p', { class: 's-consent__who' }, [st.identify?.maskedName, via].filter(Boolean).join(' · '))),
+        r),
+      h('p', { class: 's-consent__instruction' }, t('consent.instruction')),
+      scopeList(st.consent?.scopes || [], service),
+      h('p', { class: 's-consent__note' }, icon('lock', { size: 16 }), t('consent.privacy')),
       live,
-      h('div', { class: 'row g-2' }, h('span', { class: 'demo-data-badge' }, t('identify.demoBadge')), demo),
-      h('div', { class: 'row center g-3 s-consent__foot' },
-        h('button', { class: 'btn btn--ghost', onClick: retry }, icon('refresh', { size: 20 }), t('consent.resend')),
-        h('button', { class: 'btn btn--danger', onClick: () => dispatch('CANCEL') }, t('common.cancelVisit'))));
+      h('div', { class: 's-consent__foot' },
+        h('button', { class: 'btn btn--primary', onClick: retry }, icon('refresh', { size: 20 }), t('consent.resend')),
+        h('button', { class: 'btn btn--ghost', onClick: () => dispatch('CANCEL') }, t('common.cancelVisit'))),
+      h('div', { class: 's-consent__demo demo-row' }, h('span', {}, t('identify.demoBadge')), demo));
 
     request(r, live, demo);
   }
@@ -211,11 +215,12 @@ export function renderConsent(host) {
 }
 
 /* «БУДЕТ ДОСТУПНО ОПЕРАТОРУ» — не данные, а список того, что откроется. */
-function scopeList(ids) {
-  return h('div', { class: 's-consent__scopes stack g-2' },
-    h('span', { class: 'label' }, t('consent.willBeAvailable')),
-    h('div', { class: 'check-list' },
-      ...ids.map(id => h('div', { class: 'check-item check-item--done' },
-        icon('check'),
-        h('span', {}, SCOPES[id]?.name || id)))));
+function scopeList(ids, service) {
+  const icons = { profile: 'user', documents: 'doc', address: 'pin', family: 'users', vehicles: 'cat-transport', income: 'wallet' };
+  return h('section', { class: 's-consent__scopes' },
+    service ? h('h2', { class: 'h3' }, serviceTitle(service)) : null,
+    h('p', { class: 's-consent__label' }, t('consent.willBeAvailable')),
+    h('ul', {}, ...ids.map(id => h('li', {},
+      icon(icons[id] || 'doc', { size: 20 }),
+      h('span', {}, SCOPES[id] ? t(`consent.scope.${id}`) : id)))));
 }

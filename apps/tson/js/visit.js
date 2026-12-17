@@ -94,7 +94,7 @@ export function actionGroup(actions, { busy = null, onRun, kbd = {} } = {}) {
         icon('info', { size: 16 }), h('span', {}, reasonText(a.reason))));
     }
     return h('button', {
-      class: `btn ${primary ? 'btn--primary btn--l' : 'btn--secondary'} visit-actions__btn`,
+      class: `btn ${primary ? 'btn--primary' : 'btn--secondary'} visit-actions__btn`,
       type: 'button',
       dataset: { action: a.id },
       'aria-disabled': off ? 'true' : null,

@@ -15,6 +15,7 @@
 
 export const LIFE = [
   { id:"wedding", hue:"rose", art:"service-marriage", glyph:"i-rings", home:1, next:["baby", "home", "move"],
+    cta:{ tg:"Аз куҷо сар кунем?", ru:"С чего нам начать?", en:"Where do we start?" },
     kw:"свадьба свадьбу свадьбе брак жениться замуж загс тӯй тӯйро никоҳ издивоҷ wedding marriage marry",
     t:{ tg:"Тӯйро ба нақша мегирем", ru:"Планируем свадьбу", en:"Planning a wedding" },
     p:{ tg:"САҲШ, хизматҳои тиббӣ ва маълумотномаҳои муфид", ru:"ЗАГС, медицинские услуги и полезные справки", en:"Civil registry, medical check and useful certificates" },
@@ -69,6 +70,7 @@ export const LIFE = [
     ] },
 
   { id:"baby", hue:"sky", art:"life-new-baby", glyph:"i-baby", home:2, next:["kindergarten", "wedding", "move"],
+    cta:{ tg:"Аввал чӣ кор кунам?", ru:"Что оформить первым?", en:"What do I need first?" },
     kw:"ребенок ребёнок родился рождение малыш свидетельство о рождении пособие кӯдак фарзанд таваллуд baby born birth child",
     t:{ tg:"Фарзанддор шудам", ru:"У меня родился ребёнок", en:"I just had a baby" },
     p:{ tg:"Шаҳодатнома, рақами андоз ва кумакпулӣ", ru:"Свидетельство, ИНН и пособие", en:"Certificate, taxpayer ID and child benefit" },
@@ -117,6 +119,7 @@ export const LIFE = [
     ] },
 
   { id:"biz", hue:"green", art:"service-business-trade", glyph:"i-biz", home:3, next:["home", "car", "abroad"],
+    cta:{ tg:"Аз куҷо сар кунам?", ru:"С чего начать?", en:"Where do I start?" },
     kw:"бизнес ип предприниматель открыть фирма регистрация бизнеса тиҷорат тичорат соҳибкор business company startup sole proprietor",
     t:{ tg:"Тиҷорат мекушоям", ru:"Открываю бизнес", en:"I'm starting a business" },
     p:{ tg:"Бақайдгирӣ, андоз ва суратҳисоби бонкӣ", ru:"Регистрация, налоги и банковский счёт", en:"Registration, taxes and a bank account" },
@@ -227,7 +230,8 @@ export const LIFE = [
              { cat:"health", re:/^Личная медицинская книжка/, t:{ tg:"Дафтарчаи шахсии тиббӣ", ru:"Личная медицинская книжка", en:"Health record book" } }] }
     ] },
 
-  { id:"ret", hue:"amber", art:"service-pension", glyph:"i-retire", home:5, next:["home", "move", "lost"],
+  { id:"ret", hue:"gray", ink:"slate", art:"service-pension", glyph:"i-retire", home:5, next:["home", "move", "lost"],
+    cta:{ tg:"Чӣ тавр нафақа гирам?", ru:"Как оформить пенсию?", en:"How do I apply?" },
     kw:"пенсия пенсию стаж выход на пенсию нафақа собиқа pension retire retirement",
     t:{ tg:"Ба нафақа мебароям", ru:"Выхожу на пенсию", en:"I'm retiring" },
     p:{ tg:"Ҳисоби собиқа ва таъини нафақа", ru:"Расчёт стажа и оформление пенсии", en:"Work record check and pension setup" },
@@ -255,6 +259,7 @@ export const LIFE = [
     ] },
 
   { id:"home", hue:"teal", art:"service-housing-utilities", glyph:"i-cat-land", home:6, next:["move", "wedding", "biz"],
+    cta:{ tg:"Чӣ лозим аст?", ru:"Какие нужны документы?", en:"What papers do I need?" },
     kw:"квартира квартиру жильё жилье дом купить недвижимость нотариус манзил хона амвол home house apartment property buy",
     t:{ tg:"Манзил мехарам", ru:"Покупаю жильё", en:"I'm buying a home" },
     p:{ tg:"Бақайдгирии моликият, нотариус ва андози амвол", ru:"Регистрация права, нотариус и налог", en:"Title registration, notary and property tax" },
@@ -289,6 +294,7 @@ export const LIFE = [
     ] },
 
   { id:"car", hue:"indigo", art:"service-transport-roads", glyph:"i-cat-transport", home:4, next:["home", "move", "lost"],
+    cta:{ tg:"Чӣ тавр ба қайд гирам?", ru:"Как поставить на учёт?", en:"How do I register it?" },
     kw:"машина машину автомобиль купить регистрация авто госномер техосмотр мошин автомобил car vehicle buy plates inspection",
     t:{ tg:"Автомобил мехарам", ru:"Покупаю автомобиль", en:"I'm buying a car" },
     p:{ tg:"Бақайдгирӣ, муоинаи техникӣ ва рақами давлатӣ", ru:"Регистрация, техосмотр и госномера", en:"Registration, inspection and number plates" },

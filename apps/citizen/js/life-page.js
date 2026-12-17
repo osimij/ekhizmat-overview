@@ -11,14 +11,20 @@ import { LIFE } from './life-data.js';
 const SPRITE = "/design-system/assets/icons.svg#";
 const ART = "/design-system/assets/illustrations.svg#ill-";
 const icon = (name, cls) => `<svg${cls ? ` class="${cls}"` : ""} aria-hidden="true"><use href="${SPRITE}${name}"/></svg>`;
-const art = (name, cls) => `<svg class="ekh-ill${cls ? " " + cls : ""}" aria-hidden="true" focusable="false"><use href="${ART}${name}"/></svg>`;
+const spriteArt = (name, cls) => `<svg class="ekh-ill${cls ? " " + cls : ""}" aria-hidden="true" focusable="false"><use href="${ART}${name}"/></svg>`;
+
+function art(l, cls){
+  if (!l.home) return spriteArt(l.art, cls);
+  const src = new URL(`../assets/life/${l.id}.webp`, import.meta.url).href;
+  return `<img class="${cls}" src="${src}" alt="" decoding="async">`;
+}
 
 const COPY = {
-  tg:{ crumbs:"Роҳи саҳифа", home:"Асосӣ", lead:"Хизматҳое, ки одатан якҷоя лозим мешаванд — қадам ба қадам ва бо ҳамон тартибе, ки ба шумо лозим мешаванд.",
+  tg:{ details:"Муфассал", crumbs:"Роҳи саҳифа", home:"Асосӣ", lead:"Хизматҳое, ки одатан якҷоя лозим мешаванд — қадам ба қадам ва бо ҳамон тартибе, ки ба шумо лозим мешаванд.",
        toc:"Мундариҷа", step:"Қадами {n}", need:"Лозим мешавад", services:"Хизматҳо", faq:"Донистан муфид аст", more:"Дигар лаҳзаҳои зиндагӣ", kind:"Лаҳзаи зиндагӣ" },
-  ru:{ crumbs:"Навигационная цепочка", home:"Главная", lead:"Услуги, которые обычно нужны вместе, — по шагам и в том порядке, в котором они понадобятся.",
+  ru:{ details:"Подробнее", crumbs:"Навигационная цепочка", home:"Главная", lead:"Услуги, которые обычно нужны вместе, — по шагам и в том порядке, в котором они понадобятся.",
        toc:"Содержание", step:"Шаг {n}", need:"Понадобится", services:"Услуги", faq:"Полезно знать", more:"Другие жизненные ситуации", kind:"Жизненная ситуация" },
-  en:{ crumbs:"Breadcrumb", home:"Home", lead:"Services you usually need together — step by step, in the order you'll need them.",
+  en:{ details:"View details", crumbs:"Breadcrumb", home:"Home", lead:"Services you usually need together — step by step, in the order you'll need them.",
        toc:"Contents", step:"Step {n}", need:"You'll need", services:"Services", faq:"Good to know", more:"Other life moments", kind:"Life moment" }
 };
 
@@ -37,16 +43,131 @@ export function initLifePage(ctx){
   const byId = id => LIFE.find(l => l.id === id) || null;
 
   /* ---------- the card: the home row, the full list and «other situations» share it ---------- */
-  function cardHtml(l){
+  function cardTitle(title){
+    // Split only at ordinary spaces so short words stay with the next word.
+    const text = bind(pick(title));
+    const middle = text.length / 2;
+    const before = text.lastIndexOf(" ", middle);
+    const after = text.indexOf(" ", middle);
+    const split = before < 0 || (after >= 0 && after - middle < middle - before) ? after : before;
+    return esc(split < 0 ? text : text.slice(0, split) + "\n" + text.slice(split + 1));
+  }
+  function cardHtml(l, onHome = false){
     return `<a class="moment" href="#/life/${l.id}" data-route ` +
-      `style="--moment-tint:var(--h-${l.hue}-bg); --moment-accent:var(--ic-${l.hue}-2)">` +
-      `<span class="moment-copy"><span class="moment-title">${say(l.t)}</span><span class="moment-text">${say(l.p)}</span></span>` +
-      art(l.art, "moment-art") +
+      `style="--moment-tint:var(--h-${l.hue}-bg); --moment-accent:var(--ic-${l.hue}-2); --moment-hue:var(--h-${l.ink || l.hue}-fg)">` +
+      `<span class="moment-copy"><span class="moment-title">${onHome ? say(l.t) : cardTitle(l.t)}</span><span class="moment-text">${say(l.p)}</span></span>` +
+      `<span class="btn btn-sm moment-cta">${onHome ? say(l.cta) : C().details}${icon("i-chev-r")}</span>` +
+      art(l, "moment-art") +
     `</a>`;
   }
+  const row = $("#moments");
+  const nav = $("#momSect .moments-nav");
+  const [prev, next] = nav.children;
+  let glide = null, settleTimer, touching = false;
+  const railEnd = () => row.scrollWidth - row.clientWidth;
+  function cardStep(){
+    const [first, second] = row.children;
+    return second ? second.getBoundingClientRect().left - first.getBoundingClientRect().left : 0;
+  }
+  function syncRail(){
+    const end = railEnd();
+    const position = glide?.target ?? row.scrollLeft;
+    nav.hidden = end <= 1;
+    prev.disabled = position <= 1;
+    next.disabled = position >= end - 1;
+  }
+  function stopGlide(){
+    clearTimeout(settleTimer);
+    if (glide) cancelAnimationFrame(glide.frame);
+    glide = null;
+  }
+  function moveTo(index, step){
+    const start = row.scrollLeft;
+    const target = Math.max(0, Math.min(railEnd(), index * step));
+    const distance = target - start;
+    const velocity = glide?.velocity ?? 0;
+    stopGlide();
+    const timing = getComputedStyle(row).getPropertyValue('--t-carousel').trim();
+    const duration = parseFloat(timing) * (timing.endsWith('ms') ? 1 : 1000);
+    if (Math.abs(distance) < 1 || !duration || ctx.reduceMotion()){
+      row.scrollLeft = target;
+      syncRail();
+      return;
+    }
+    // Short corrections settle faster. Carry forward speed on repeated
+    // clicks, limiting the initial slope so the card cannot overshoot.
+    const ms = duration * Math.min(1.4, Math.sqrt(Math.abs(distance) / step));
+    const slope = Math.max(0, Math.min(3, velocity * ms / distance));
+    const from = performance.now();
+    glide = { target, velocity, frame: requestAnimationFrame(tick) };
+    syncRail();
+    function tick(now){
+      const t = ctx.reduceMotion() ? 1 : Math.max(0, Math.min(1, (now - from) / ms));
+      const rest = 1 - t;
+      // Cubic interpolation ends at zero speed.
+      row.scrollLeft = start + distance * (t*t*(3 - 2*t) + slope*t*rest*rest);
+      if (t < 1){
+        glide.velocity = distance / ms * rest * (6*t + slope*(1 - 3*t));
+        glide.frame = requestAnimationFrame(tick);
+      } else {
+        glide = null;
+        syncRail();
+      }
+    }
+  }
+  function turn(direction){
+    const step = cardStep();
+    if (!step) return;
+    const position = (glide?.target ?? row.scrollLeft) / step;
+    moveTo(Math.round(position) + direction, step);
+  }
+  // Keep trackpad and touch inertia native. Align only after input and
+  // momentum both go quiet, never while a finger is resting on the row.
+  function settleLater(){
+    clearTimeout(settleTimer);
+    if (touching || glide) return;
+    settleTimer = setTimeout(() => {
+      const step = cardStep();
+      if (step) moveTo(Math.round(row.scrollLeft / step), step);
+    }, 120);
+  }
+  prev.addEventListener('click', () => turn(-1));
+  next.addEventListener('click', () => turn(1));
+  row.addEventListener('wheel', event => {
+    if (!event.deltaX && !event.shiftKey) return;
+    stopGlide();
+    settleLater();
+  }, { passive:true });
+  row.addEventListener('touchstart', () => {
+    touching = true;
+    stopGlide();
+  }, { passive:true });
+  for (const type of ['touchend', 'touchcancel']){
+    row.addEventListener(type, event => {
+      touching = event.touches.length > 0;
+      settleLater();
+    }, { passive:true });
+  }
+  row.addEventListener('scroll', () => {
+    if (glide) return;
+    syncRail();
+    settleLater();
+  }, { passive:true });
+  new ResizeObserver(() => {
+    stopGlide();
+    syncRail();
+    settleLater();
+  }).observe(row);
   function renderHome(){
-    const row = $("#moments");
-    if (row) row.innerHTML = LIFE.filter(l => l.home).sort((a, b) => a.home - b.home).map(cardHtml).join("");
+    const labels = {
+      tg:["Лаҳзаи қаблӣ", "Лаҳзаи баъдӣ"],
+      ru:["Предыдущая ситуация", "Следующая ситуация"],
+      en:["Previous life event", "Next life event"]
+    }[lang()] || ["Қаблӣ", "Баъдӣ"];
+    prev.setAttribute('aria-label', labels[0]);
+    next.setAttribute('aria-label', labels[1]);
+    row.innerHTML = LIFE.filter(l => l.home).sort((a, b) => a.home - b.home).map(l => cardHtml(l, true)).join("");
+    requestAnimationFrame(syncRail);
   }
 
   const crumbs = trail => `<nav class="ekh-crumbs" aria-label="${esc(C().crumbs)}"><ol>` +
@@ -60,7 +181,7 @@ export function initLifePage(ctx){
         `<div class="life-hero__copy">${crumbs([["#/", c.home]])}` +
           `<h1 id="lifeTitle">${esc(ctx.t("mom.t"))}</h1><p class="life-hero__lead">${esc(c.lead)}</p></div>` +
       `</div></div>` +
-      `<div class="life-wrap life-all"><div class="moments" id="lifeAll">${LIFE.map(cardHtml).join("")}</div></div>`;
+      `<div class="life-wrap life-all"><div class="moments" id="lifeAll">${LIFE.map(l => cardHtml(l)).join("")}</div></div>`;
   }
 
   /* ---------- one step's services: the registry overview, or a built flow ---------- */
@@ -116,7 +237,7 @@ export function initLifePage(ctx){
           `<p class="life-hero__lead">${say(l.lead)}</p>` +
           (l.act ? `<div class="life-hero__act"><a class="btn btn-pri" href="${l.act.href}" data-route>${say(l.act.t)}</a><span>${say(l.act.meta)}</span></div>` : "") +
         `</div>` +
-        art(l.art, "life-hero__art") +
+        art(l, "life-hero__art") +
       `</div></div>` +
       `<div class="life-wrap prof-grid life-grid">` +
         `<nav class="prof-nav life-toc" aria-label="${esc(c.toc)}">` +
@@ -132,7 +253,7 @@ export function initLifePage(ctx){
               `<div class="ekh-disclosure__body"><p>${say(f.a)}</p></div></details>`).join("") +
             `</div></section>` : "") +
           `<section class="life-more" aria-labelledby="life-more-h"><h2 id="life-more-h">${esc(c.more)}</h2>` +
-            `<div class="moments life-more__grid">${l.next.map(byId).filter(Boolean).map(cardHtml).join("")}</div></section>` +
+            `<div class="moments life-more__grid">${l.next.map(byId).filter(Boolean).map(l => cardHtml(l)).join("")}</div></section>` +
         `</div>` +
       `</div>`;
     syncToc();

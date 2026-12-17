@@ -80,6 +80,12 @@ export function t(key, vars) {
   return s;
 }
 
+/* На талоне и в запросе согласия показываем одно название услуги. */
+export function serviceTitle(service) {
+  if (!service) return '';
+  return dict[`service.name.${service.id}`] || service.name || '';
+}
+
 /* Имя центра в подписи привязки: полные слова («район Сино» / «ноҳияи Сино»),
    не телеграфное «р-н». Словарь по id, чтобы смена языка не оставляла русский
    снимок из BIND_OK. */

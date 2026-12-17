@@ -1,11 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-/* The home's «three steps» band, signed out: the steps as folder tabs, each
-   opening a cropped piece of the real interface, and one round on first sight
-   (apps/citizen/js/home-start.js, design guide §3 Citizen home — getting started). */
-
-const selectedStep = page => page.locator('#start [role="tab"][aria-selected="true"]');
-
 async function openHome(page) {
   await page.goto('/citizen/?lang=ru&theme=light');
 }
@@ -25,75 +19,96 @@ test('the band sits between the life situations and the news, and is gone once s
   await expect(page.locator('#startSect')).toBeHidden();
 });
 
-test('the steps are a vertical tablist: click and arrows open one panel at a time, at one height', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.setViewportSize({ width: 1440, height: 900 });
+for (const [width, lang, theme] of [[1440, 'ru', 'light'], [960, 'tg', 'dark'], [620, 'en', 'light'], [360, 'tg', 'dark']]) {
+  test(`all steps stay visible with two dotted connectors at ${width}px (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 680 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(`/citizen/?lang=${lang}&theme=${theme}`);
+    const band = page.locator('#start');
+    await band.scrollIntoViewIfNeeded();
+    await expect(band.getByRole('tab')).toHaveCount(0);
+    await expect(band.getByRole('listitem')).toHaveCount(3);
+    await expect(band.locator('h3:visible')).toHaveCount(3);
+    const descriptions = band.locator('.start-steps p:visible');
+    await expect(descriptions).toHaveCount(3);
+    const compact = await descriptions.evaluateAll(nodes => nodes.every(node => {
+      const fontSize = parseFloat(getComputedStyle(node).fontSize);
+      return node.getBoundingClientRect().width <= 18 * fontSize && node.scrollWidth <= node.clientWidth;
+    }));
+    expect(compact).toBe(true);
+    await expect(band.getByRole('link')).toHaveCount(2);
+    const numbers = band.locator('.start-n');
+    await expect(numbers).toHaveText(['01', '02', '03']);
+    await expect(numbers.first()).toHaveCSS('border-right-width', '1px');
+    await expect(numbers.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const stops = await band.locator('.start-meta').evaluateAll(nodes => nodes.map(node => {
+      const line = getComputedStyle(node, '::after');
+      const { x, y } = node.getBoundingClientRect();
+      return { x, y, dots: line.backgroundImage.includes('radial-gradient'), repeat: line.backgroundRepeat };
+    }));
+    expect(stops.map(s => s.dots)).toEqual([true, true, false]);
+    for (const stop of stops.slice(0, 2)) {
+      expect(stop.repeat).toBe(width > 850 ? 'space no-repeat' : 'no-repeat space');
+    }
+    const axis = width > 850 ? 'x' : 'y';
+    expect(stops[0][axis]).toBeLessThan(stops[1][axis]);
+    expect(stops[1][axis]).toBeLessThan(stops[2][axis]);
+    expect(await band.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+}
+
+test('sign-in opens the real dialog and identity help leads to the guide', async ({ page }) => {
   await openHome(page);
-  const tabs = page.locator('#start [role="tab"]');
-  const folder = page.locator('.start-folder');
-  await expect(tabs).toHaveCount(3);
-  await expect(page.locator('#start [role="tablist"]')).toHaveAttribute('aria-orientation', 'vertical');
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab1');
-  await expect(page.locator('#startPanel1')).toBeVisible();
-  await expect(page.locator('#startLogin')).toBeVisible();
-  const height = await folder.evaluate(el => el.offsetHeight);
-
-  await tabs.nth(0).focus();
-  await page.keyboard.press('ArrowDown');
-  await expect(tabs.nth(1)).toBeFocused();
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab2');
-  await expect(page.locator('#startPanel2')).toBeVisible();
-  await expect(page.locator('#startPanel1')).toBeHidden();
-  await page.keyboard.press('End');
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab3');
-  await expect(tabs.nth(0)).toHaveAttribute('tabindex', '-1');
-  await expect(tabs.nth(2)).toHaveAttribute('tabindex', '0');
-  /* every panel shares one grid cell; at most 1px of reflow when the wallet's
-     heavier weight is first downloaded (a hidden panel's text loads no font) */
-  expect(Math.abs(await folder.evaluate(el => el.offsetHeight) - height)).toBeLessThanOrEqual(1);
-
-  await tabs.nth(1).click();
-  await expect(page.locator('#startPanel2')).toBeVisible();
-  /* the chosen number is the selected well: solid blue, white digit */
-  await expect.poll(() => page.locator('#startTab2 .start-n').evaluate(el => {
-    const s = getComputedStyle(el);
-    return [s.backgroundColor, s.color];
-  })).toEqual(['rgb(0, 145, 255)', 'rgb(255, 255, 255)']);
+  await page.locator('#startLogin').click();
+  await expect(page.locator('#loginPhone')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#loginPhone')).toBeHidden();
+  await page.locator('#start').getByRole('link').last().click();
+  await expect(page).toHaveURL(/#\/help\/sign-in$/);
 });
 
-test('on first sight the folder turns through the steps once, then waits on step one', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openHome(page);
-  await page.addStyleTag({ content: '.start{--start-dwell:.4s}' });
-  await expect(page.locator('#start')).not.toHaveClass(/is-touring/);
-  await page.locator('.start-folder').scrollIntoViewIfNeeded();
-  await expect(page.locator('#start')).toHaveClass(/is-touring/);
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab2');
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab3');
-  await expect(page.locator('#start')).not.toHaveClass(/is-touring/);
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab1');
-  /* once only: it stays on step one */
-  await page.waitForTimeout(1200);
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab1');
-});
-
-test('a click hands the band to the citizen, and reduced motion never starts the round', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await openHome(page);
-  await page.addStyleTag({ content: '.start{--start-dwell:1s}' });
-  await page.locator('.start-folder').scrollIntoViewIfNeeded();
-  await expect(page.locator('#start')).toHaveClass(/is-touring/);
-  await page.locator('#startTab3').click();
-  await expect(page.locator('#start')).not.toHaveClass(/is-touring/);
-  await page.waitForTimeout(1500);
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab3');
-
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  await page.locator('.start-folder').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(600);
-  await expect(page.locator('#start')).not.toHaveClass(/is-touring/);
-  await expect(selectedStep(page)).toHaveAttribute('id', 'startTab1');
-});
+for (const width of [1440, 390]) {
+  test(`phone, dots, passport, dots and folder play in order at ${width}px`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width, height: 880 });
+    await openHome(page);
+    const steps = page.locator('.start-steps');
+    await expect(steps).toHaveClass(/is-waiting/);
+    await steps.scrollIntoViewIfNeeded();
+    await expect(steps).toHaveClass(/is-tracing/);
+    const frames = await steps.evaluate(root => {
+      const animations = root.getAnimations({ subtree: true });
+      const stableColor = getComputedStyle(root.querySelector('.start-meta'), '::after').color;
+      const sequence = animations.filter(a => ['start-sms', 'start-trace', 'pop-open', 'start-file'].includes(a.animationName));
+      animations.forEach(a => a.pause());
+      return sequence.map(a => {
+        const { delay, duration } = a.effect.getTiming();
+        animations.forEach(item => item.currentTime = delay + duration / 2);
+        const clips = [...root.querySelectorAll('.start-meta')].slice(0, 2)
+          .map(el => getComputedStyle(el, '::after').clipPath);
+        const neutral = [...root.querySelectorAll('.start-meta')].slice(0, 2)
+          .every(el => getComputedStyle(el, '::after').color === stableColor);
+        const spring = [a.effect.getTiming(), ...a.effect.getKeyframes()]
+          .some(frame => frame.easing.startsWith('linear('));
+        return { name: a.animationName, delay, end: delay + duration, clips, neutral, spring };
+      });
+    });
+    expect(frames.map(f => f.name)).toEqual(['start-sms', 'start-trace', 'pop-open', 'start-trace', 'start-file']);
+    expect(frames.every(f => f.neutral)).toBe(true);
+    expect(frames.map(f => f.spring)).toEqual([true, false, true, false, true]);
+    frames.slice(1).forEach((frame, i) => expect(frame.delay).toBeCloseTo(frames[i].end));
+    const half = width > 850 ? 'inset(0px 50% 0px 0px)' : 'inset(0px 0px 50%)';
+    expect(frames[1].clips[0]).toBe(half);
+    expect(frames[3].clips).toEqual(['none', half]);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(steps).toHaveClass(/is-waiting/);
+    await steps.scrollIntoViewIfNeeded();
+    await expect(steps).toHaveClass(/is-tracing/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(steps).not.toHaveClass(/is-tracing|is-waiting/);
+    // The shared 0.01ms reduced-motion transitions can remain registered until the next paint.
+    const pending = () => steps.evaluate(el => el.getAnimations({ subtree: true }).map(a => a.effect.getTiming().duration));
+    expect((await pending()).every(duration => duration <= 0.01)).toBe(true);
+    await expect.poll(pending, { timeout: 500 }).toEqual([]);
+  });
+}

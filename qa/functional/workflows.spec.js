@@ -547,22 +547,22 @@ test('TSON MFA reaches the shift dashboard and exposes operational start', async
   await lookup.fill('901234567');
   await expect(lookup).toHaveValue('90 123 45 67');
   await expect(identify.locator('.field__prefix')).toHaveText('+992');
-  // The choice, the field and its action are one block: one 16px step, and the
-  // action as tall as the field it submits.
+  // Keep the action inside the search field, clear of the typed value.
   const lookupBlock = await identify.evaluate((element) => {
     const seg = element.querySelector('.s-identify__form .seg').getBoundingClientRect();
-    const field = element.querySelector('.field--lookup .field__wrap').getBoundingClientRect();
-    const button = element.querySelector('.s-identify__form .btn--primary').getBoundingClientRect();
+    const wrap = element.querySelector('.field--lookup .field__wrap');
+    const field = wrap.getBoundingClientRect();
+    const input = wrap.querySelector('input').getBoundingClientRect();
+    const button = wrap.querySelector('.btn--primary').getBoundingClientRect();
     return {
       segToField: field.top - seg.bottom,
-      fieldToButton: button.top - field.bottom,
-      fieldHeight: field.height,
-      buttonHeight: button.height,
+      insets: [button.top - field.top, field.right - button.right, field.bottom - button.bottom],
+      gap: button.left - input.right,
     };
   });
   expect(lookupBlock.segToField).toBe(16);
-  expect(lookupBlock.fieldToButton).toBe(16);
-  expect(lookupBlock.fieldHeight).toBe(lookupBlock.buttonHeight);
+  expect(lookupBlock.insets).toEqual([8, 8, 8]);
+  expect(lookupBlock.gap).toBeGreaterThanOrEqual(0);
   await lookup.press('Enter');
   await expect(identify.locator('.s-identify__result-title')).toHaveText('Профиль найден');
 
@@ -732,7 +732,8 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   const idleKpiTops = await idleKpis.evaluateAll((cards) => cards.map(card => Math.round(card.getBoundingClientRect().top)));
   expect(new Set(idleKpiTops).size).toBe(1);
   await expect(idleKpis.locator('.kpi__label').first()).toHaveCSS('font-weight', '400');
-  await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-bottom', '0px');
+  await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-top', '24px');
+  await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-bottom', '12px');
   await expect(page.locator('.s-idle__tools .btn--ghost').first()).toHaveCSS('font-size', '15px');
   await expect(page.locator('.s-idle__tools .btn--ghost').first()).toHaveCSS('font-weight', '400');
   const operatorMenuColor = await page.locator('.topbar__operator').evaluate((button) => ({

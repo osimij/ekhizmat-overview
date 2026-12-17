@@ -142,8 +142,8 @@ export function maskedField({ label, kind, value = '', help, name }) {
 }
 
 /* ---------- поле поиска профиля (§6/S2) ----------
-   Одно на выбранный способ — телефон или паспорт. Геометрия у обоих одна:
-   поле без рамки внутри залитой обёртки, кольцо фокуса — на обёртке
+   Одно на выбранный способ — телефон, паспорт или ИНН. Геометрия общая:
+   поле без рамки и кнопка поиска внутри обёртки, кольцо фокуса — на обёртке
    (§6, приём `.cp-search`), поэтому неизменяемый «+992» стоит внутри поля
    рядом с номером, а не снаружи и не в значении. Видимой подписи нет: поле
    называет выбранный сегмент над ним, а вторая подпись того же факта была
@@ -151,7 +151,7 @@ export function maskedField({ label, kind, value = '', help, name }) {
 
    `read` — общий с «сервером» разбор (mock/data.js, LOOKUP): поле
    форматирует набранное ровно так, как его поймёт реестр. */
-export function lookupField({ label, placeholder, prefix = '', read, numeric = false }) {
+export function lookupField({ label, placeholder, prefix = '', read, numeric = false, action }) {
   const input = h('input', {
     class: 'field__input', name: 'lookup', type: 'text',
     autocomplete: 'off', spellcheck: 'false', placeholder,
@@ -160,7 +160,7 @@ export function lookupField({ label, placeholder, prefix = '', read, numeric = f
   });
   const control = h('span', { class: 'field__wrap' },
     prefix ? h('span', { class: 'field__prefix', 'aria-hidden': 'true' }, prefix) : null,
-    input);
+    input, action);
 
   let parsed = read('');
   const apply = () => {
@@ -169,7 +169,9 @@ export function lookupField({ label, placeholder, prefix = '', read, numeric = f
   };
   input.addEventListener('input', apply);
 
-  const api = wrapField({ label, control, input });
+  // Подпись относится только к полю, у кнопки поиска своё имя.
+  const api = wrapField({ label, control, input, asLabel: false });
+  input.setAttribute('aria-labelledby', api.labelEl.id);
   api.labelEl.classList.add('sr-only');
   api.el.classList.add('field--lookup');
   api.parsed = () => parsed;

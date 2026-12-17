@@ -17,7 +17,7 @@ import { citizen } from '../mock/api.js';
 import { requestScope } from '../scope.js';
 import { ttlLeft } from '../session.js';
 import { fmtTime } from '../format.js';
-import { SCOPES, SCOPE_ORDER } from '../mock/data.js';
+import { SCOPE_ORDER } from '../mock/data.js';
 
 /* Самостоятельный экран (§6/S5). */
 export function renderData(host) {
@@ -44,8 +44,8 @@ export function renderData(host) {
 export function renderDataPanel(host) {
   const view = dataView({ compact: true });
   mount(host,
-    h('section', { class: 'panel stack g-3 s-data--compact' },
-      h('h2', { class: 'label' }, t('data.panelTitle')),
+    h('section', { class: 'panel s-data--compact' },
+      h('h2', { class: 'h3' }, t('data.panelTitle')),
       view.el));
   return view.destroy;
 }
@@ -87,7 +87,7 @@ function dataView({ compact }) {
       return h('button', {
         class: 'tab', role: 'tab', 'aria-selected': String(id === active),
         onClick: () => select(id),
-      }, ok ? null : icon('lock', { size: 16 }), SCOPES[id].tab);
+      }, ok ? null : icon('lock', { size: 16 }), t(`data.tab.${id}`));
     }));
     // Вкладки перерисовываются целиком, поэтому клавиатурную модель нужно
     // навесить заново: она живёт на контейнере, а roving tabindex — на детях
@@ -138,7 +138,7 @@ function dataView({ compact }) {
     const src = data.source;
 
     mount(paneEl,
-      h('div', { class: 'panel stack g-3' },
+      h('div', { class: 'panel stack g-3', dataset: { scope: id } },
         // §7 «Реестр-источник недоступен» — снимок показываем, но честно
         // помечаем: свежесть подтвердить нечем.
         data.stale
@@ -163,7 +163,7 @@ function dataView({ compact }) {
       h('div', { class: 'panel empty' },
         scene('account-security'),
         h('span', { class: 'empty__title' }, t('data.lockedTitle')),
-        h('span', { class: 'empty__hint' }, t('data.lockedHint', { scope: SCOPES[id].name })),
+        h('span', { class: 'empty__hint' }, t('data.lockedHint', { scope: t(`consent.scope.${id}`) })),
         h('button', {
           class: 'btn btn--primary',
           onClick: async () => {

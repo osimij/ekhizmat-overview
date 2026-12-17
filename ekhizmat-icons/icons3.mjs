@@ -527,3 +527,22 @@ export const ICONS3 = {
       B(C(15.85, 17.1, 0.72)),
   },
 };
+
+// The signed-out walkthrough uses two additional subjects alongside cat-passport.
+// They are not service categories, so keep them out of the category packs.
+export const START_ICONS = {
+  'start-phone': {
+    device: B(R(3, 2, 13, 20, 3.2)) +
+      W(R(7.325, 3.325, 4.35, 1.35, .675), R(7.325, 19.125, 4.35, 1.35, .675)),
+    bubble: K('M11.8 6.2H19q3 0 3 3v3q0 3-3 3h-5.4l-3.1 2.1q-.8.5-.8-.5v-2Q8 14 8 12V9.8q0-3.6 3.8-3.6Z'),
+    dot1: W(C(11.5, 10.8, 1)),
+    dot2: W(C(15, 10.8, 1)),
+    dot3: W(C(18.5, 10.8, 1)),
+  },
+  'start-folder': {
+    back: K('M2 6.7q0-3 3-3h3.3q1.4 0 2.3 1.2L12 6.5h6.5q2.7 0 2.7 2.8v8H2Z'),
+    sheet: '<g transform="rotate(-6 12 12)">' + W(R(4.3, 7.5, 14.7, 9.4, 1.6)) + '</g>',
+    flap: B('M4.7 10h15.2q2.7 0 2.3 2.7l-1 5.4q-.45 2.5-3.1 2.5H5.7q-2.6 0-3-2.5l-.9-5.3Q1.4 10 4.7 10Z') +
+      K(R(9, 12.5, 6, 1.8, .9)),
+  },
+};

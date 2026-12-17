@@ -215,7 +215,7 @@ test('notification rows keep their glyph on the first line and compact actions',
   await expect(action).toHaveCSS('min-height', '36px');
 });
 
-test('the home is one rhythm: every band 80 in and out, one card corner, one gap, 160 to the footer', async ({ page }) => {
+test('home bands share spacing and the two discovery rows share card corners', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   const rhythm = await page.evaluate(() => {
     const px = (el, prop) => getComputedStyle(el)[prop];
@@ -224,20 +224,20 @@ test('the home is one rhythm: every band 80 in and out, one card corner, one gap
     const last = sections.at(-1).lastElementChild.getBoundingClientRect().bottom;
     return {
       bands: sections.map((el) => [px(el, 'paddingTop'), px(el, 'paddingBottom')]),
-      corners: [...new Set(['.fy-card', '.moment'].map((sel) => ((v) => `${Math.round(Number.parseFloat(v) / (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--corner-k')) || 1) * 100) / 100}px`)(getComputedStyle(document.querySelector(sel)).borderTopLeftRadius) /* the designed radius (§5 Corners) */))],
+      corners: [...new Set(['.pop-card', '.moment'].map((sel) => ((v) => `${Math.round(Number.parseFloat(v) / (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--corner-k')) || 1) * 100) / 100}px`)(getComputedStyle(document.querySelector(sel)).borderTopLeftRadius) /* the designed radius (§5 Corners) */))],
       gaps: [...new Set(['.fy-grid', '.pop-grid', '.moments'] /* card grids; news and questions share the 5fr : 8fr line instead */.map((sel) => px(document.querySelector(sel), 'columnGap')))],
       insets: [...new Set(['.fy-card', '.pop-card'].map((sel) => px(document.querySelector(sel), 'paddingLeft')))],
-      compactInset: px(document.querySelector('.moment'), 'paddingLeft') /* the life-situation card keeps the bento's side inset */,
+      compactInset: px(document.querySelector('#moments .moment-copy'), 'paddingLeft'),
       /* the footer's floor meets the last band edge to edge; its first line sits the same 64 + 64 below */
       footerEdge: Math.round(document.querySelector('footer').getBoundingClientRect().top - sections.at(-1).getBoundingClientRect().bottom),
       footer: Math.round(document.querySelector('.ft-grid').getBoundingClientRect().top - last),
     };
   });
   expect(rhythm.bands).toEqual([['80px', '80px'], ['80px', '16px'], ['48px', '80px'], ['80px', '80px'], ['80px', '80px']]);
-  expect(rhythm.corners).toEqual(['18px']);
+  expect(rhythm.corners).toEqual(['24px']);
   expect(rhythm.gaps).toEqual(['16px']);
   expect(rhythm.insets).toEqual(['24px']);
-  expect(rhythm.compactInset).toBe('24px');
+  expect(rhythm.compactInset).toBe('20px');
   expect(rhythm.footerEdge).toBe(0);
   expect(rhythm.footer).toBe(160);
 });
@@ -256,22 +256,21 @@ test('life-situation cards group copy, keep two-line descriptions, and hover wit
   await expect(cards).toHaveCount(6);
   await expect(first.locator('.moment-copy')).toHaveCount(1);
   await expect(first.locator('.moment-copy > *')).toHaveCount(2);
-  await expect(first.locator('.moment-title')).toHaveCSS('font-size', '17px');
+  await expect(first.locator('.moment-title')).toHaveCSS('font-size', '20px');
   await expect(first.locator('.moment-title')).toHaveCSS('font-weight', '530');
   for (const description of await cards.locator('.moment-text').all()) {
     const lines = await description.evaluate((text) => Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)));
     expect(lines).toBeLessThanOrEqual(2);
   }
 
-  // every card is illustrated: a scene on the right, and the whole card is the link (no «go» control)
+  // every card is illustrated: a scene above the text, and the whole card is the link (no «go» control)
   await expect(cards.locator('.moment-art')).toHaveCount(6);
   await expect(cards.locator('.moment-go')).toHaveCount(0);
   // the description never runs into its scene
   const clear = await cards.evaluateAll((items) => items.every((card) => {
     const text = card.querySelector('.moment-text').getBoundingClientRect();
     const art = card.querySelector('.moment-art').getBoundingClientRect();
-    const textEnd = text.right;
-    return textEnd <= art.left + art.width * .18; // the drawing keeps 18% of its box as margin
+    return text.top >= art.bottom;
   }));
   expect(clear).toBe(true);
 

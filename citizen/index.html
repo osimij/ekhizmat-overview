@@ -304,106 +304,59 @@
       <div class="pop-grid" id="popGrid"></div>
     </section>
 
-    <!-- life situations: two rows of illustrated tinted cards on a full-bleed paper band, «see all»
+    <!-- life situations: one scrolling row of illustrated cards on a full-bleed paper band, «see all»
          on the heading's line; each card opens its situation's page (life-page.js renders them
          from life-data.js — the cards, the list and the pages share one source) -->
-    <section class="sect home-sect home-sect--paper" aria-labelledby="momH">
+    <section class="sect home-sect home-sect--paper" id="momSect" aria-labelledby="momH">
       <div class="sect-h">
         <h2 id="momH" data-i18n="mom.t">Лаҳзаҳои зиндагӣ</h2>
         <a class="sect-more" href="#/life" data-route data-i18n="mom.all">Ҳамаро дидан</a>
+        <div class="moments-nav" hidden>
+          <button type="button" aria-controls="moments" disabled><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-l"/></svg></button>
+          <button type="button" aria-controls="moments"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-r"/></svg></button>
+        </div>
       </div>
       <div class="moments" id="moments"></div>
     </section>
 
-    <!-- getting started (signed out): the three steps as folder tabs. The steps are tabs on the
-         left; the chosen one joins the folder on the right, which holds that step's words and a
-         cropped piece of the real interface. On first sight the folder turns through the steps once
-         (home-start.js), then waits for the citizen. Gone once signed in -->
+    <!-- Signed out only. Keep the identity requirement visible before sign-in. -->
     <section class="home-sect home-sect--paper" id="startSect" aria-labelledby="startH">
       <div class="start" id="start">
-        <div class="start-side">
+        <div class="start-head">
           <h2 class="start-title" id="startH" data-i18n="start.t">Се қадам то хизматҳои давлатии онлайн</h2>
-          <p class="start-lead" data-i18n="start.p">Онҳоро як бор гузаред, ва хизматҳо, аризаҳо ва ҳуҷҷатҳо ҳамеша дар даст мешаванд: бе навбат ва бе рафтуомад ба идораҳо.</p>
-          <div class="start-tabs" role="tablist" aria-orientation="vertical" aria-labelledby="startH">
-            <button class="start-tab" id="startTab1" type="button" role="tab" aria-selected="true" aria-controls="startPanel1" tabindex="0">
-              <span class="start-n" aria-hidden="true">1</span>
-              <span class="start-tab__t" data-i18n="start.1.tab">Вуруд бо телефон</span>
-              <span class="start-tab__k" data-i18n="start.1.k">Онлайн · 1 дақиқа</span>
-              <span class="start-tab__bar" aria-hidden="true"></span>
-            </button>
-            <button class="start-tab" id="startTab2" type="button" role="tab" aria-selected="false" aria-controls="startPanel2" tabindex="-1">
-              <span class="start-n" aria-hidden="true">2</span>
-              <span class="start-tab__t" data-i18n="start.2.tab">Тасдиқи шахсият</span>
-              <span class="start-tab__k" data-i18n="start.2.k">Як бор · 15 дақиқа</span>
-              <span class="start-tab__bar" aria-hidden="true"></span>
-            </button>
-            <button class="start-tab" id="startTab3" type="button" role="tab" aria-selected="false" aria-controls="startPanel3" tabindex="-1">
-              <span class="start-n" aria-hidden="true">3</span>
-              <span class="start-tab__t" data-i18n="start.3.tab">Кабинети шахсӣ</span>
-              <span class="start-tab__k" data-i18n="start.3.k">Минбаъд онлайн</span>
-              <span class="start-tab__bar" aria-hidden="true"></span>
-            </button>
-          </div>
+          <button class="btn btn-pri" id="startLogin" type="button" aria-haspopup="dialog" data-i18n="auth.login">Вуруд</button>
         </div>
-        <div class="start-folder">
-          <div class="start-panel" id="startPanel1" role="tabpanel" aria-labelledby="startTab1">
-            <div class="start-copy">
-              <h3 class="start-t" data-i18n="start.1.t">Бо рақами телефон ворид шавед</h3>
-              <p class="start-p" data-i18n="start.1.p">Рақам ва рамзи SMS-ро ворид кунед. Бори аввал ҳисоб худкор сохта мешавад, бақайдгирии алоҳида лозим нест.</p>
-              <div class="start-acts">
-                <button class="btn btn-pri" id="startLogin" type="button" aria-haspopup="dialog" data-i18n="auth.login">Вуруд</button>
-                <a class="start-how" href="#/help/sign-in" data-route data-i18n="start.how">Муфассал дар бораи вуруд</a>
-              </div>
+        <ol class="start-steps">
+          <li>
+            <svg class="start-icon t-sky" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-start-phone"/></svg>
+            <div class="start-meta">
+              <span class="start-n" aria-hidden="true">01</span>
+              <span data-i18n="start.1.k">Онлайн · 1 дақиқа</span>
             </div>
-            <!-- a picture of the product, not a control: the sign-in dialog with a code being typed -->
-            <div class="start-ui" aria-hidden="true">
-              <p class="start-ui__t" data-i18n="auth.h">Вуруд ба eKhizmat</p>
-              <p class="start-ui__sub" data-i18n="start.ui.code">Рамз ба +992 90 ••• •• 67 меояд</p>
-              <p class="start-ui__phone"><span>+992</span>90 123 45 67</p>
-              <p class="start-ui__code"><i>4</i><i>8</i><i>1</i><i class="is-caret"></i><i></i><i></i></p>
+            <h3 data-i18n="start.1.t">Бо телефон ворид шавед</h3>
+            <p data-i18n="start.1.p">Рақами телефон ва рамзи SMS‑ро ворид кунед. Ҳангоми вуруди аввал ҳисоб худкор сохта мешавад.</p>
+            <a class="start-how" href="#/help/sign-in" data-route data-i18n="start.how">Муфассал дар бораи вуруд</a>
+          </li>
+          <li>
+            <svg class="start-icon t-navy" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-cat-passport"/></svg>
+            <div class="start-meta">
+              <span class="start-n" aria-hidden="true">02</span>
+              <span data-i18n="start.2.k">Як бор · 15 дақиқа</span>
             </div>
-          </div>
-          <div class="start-panel" id="startPanel2" role="tabpanel" aria-labelledby="startTab2" hidden>
-            <div class="start-copy">
-              <h3 class="start-t" data-i18n="start.2.t">Шахсияти худро тасдиқ кунед</h3>
-              <p class="start-p" data-i18n="start.2.p">Бо шиноснома дар ҳар маркази хизматрасонӣ ё онлайн бо ID‑корт. Баъд портал медонад, ки ин шумоед, ва аризаҳоро худаш пур мекунад.</p>
-              <div class="start-acts"><a class="start-how" href="#/help/sign-in" data-route data-i18n="start.2.how">Шахсиятро дар куҷо тасдиқ кардан</a></div>
+            <h3 data-i18n="start.2.t">Шахсиятро тасдиқ кунед</h3>
+            <p data-i18n="start.2.p">Аз ID-корт онлайн истифода баред ё шиносномаатонро дар маркази хизматрасонӣ нишон диҳед.</p>
+            <a class="start-how" href="#/help/sign-in" data-route data-i18n="start.2.how">Шахсиятро дар куҷо тасдиқ кардан</a>
+          </li>
+          <li>
+            <svg class="start-icon t-teal" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-start-folder"/></svg>
+            <div class="start-meta">
+              <span class="start-n" aria-hidden="true">03</span>
+              <span data-i18n="start.3.k">Минбаъд онлайн</span>
             </div>
-            <!-- the profile once the identity is confirmed -->
-            <div class="start-ui" aria-hidden="true">
-              <p class="start-ui__who"><span class="start-ui__av">Ф</span><span><b data-i18n="start.ui.name">Фируза Раҳимова</b><small>+992 90 ••• •• 67</small></span></p>
-              <p class="start-ui__ok"><svg><use href="/design-system/assets/icons.svg#i-check"/></svg><span><b data-i18n="start.ui.ok">Шахсият тасдиқ шуд</b><small data-i18n="start.ui.how">бо ID‑корт · 12 январи 2025</small></span></p>
-              <dl class="start-ui__rows">
-                <div><dt data-i18n="d.pass.k">Шиноснома</dt><dd>Т 4018236</dd></div>
-                <div><dt data-i18n="d.inn.k">Рақами андозсупоранда</dt><dd>6404 1893 0021</dd></div>
-              </dl>
-            </div>
-          </div>
-          <div class="start-panel" id="startPanel3" role="tabpanel" aria-labelledby="startTab3" tabindex="0" hidden>
-            <div class="start-copy">
-              <h3 class="start-t" data-i18n="start.3.t">Ҳама чиз дар як кабинет</h3>
-              <p class="start-p" data-i18n="start.3.p">Ҳуҷҷатҳо дар ҳамён, аризаҳо бо қадамҳои фаҳмо, пардохтҳо ва ҷавобҳои идораҳо, аз телефон ё компютер.</p>
-            </div>
-            <!-- the cabinet: the wallet's document cards and an application on its named steps -->
-            <div class="start-ui" aria-hidden="true">
-              <div class="start-ui__wallet">
-                <span class="wcard wcard--passport"><svg class="wcard__girih" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-girih-tile" x="-14%" y="-14%" width="128%" height="128%"/></svg><span class="wcard__top"><span class="wcard__kind" data-i18n="d.pass.k">Шиноснома</span><svg class="wcard__mark" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-logo"/></svg></span><span class="wcard__foot"><b>Т 4018236</b><span class="wcard__exp" data-i18n="fy.doc.pass.e">то 14.10.2026</span></span></span>
-                <span class="wcard wcard--tax"><svg class="wcard__girih" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-girih-tile" x="-14%" y="-14%" width="128%" height="128%"/></svg><span class="wcard__top"><span class="wcard__kind" data-i18n="d.inn.k">Рақами андозсупоранда</span><svg class="wcard__mark" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-logo"/></svg></span><span class="wcard__foot"><b>6404 1893 0021</b><span class="wcard__exp" data-i18n="d.birth.e">бемӯҳлат</span></span></span>
-                <span class="wcard wcard--license"><svg class="wcard__girih" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-girih-tile" x="-14%" y="-14%" width="128%" height="128%"/></svg><span class="wcard__top"><span class="wcard__kind" data-i18n="d.drv.k">Шаҳодатномаи ронандагӣ</span><svg class="wcard__mark" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-logo"/></svg></span><span class="wcard__foot"><b>AB 552901</b><span class="wcard__exp" data-i18n="d.drv.e">то 03.2029</span></span></span>
-              </div>
-              <div class="start-ui__app">
-                <b data-i18n="apps.i1.t">Шаҳодатномаи таваллуд - Зарина</b>
-                <small data-i18n="fy.app1.m">САҲШ-и ноҳияи Сино · ҷавоб то 13 июн</small>
-                <span class="trk" data-step="2">
-                  <span class="trk__step"><i></i><span data-i18n="fy.trk.1">Фиристода</span></span>
-                  <span class="trk__step"><i></i><span data-i18n="fy.trk.2">Баррасӣ</span></span>
-                  <span class="trk__step"><i></i><span data-i18n="fy.trk.3">Қарор</span></span>
-                  <span class="trk__step"><i></i><span data-i18n="fy.trk.4">Омода</span></span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+            <h3 data-i18n="start.3.t">Кабинети шахсиро кушоед</h3>
+            <p data-i18n="start.3.p">Ариза диҳед, вазъи онро пайгирӣ кунед ва ҳуҷҷатҳоро дар ҳамён нигоҳ доред.</p>
+          </li>
+        </ol>
       </div>
     </section>
 

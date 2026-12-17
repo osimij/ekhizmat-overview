@@ -8,7 +8,7 @@
    пережил бы приём в памяти вкладки, сколько бы раз мы ни чистили DOM.
    ============================================================ */
 import { h, mount, icon, toast } from '../ui.js';
-import { t, errText } from '../i18n.js';
+import { t, errText, serviceTitle } from '../i18n.js';
 import { getState, patchSession, dispatch, trackBlobUrl, STEP } from '../store.js';
 import { qrSvg } from '/design-system/js/qr.js';
 import { result, citizen, application } from '../mock/api.js';
@@ -65,8 +65,8 @@ export function renderResult(host) {
 
   function simulation() {
     const paying = app.status === 'payment';
-    return h('div', { class: 'row g-2' },
-      h('span', { class: 'demo-data-badge' }, t('identify.demoBadge')),
+    return h('div', { class: 'demo-row' },
+      h('span', {}, paying ? t('desk.paymentDemoNote') : t('identify.demoBadge')),
       h('button', {
         class: 'btn btn--ghost btn--s',
         onClick: () => {
@@ -89,11 +89,13 @@ export function renderResult(host) {
     } }, t('desk.link'));
     mount(bodyEl, h('section', { class: 'panel s-result__payment' },
       h('div', { class: 'qr__code' }, qrSvg(app.no, { label: t('desk.qr') })),
-      h('div', { class: 'stack g-3' },
-        h('h2', { class: 'h3' }, svc.name),
-        h('strong', { class: 'tnum' }, fmtFee(svc)),
+      h('div', { class: 's-result__payment-details' },
+        h('header', {},
+          h('h2', { class: 's-result__payment-service' }, serviceTitle(svc)),
+          h('strong', { class: 'tnum' }, fmtFee(svc))),
         h('p', { class: 'small ink-2' }, t('desk.payHint')),
-        send, simulation())));
+        send),
+      simulation()));
   }
 
   return () => { dead = true; };

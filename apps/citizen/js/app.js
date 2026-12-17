@@ -4,11 +4,11 @@ import { GUEST_CATALOG, initCitizenExpansion } from './citizen-expansion.js';
 import { initCategoryPage } from './category-page.js';
 import { initServicePage, rankByWords, HELP_IDS } from './service-page.js';
 import { initHomeSupport } from './home-support.js';
+import { initHomeStart } from './home-start.js';
 import { initHomeNews } from './home-news.js';
 import { initNewsPage } from './news-page.js';
 import { NEWS_IDS } from './news-data.js';
 import { CAT_ICONS, CAT_TILES, popularIconTile, initPopularIcons } from '/design-system/js/service-icons.js';
-import { initHomeStart } from './home-start.js';
 import { initLifePage, LIFE_IDS } from './life-page.js';
 import { presentAtLoginScale } from '/design-system/js/login-scale.js';
 import { renderQr } from '/design-system/js/qr.js';
@@ -1307,7 +1307,7 @@ homeSupport = initHomeSupport({
   reduceMotion
 });
 initPopularIcons($('#popGrid'));
-initHomeStart({ reduceMotion });
+initHomeStart($('#start .start-steps'), motionMq);
 homeNews = initHomeNews({
   getLang:() => lang,
   t,

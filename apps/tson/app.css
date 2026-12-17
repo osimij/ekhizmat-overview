@@ -192,7 +192,7 @@ table { border-collapse: collapse; border-spacing: 0; }
 
 /* ============================================================
    5.1 Кнопки — Figma node 21-2
-   Радиус --r-btn (скруглённый прямоугольник, не капсула; --r-btn-s у --s). Одно главное действие на экран (P2).
+   В ЦОН кнопки и однострочные поля имеют одну форму.
    ============================================================ */
 .btn {
   display: inline-flex;
@@ -201,7 +201,6 @@ table { border-collapse: collapse; border-spacing: 0; }
   gap: var(--s-2);
   height: var(--h-btn-m);
   padding-inline: var(--s-4);
-  border-radius: var(--r-btn);
   font-size: var(--fs-15);
   line-height: 1;
   font-weight: var(--weight-medium);
@@ -267,8 +266,20 @@ table { border-collapse: collapse; border-spacing: 0; }
 .btn--s {
   height: var(--h-btn-s);
   padding-inline: var(--s-3);
-  border-radius: var(--r-btn-s);
   font-size: var(--fs-13);
+}
+
+/* Сквозное правило ЦОН. Списки, многострочные поля и ячейки кода
+   сохраняют свою геометрию. */
+[data-platform="tson"] :is(.btn, input.field__input, select.field__input, .ekh-filter__field, .s-window__skel-btn),
+.s-form__grid .field__wrap:has(input.field__input) {
+  border-radius: var(--r-pill);
+  corner-shape: round;
+}
+
+/* Совпадают края логина, пароля, действия и следующего шага с кодом. */
+@media (min-width: 480px) {
+  .login__card .login__form--credentials { max-width: var(--w-login-mfa); }
 }
 
 /* Иконка внутри кнопки: 20 в M/S, 24 в L. */
@@ -450,7 +461,7 @@ select.field__input {
 /* OTP / код из приложения — 6 ячеек (§6/S0, S2). */
 .otp { display: flex; gap: var(--s-2); }
 .otp__cell {
-  width: 48px; height: 56px;
+  width: var(--code-cell, 48px); height: 56px;
   text-align: center;
   font-size: var(--fs-24); font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
@@ -635,6 +646,7 @@ button.chip:focus-visible {
 .step--active .step__label { color: var(--ink); font-weight: var(--weight-semibold); }
 
 .step--done .step__dot   { background: var(--green); color: var(--on-blue); }
+[data-theme='dark'] .step--done .step__dot { color: var(--green-tint); }
 .step--done .step__label { color: var(--ink-2); }
 .step--done .step__dot .icon { width: 16px; height: 16px; }
 
@@ -817,7 +829,7 @@ button.step:focus-visible {
   min-width:0;padding:var(--s-4);
   background:var(--panel);border:1px solid var(--line-in);border-radius:var(--r-l);
 }
-.kpi__value{font-size:var(--fs-28);line-height:var(--leading-tight);font-weight:620;font-variant-numeric:tabular-nums}
+.kpi__value{font-size:var(--fs-28);line-height:var(--leading-tight);font-weight:620;font-variant-numeric:proportional-nums}
 .dashboard-kpis .kpi__value{margin-bottom:var(--s-2)}
 /* Единица при числе («12 мин») — тише числа: мера, а не значение (§4). */
 .kpi__unit{font-size:var(--fs-17);font-weight:var(--weight-medium);color:var(--ink-2)}
@@ -1345,7 +1357,8 @@ button.step:focus-visible {
 
 /* Белые подписи на светлом акценте не набирают 4,5:1. Уточняем
    только заливку кнопок АРМ, сохраняя общий компонент и цвет фокуса. */
-[data-theme="light"] .btn--primary {
+[data-theme="light"] .btn--primary,
+[data-theme="light"] .s-identify__types {
   --action: var(--blue-ink);
   --action-hover: color-mix(in srgb, var(--blue-ink) 90%, var(--ink));
   --action-press: color-mix(in srgb, var(--blue-ink) 80%, var(--ink));
@@ -1688,7 +1701,8 @@ button.step:focus-visible {
   gap: var(--s-3);
   height: var(--h-topbar);
   flex: none;
-  padding-inline: var(--s-6);
+  /* Match the centered canvas and its inner gutter. */
+  padding-inline: calc(max(0px, (100% - var(--w-canvas)) / 2) + var(--s-6));
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -1748,7 +1762,7 @@ button.step:focus-visible {
   height: var(--h-sessionbar);
   flex: none;
   padding-inline: var(--s-6);
-  background: var(--blue-tint);
+  background: color-mix(in srgb, var(--blue-tint) 42%, var(--panel));
   color: var(--blue-ink);
   border-bottom: 1px solid var(--line);
 }
@@ -1868,13 +1882,13 @@ button.step:focus-visible {
   align-items: center;
 }
 .s-idle__blank .ekh-ill { width: 76px; height: 76px; }
-.s-idle__recent .s-idle__blank { padding-bottom: var(--s-6); }
+.s-idle__recent .s-idle__blank { padding-bottom: var(--s-3); }
 .s-idle__recent {
-  padding-top: var(--s-3);
+  padding-top: var(--s-6);
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding-bottom: 0;
+  padding-bottom: var(--s-3);
 }
 /* Сетка 5×3: колонки равные, без зазора — линейка строки стыкуется в одну.
    Заявления заполняют колонки сверху вниз; третья — пустые ячейки. */
@@ -1951,36 +1965,39 @@ button.step:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--w-context);
   gap: var(--s-4);
-  align-items: start;
+  row-gap: var(--s-3);
 }
 
-/* Строки очереди — записи: подсветка от края до края панели (§5 casebook
-   2), поэтому у панели нет боковых полей — их несут шапка и строки. Колонки
-   объявлены один раз и общие для шапки и строк (правило 18): идентичность —
-   номер и услуга — слева, сравниваемые значения по центру (правило 41).
-   Снизу: последняя строка сама оставляет --s-2 под своим содержимым, вместе
-   с полем панели это те же --s-6, что сверху (§5, правило 32). */
+/* Заголовок и фильтр над таблицей. Вторая строка общая для таблицы и окна. */
 .s-queue {
+  display: grid;
+  grid-row: 1 / span 2;
+  grid-template-rows: subgrid;
   --queue-columns: 56px minmax(0, 1fr) 64px 80px 56px;
   --queue-pad: var(--s-6);
   min-width: 0;
-  padding: var(--s-5) 0 0;
-  overflow: clip;
 }
 .s-queue__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--s-1);
-  padding-inline: var(--queue-pad);
-  margin-bottom: var(--s-3);
 }
 .s-queue__list {
-  max-height: clamp(240px, 37vh, 480px);
+  flex-grow: 1;
+  height: clamp(240px, 37vh, 480px);
   overflow-y: auto;
 }
+/* После вызова высоту задаёт окно с действиями. Список заполняет остаток под шапкой. */
+.s-queue__list[role="list"] { height: 0; }
 .s-queue__head .ekh-filter__field { width: 188px; }
-.s-queue__body { min-width: 0; }
+.s-queue__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  overflow: clip;
+}
 .s-queue__now { font-variant-numeric: tabular-nums; }
 .s-queue__cols,
 .s-queue__row {
@@ -1991,7 +2008,7 @@ button.step:focus-visible {
   padding-inline: var(--queue-pad);
 }
 .s-queue__cols {
-  padding-block: var(--s-2);
+  padding-block: var(--s-3);
   border-bottom: 1px solid var(--line-in);
   font-size: var(--fs-13);
   line-height: 1.4;
@@ -2043,24 +2060,32 @@ button.step:focus-visible {
 /* Пустая очередь и отказ сервиса: панель держит место (§5 casebook 6) и
    отвечает на три вопроса — что случилось, плохо ли это, что делать. */
 .s-queue__state {
+  flex-grow: 1;
   display: grid;
+  align-content: center;
   justify-items: center;
-  gap: var(--s-2);
+  gap: var(--s-1);
   padding: var(--s-12) var(--queue-pad);
-  border-top: 1px solid var(--line-in);
   text-align: center;
 }
-.s-queue__state .ekh-ill { width: 120px; height: 120px; margin-bottom: var(--s-2); }
+.s-queue__state .ekh-ill { width: 120px; height: 120px; margin-bottom: var(--s-3); }
+.ekh-dialog.s-queue__absent { padding: var(--s-6); border-radius: var(--r-xl); }
+.s-queue__absent .modal__title { margin-bottom: var(--s-2); }
+.s-queue__absent .modal__foot { margin-top: var(--s-4); }
 .s-queue__state-title { font-size: var(--fs-17); font-weight: var(--weight-medium); color: var(--ink); }
 .s-queue__state .small { max-width: 44ch; }
-.s-queue__retry { margin-top: var(--s-3); }
+/* Ширина действия равна ширине содержимого окна с учётом рамки и отступов. */
+.btn.s-queue__retry, .btn.visit-actions__btn {
+  width: min(100%, calc(var(--w-context) - 2 * var(--s-6) - 2px));
+  height: var(--h-btn-m);
+  font-size: var(--fs-15);
+  font-weight: var(--weight-semibold);
+}
+.s-queue__retry { margin-top: var(--s-4); }
 
-/* Окно. Липнет к верху скроллпорта, пока рядом листается длинная очередь,
-   и останавливается на краю рабочей сетки — сводка смены под ней его уже
-   не тянет. */
 .s-window {
-  position: sticky;
-  top: var(--s-6);
+  grid-area: 2 / 2;
+  align-self: end;
   display: flex;
   flex-direction: column;
   gap: var(--s-5);
@@ -2118,11 +2143,12 @@ button.step:focus-visible {
   align-items: center;
   text-align: center;
   padding: var(--s-5) var(--s-2) var(--s-8);
-  gap: var(--s-3);
+  gap: var(--s-1);
 }
+.s-window__ticket--empty .ekh-ill { margin-bottom: var(--s-2); }
 .s-window__skel-state { width: 50%; }
 .s-window__skel-no { width: 45%; height: 40px; margin-block: var(--s-1); }
-.s-window__skel-btn { height: var(--h-btn-l); border-radius: var(--r-btn); }
+.s-window__skel-btn { height: var(--h-btn-m); }
 
 /* Действия талона. Первое из ответа сервера — главное, на всю ширину;
    остальные — вторичные столбиком: по две в ряд «Повторить вызов» и
@@ -2131,7 +2157,7 @@ button.step:focus-visible {
    со своей кнопкой через aria-describedby. */
 .visit-actions { display: grid; gap: var(--s-2); }
 .visit-actions__more { display: grid; gap: var(--s-2); }
-.visit-actions__btn { width: 100%; min-width: 0; }
+.visit-actions__btn { min-width: 0; justify-self: center; }
 .visit-actions__btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .visit-actions__reasons { display: grid; gap: var(--s-2); }
 .visit-actions__reason {
@@ -2322,10 +2348,7 @@ body.is-too-small.is-auth-route .too-small { display: none; }
 /* ============================================================
    S2 · Идентификация (§6/S2)
 
-   Одна карточка --w-gate-wide и две ступени в ней: поиск «телефон или
-   паспорт», затем итог поиска строкой-заголовком и под ней — способы входа
-   (профиль есть) или план регистрации (профиля нет). Карточка не меняет
-   ширину и край между ступенями: меняется содержимое, а не рамка.
+   Поиск в одну строку, затем результат реестра в компактной карточке.
    ============================================================ */
 .s-identify {
   gap: var(--s-6);
@@ -2354,29 +2377,58 @@ body.is-too-small.is-auth-route .too-small { display: none; }
 .s-identify__banner:empty { display: none; }
 .s-identify__banner:not(:empty) { width: 100%; }
 
-/* Поиск профиля: сегмент «Телефон | Паспорт» и поле выбранного типа.
-   Поле — приём `.cp-search` (§6): ввод без рамки внутри залитой обёртки,
-   кольцо фокуса и ошибки — на обёртке. Так неизменяемый «+992» живёт внутри
-   поля рядом с номером, а у паспорта та же геометрия без него. Высота и
-   кегль — от главного действия карточки, а не от строки формы: это
-   единственное, что оператор здесь набирает, и номер он сверяет на слух. */
-/* Общий `.field` несёт нижний отступ строки формы; здесь поле стоит в
-   стеке формы, и шаг до кнопки задаёт стек. */
+/* Поиск. Оболочка получает один фокус и одну ошибку для всех трёх форматов. */
+.s-identify:has(.s-identify__search) {
+  padding-top: clamp(var(--s-8), 13vh, calc(2 * var(--s-16)));
+}
+.s-identify__card.s-identify__search {
+  width: var(--w-form);
+  padding: 0;
+  align-items: center;
+  gap: var(--s-6);
+  text-align: center;
+}
+.s-identify__heading {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+}
+.s-identify__heading .ekh-ill { width: 112px; height: 112px; }
+.s-identify__search .s-identify__types {
+  align-self: center;
+  width: auto;
+  background: transparent;
+}
+.s-identify__types .seg__item {
+  flex: none;
+  padding-inline: var(--s-5);
+  font-size: var(--fs-15);
+}
+.s-identify__types .seg__item[aria-selected="true"] {
+  background: var(--action);
+  color: var(--on-blue);
+  font-weight: var(--weight-semibold);
+}
+.s-identify__types .seg__item:hover:not([aria-selected="true"]) { background: var(--hover); }
 .s-identify__form .field--lookup, .s-form__grid .field { margin-bottom: 0; }
 .field--lookup .field__wrap {
-  gap: var(--s-2);
-  height: var(--h-btn-l);
-  padding-inline: var(--s-4);
-  border-radius: var(--r-m);
-  background: var(--field-on-panel);
+  gap: var(--s-4);
+  padding: var(--s-2);
+  padding-inline-start: var(--s-6);
+  border-radius: var(--r-pill);
+  corner-shape: round;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--control-line), var(--shadow-1);
   transition: box-shadow var(--t-fast) var(--ease);
 }
-.field--lookup .field__wrap:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
+.field--lookup .field__wrap:has(input:focus) {
+  box-shadow: inset 0 0 0 2px var(--focus), var(--shadow-1);
+}
 .field--lookup .field__input,
 .field--lookup .field__input:focus-visible {
   flex: 1 1 auto;
   min-width: 0;
-  height: 100%;
+  height: var(--h-btn-l);
   padding: 0;
   background: transparent;
   box-shadow: none;
@@ -2387,11 +2439,31 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   flex: none;
   font-size: var(--fs-20);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-2);
+  color: var(--ink);
+  padding-inline-end: var(--s-4);
+  border-inline-end: 1px solid var(--control-line);
 }
-.field--lookup.field--error .field__wrap { box-shadow: inset 0 0 0 1.5px var(--red); }
-.field--lookup.field--error .field__wrap:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
+.field--lookup .btn--primary { flex: none; padding-inline: var(--s-6); }
+.field--lookup.field--error .field__wrap { box-shadow: inset 0 0 0 2px var(--red-ink); }
 .field--lookup.field--error .field__input { background: transparent; box-shadow: none; }
+.field--lookup .field__error { text-align: left; padding-inline: var(--s-6); }
+.s-identify__search .s-identify__banner { text-align: left; }
+.s-identify__links { display: flex; align-items: center; gap: var(--s-2); }
+.s-identify__links .guest-identify { width: auto; padding: 0; }
+.s-identify__links .guest-identify .btn { margin: 0; font-size: var(--fs-15); }
+.s-identify__links .s-identify__foot .btn { color: var(--ink-2); }
+.s-identify__links .s-identify__foot::before {
+  content: '';
+  height: var(--s-4);
+  width: 1px;
+  background: var(--control-line);
+  margin-right: var(--s-2);
+}
+@media (max-height: 700px) {
+  .s-identify:has(.s-identify__search) { padding-top: var(--s-8); }
+  .s-identify__heading .ekh-ill { width: 80px; height: 80px; }
+  .s-identify__card.s-identify__search { gap: var(--s-4); }
+}
 
 /* Итог поиска — заголовок карточки: что нашли и по чему искали. Глиф —
    у первой строки (§5 casebook 8), «Изменить» — по центру строки, его
@@ -2437,21 +2509,24 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   line-height: 1.45;
   color: var(--ink-2);
 }
-.s-identify__form { width: 100%; }
-.s-identify__form .btn--primary,
+.stack.s-identify__form { display: flex; width: 100%; }
 .s-identify__body > .btn--primary,
-.s-identify__code .btn--primary,
 .s-identify__enroll > .btn--primary { width: 100%; }
-.s-identify__code { align-items: center; }
+
 .s-identify__code > .label,
 .s-identify__code > .field__error {
   width: 100%;
   text-align: center;
 }
-.s-identify__confirm {
-  height: auto;
-  padding-block: var(--s-4);
-  font-weight: var(--weight-medium);
+/* Одинаковый ряд из шести цифр при входе гражданина и при регистрации. */
+.stack.s-identify__code, .stack.s-enroll__code {
+  --code-cell: 48px;
+  display: flex;
+  align-items: center;
+}
+.s-identify__code .btn--primary, .s-enroll__code .btn--primary {
+  width: 100%;
+  max-width: calc(6 * var(--code-cell) + 5 * var(--s-2));
 }
 .s-identify__status:empty { display: none; }
 .s-identify__status { display: flex; flex-direction: column; gap: var(--s-3); }
@@ -2639,7 +2714,7 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 .s-enroll__card form .btn--primary,
 .s-enroll__card > .btn--primary { width: 100%; }
 .s-enroll__note:empty { display: none; }
-.s-enroll__code { align-items: center; }
+
 .s-enroll__sent {
   display: flex;
   align-items: center;
@@ -2648,16 +2723,45 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   width: 100%;
 }
 .s-enroll__sent > .btn { margin-right: calc(-1 * var(--s-4)); }
-/* Подвал карточки «лицо»: назад — у левого края, сверка вручную — у правого;
-   подписи обеих на краях контента (§5 casebook 3). */
-.s-enroll__card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
+/* Сверка. Слева индикатор камеры, справа результат и подсказка оператору. */
+.s-enroll__match { flex-shrink: 0; gap: var(--s-4); }
+.s-enroll__match .facescan {
+  width: 100%;
+  border: none;
+  background: none;
+  padding-inline: 0;
+  flex-direction: row;
+  gap: var(--s-6);
+  padding-block: var(--s-2);
 }
-.s-enroll__back { margin-left: calc(-1 * var(--s-4)); }
-.s-enroll__manual { margin-right: calc(-1 * var(--s-4)); }
+.s-enroll__match .facescan__frame {
+  flex: none;
+  width: 128px;
+  height: 128px;
+  border-radius: var(--r-pill);
+  corner-shape: round;
+}
+.s-enroll__match .facescan--scanning .facescan__frame {
+  color: var(--blue-ink);
+  background: var(--blue-tint);
+}
+.s-enroll__match .facescan__stroke rect { rx: 50%; ry: 50%; stroke-width: 2px; }
+.s-enroll__match .facescan__frame > .icon { width: 56px; height: 56px; }
+.s-enroll__match-copy { display: grid; gap: var(--s-2); text-align: left; }
+.s-enroll__match-title { font-size: var(--fs-20); font-weight: var(--weight-semibold); line-height: 1.25; }
+.s-enroll__match .facescan__caption { text-align: left; font-size: var(--fs-15); line-height: 1.45; }
+.s-enroll__match .banner { align-items: center; }
+.s-enroll__match .banner .btn { flex-shrink: 0; }
+
+.s-enroll__card-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+.btn.s-enroll__back { justify-self: start; padding-inline: var(--s-1); }
+.s-enroll__manual { align-self: center; }
 
 /* Собственного `.s-enroll__title` здесь больше нет: экран носит общий
    `.page-title`. Строки «номер подтверждён» под ним тоже: подтверждённый
@@ -2899,17 +3003,69 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   border-radius: var(--r-xl);
 }
 .s-consent { padding-top: var(--s-6); }
-@media (max-height: 720px) {
-  .s-consent .s-consent__card { gap: var(--s-2); padding-block: var(--s-4); }
-  .s-consent .s-consent__card .ring { width: 72px; height: 72px; }
+.s-consent__title { font-size: var(--fs-24); font-weight: var(--weight-semibold); line-height: 1.2; }
+.s-consent__card:has(.s-consent__head) {
+  width: var(--w-form);
+  align-items: stretch;
+  gap: var(--s-4);
+  padding: var(--s-6) var(--s-8) var(--s-4);
+  text-align: left;
 }
-.s-consent__title { font-size: var(--fs-28); font-weight: var(--weight-semibold); }
-.s-consent__card .ring { width: 96px; height: 96px; }
-.s-consent__card .ring__value { font-size: var(--fs-17); }
-
-.s-consent__scopes { width: 100%; text-align: left; }
-.s-consent__note { max-width: 46ch; }
-.s-consent__foot { margin-top: var(--s-2); }
+.s-consent__head, .demo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.s-consent__head .ring { width: 68px; height: 68px; flex: none; }
+.s-consent__head .ring__value { font-size: var(--fs-15); }
+.s-consent__who { margin-top: var(--s-2); font-size: var(--fs-15); color: var(--ink-2); }
+.s-consent__instruction { font-size: var(--fs-15); line-height: 1.4; }
+.s-consent__scopes {
+  padding: var(--s-4) var(--s-5);
+  background: var(--field-on-panel);
+  border-radius: var(--r-m);
+}
+.s-consent__label, .s-consent__note { color: var(--ink-2); font-size: var(--fs-13); line-height: 1.45; }
+.s-consent__scopes h2 + .s-consent__label { margin-top: var(--s-1); }
+.s-consent__scopes ul {
+  display: grid;
+  gap: var(--s-3);
+  list-style: none;
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  font-size: var(--fs-15);
+}
+.s-consent__scopes li, .s-consent__note { display: flex; align-items: center; gap: var(--s-2); }
+.s-consent__scopes .icon { color: var(--ink-2); margin-inline-end: var(--s-1); }
+.s-consent__foot { margin-top: var(--s-1); }
+.s-consent__head ~ .s-consent__foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.s-consent__head ~ .s-consent__foot .btn--ghost { color: var(--ink-2); font-weight: var(--weight-semibold); }
+/* Отделяем имитацию ответа от действий оператора. */
+.demo-row {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-2);
+  font-size: var(--fs-13);
+  color: var(--ink-2);
+  text-align: left;
+}
+.demo-row .btn {
+  padding-inline: 0;
+  color: var(--blue-ink);
+  background: transparent;
+  font-size: var(--fs-14);
+  font-weight: var(--weight-medium);
+}
+.demo-row .btn:is(:hover, :focus-visible) { background: transparent; text-decoration: underline; }
+@media (max-height: 760px) {
+  .s-consent { padding-top: var(--s-3); }
+  .s-consent__card:has(.s-consent__head) { gap: var(--s-3); padding-block: var(--s-4); }
+  .s-consent__scopes ul { margin-top: var(--s-3); gap: var(--s-2); }
+}
 
 /* §8 — «Успех согласия: галочка stroke-draw 400ms + green-tint sweep». */
 .s-consent__card.is-granted { animation: sweep var(--t-draw) var(--ease); }
@@ -2924,7 +3080,12 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 /* 32 между секциями, а не 24 (§3.3): «ЖИЗНЕННЫЕ СИТУАЦИИ» и «КАТЕГОРИИ» —
    два разных входа в каталог, и на 24 подпись второго липнет к чипам первого. */
 .s-catalog { display: flex; flex-direction: column; gap: var(--s-6); }
-.s-catalog__situation { cursor: pointer; font-weight: var(--weight-regular); }
+.chip.s-catalog__situation {
+  cursor: pointer;
+  font-weight: var(--weight-regular);
+  background: color-mix(in srgb, var(--hue-bg) 45%, transparent);
+}
+.chip.s-catalog__situation:hover { background: var(--hue-bg); }
 .s-catalog__cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--w-context);
@@ -3007,29 +3168,70 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 .s-data__box { display: flex; flex-direction: column; gap: var(--s-4); }
 .s-data__pane { min-height: 200px; }
 
-/* Компактный вариант — правая колонка S6. Вкладки те же, воздуха меньше. */
-.s-data--compact .s-data__box { gap: var(--s-3); }
-.s-data--compact .s-data__pane { min-height: 0; }
-
-/* Шесть вкладок в колонку 340 одной строкой не влезают. Горизонтальная
-   прокрутка тут хуже переноса: обрезанная «Семь…» читается как поломка, а
-   спрятанные за краем скоупы — как их отсутствие, хотя §6/S5 требует
-   показывать ВСЕ, включая закрытые (в этом и смысл замка). Поэтому перенос,
-   а нижняя линия уезжает на активную вкладку — она и так её рисует. */
-.s-data--compact .tabs { flex-wrap: wrap; border-bottom: 0; row-gap: 0; }
-.s-data--compact .tab {
-  padding: var(--s-2) var(--s-3);
-  font-size: var(--fs-13);
-  margin-bottom: 0;
+/* В узкой карточке шесть вкладок занимают два постоянных ряда.
+   Порядок в DOM и доступ по стрелкам совпадают с полной карточкой. */
+.s-data--compact {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5);
 }
-/* Внутри панели своя панель не рисуется второй рамкой. */
+.s-data--compact .s-data__box { gap: var(--s-4); }
+.s-data--compact .s-data__pane { min-height: 0; }
+.s-data--compact .tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-1);
+  border-bottom: 0;
+}
+.s-data--compact .tabs .tab {
+  justify-content: center;
+  gap: var(--s-1);
+  min-height: var(--h-btn-s);
+  padding: var(--s-1);
+  font-size: var(--fs-13);
+  border: 0;
+  margin: 0;
+  border-radius: var(--r-s);
+}
+.s-data--compact .tabs .tab:hover { background: var(--hover); }
+.s-data--compact .tabs .tab[aria-selected="true"] {
+  color: var(--blue-ink);
+  background: var(--blue-tint);
+}
+.s-data--compact .tabs .tab[aria-selected="true"] .icon { color: inherit; }
 .s-data--compact .panel {
   padding: 0;
   border: 0;
   background: none;
 }
-.s-data--compact .def__key { width: 100px; }
-.s-data--compact .def__val { font-size: var(--fs-13); }
+.s-data--compact .def__row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-2);
+  padding-block: var(--s-3);
+}
+.s-data--compact .def__row:first-child { padding-top: 0; }
+.s-data--compact .def__key { width: auto; font-weight: var(--weight-regular); }
+.s-data--compact .def__val { font-size: var(--fs-14); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+.s-data--compact [data-scope="profile"] .def__row:first-child {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--s-1);
+}
+.s-data--compact [data-scope="profile"] .def__row:first-child .def__key { grid-column: 1 / -1; }
+.s-data--compact [data-scope="profile"] .def__row:first-child .def__val {
+  font-size: var(--fs-17);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+.s-data--compact .def__source {
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.s-data--compact .def__row:last-child { padding-bottom: 0; }
 
 /* ============================================================
    S6 · Форма (§6/S6)
@@ -3223,9 +3425,18 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   align-items: center;
   gap: var(--s-6);
 }
+.panel.s-result__payment { padding-bottom: var(--s-3); }
 .s-result__payment .qr__code { width: 208px; height: 208px; }
-.s-result__payment strong { font-size: var(--fs-28); font-weight: 650; }
-.s-result__payment .btn--ghost { white-space: normal; text-align: left; }
+.s-result__payment-details { display: grid; align-content: center; gap: var(--s-4); }
+.s-result__payment-service {
+  margin-bottom: var(--s-1);
+  font-size: var(--fs-15);
+  color: var(--ink-2);
+  font-weight: var(--weight-medium);
+}
+.s-result__payment strong { font-size: var(--fs-28); font-weight: 650; line-height: 1.2; }
+.s-result__payment-details .btn { width: 100%; }
+.s-result__payment .demo-row { grid-column: 1 / -1; }
 
 .s-result__grid {
   display: grid;

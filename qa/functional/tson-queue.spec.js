@@ -28,6 +28,21 @@ test('TSON queue: a called ticket carries the reception from the queue to its re
   const queue = page.locator('.s-queue');
   const win = page.locator('.s-window');
 
+  const brand = await page.locator('.topbar__brand').boundingBox();
+  const menu = await page.locator('#topbar > :last-child').boundingBox();
+  const work = await page.locator('.s-idle__work').boundingBox();
+  expect(brand.x).toBeCloseTo(work.x, 0);
+  expect(menu.x + menu.width).toBeCloseTo(work.x + work.width, 0);
+
+  const checkQueueLayout = async () => {
+    const header = await queue.locator('.s-queue__head').boundingBox();
+    const table = await queue.locator('.s-queue__body.panel').boundingBox();
+    const panel = await win.boundingBox();
+    expect(header.y + header.height).toBeLessThan(table.y);
+    expect(panel.y + panel.height).toBeCloseTo(table.y + table.height, 0);
+  };
+  await checkQueueLayout();
+
   // Ticket, service, status, wait and window — nothing about the person.
   await expect(queue.locator('.s-queue__cols span')).toHaveText(['Талон', 'Услуга', 'Статус', 'Ожидание', 'Окно']);
   await expect(queue.locator('[role="option"]')).toHaveCount(13);
@@ -59,6 +74,14 @@ test('TSON queue: a called ticket carries the reception from the queue to its re
   await call.click();
   await expect(win.locator('.visit-actions__btn')).toHaveText([/^Начать приём/, 'Повторить вызов', 'Неявка', 'Перевести в другое окно']);
   await expect(win.locator('.visit-actions__btn').first()).toHaveClass(/btn--primary/);
+  await checkQueueLayout();
+  const calledTable = await queue.locator('.s-queue__body').boundingBox();
+  expect(calledTable.height).toBeCloseTo((await win.boundingBox()).height, 0);
+  const list = await queue.locator('.s-queue__list').boundingBox();
+  expect(list.y + list.height).toBeCloseTo(calledTable.y + calledTable.height - 1, 0);
+  const sizes = await win.locator('.visit-actions__btn').evaluateAll(buttons =>
+    buttons.map(button => [button.offsetWidth, button.offsetHeight, getComputedStyle(button).fontWeight]));
+  expect(sizes).toEqual(Array(4).fill([290, 44, '600']));
   await expect(win.locator('[data-action="noShow"]')).toHaveAttribute('aria-disabled', 'true');
   await expect(win.locator('.visit-actions__reason')).toHaveText(['Неявку можно отметить после повторного вызова']);
   await expect(page.locator('#live')).toHaveText('Талон A028 вызван к окну 1');
@@ -127,6 +150,7 @@ test('TSON queue: no-show, transfer, an unavailable transfer and the queue state
   await expect(noShow).not.toHaveAttribute('aria-disabled', 'true');
   await noShow.click();
   const confirm = page.locator('.ekh-dialog');
+  await expect(confirm).toHaveCSS('padding-top', '24px');
   await expect(confirm.locator('.modal__title')).toHaveText('Отметить неявку A028?');
   await confirm.getByRole('button', { name: 'Неявка' }).click();
   await expect(page.locator('#toasts')).toContainText('A028: неявка');
@@ -168,6 +192,11 @@ test('TSON queue: no-show, transfer, an unavailable transfer and the queue state
   await demo.getByRole('button', { name: 'Очередь недоступна' }).click();
   await expect(queue.locator('.s-queue__state')).toContainText('Очередь не загрузилась');
   await expect(queue.getByRole('button', { name: 'Повторить запрос' })).toBeVisible();
+  await expect(queue.locator('.s-queue__state')).toHaveCSS('row-gap', '4px');
+  const retry = queue.locator('.s-queue__retry');
+  await expect(retry).toHaveCSS('width', '290px');
+  await expect(retry).toHaveCSS('height', '44px');
+  await expect(retry).toHaveCSS('font-weight', '600');
   await demo.getByRole('button', { name: 'Очередь грузится' }).click();
   await expect(queue.locator('.s-queue__row--skel')).toHaveCount(6);
   await demo.getByRole('button', { name: 'Пустая очередь' }).click();
@@ -230,6 +259,7 @@ test('TSON shift: first visit, no applications and no matches are different stat
   await scenario('Закрыть');
   await expect(page.locator('.s-idle__kpi').first()).toBeVisible();
   await expect(page.locator('.s-idle__recent')).toContainText('Заявлений пока нет');
+  await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-top', '24px');
   await page.selectOption('#desk-zone', 'registration');
   await expect(page.locator('.s-queue__state')).toContainText('В этой зоне никто не ждёт');
   await page.locator('.s-queue__retry').click();
@@ -245,7 +275,13 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
     await expect(page.locator('.sessionbar__who')).toHaveCount(0);
     await expect(page.locator('.sessionbar__no')).toHaveText('Талон A028');
     await click('.s-catalog__ticket .btn');
-    await click('.s-consent .btn--secondary');
+    await expect(page.locator('.s-consent__head [role=timer]')).toBeVisible();
+    await expect(page.locator('.s-consent__scopes li')).toHaveCount(3);
+    await expect(page.locator('.s-consent__note')).toContainText('на время приёма');
+    const demo = page.locator('.s-consent__demo');
+    await expect(demo.locator('span')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(demo.locator('button')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await demo.locator('button').click();
   };
   await click('[data-action=call]');
   await click('[data-action=start]');
@@ -254,6 +290,13 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   await click('.s-identify__form .btn--primary');
   await click('#identify-tab-otp');
   await click('.s-identify__body .btn--primary');
+  const code = page.locator('.s-identify__code');
+  await expect(code.locator('.otp')).toBeVisible();
+  const edges = await code.evaluate(el => ['.otp', '.btn--primary'].map(selector => {
+    const { left, right } = el.querySelector(selector).getBoundingClientRect();
+    return [left, right];
+  }));
+  expect(edges[0]).toEqual(edges[1]);
   await page.locator('.otp__cell').first().pressSequentially('123456');
   const search = page.locator('.s-catalog input').first();
   await search.fill('паспорт');
@@ -262,6 +305,11 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   await grant();
   const name = page.locator('.s-form [name=full]');
   await expect(name).toHaveValue(/\S/);
+  const profile = page.locator('.s-data--compact');
+  await expect(profile.getByRole('tab')).toHaveCount(6);
+  await expect(profile.locator('[data-scope=profile] .def__row').first()).toBeVisible();
+  const tabRows = await profile.getByRole('tab').evaluateAll(tabs => tabs.map(t => t.offsetTop));
+  expect(new Set(tabRows).size).toBe(2);
   const fullName = await name.inputValue();
   const comment = page.locator('.s-form textarea');
   await comment.fill('Уточнить адрес');
@@ -294,6 +342,9 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   await click(review);
   await click('.s-review input');
   await click('.s-review .btn--primary');
+  const payment = page.locator('.s-result__payment');
+  await expect(payment.locator('.qr__code svg')).toBeVisible();
+  await expect(payment.locator('.demo-row')).toContainText('Деньги не списываются');
   await click('.s-result__payment .btn--ghost');
   await click('.s-result__body .btn--ghost');
   await expect(page.locator('.doc-thumb')).toBeVisible();

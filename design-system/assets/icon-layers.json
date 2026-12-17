@@ -49,5 +49,17 @@
     "card",
     "text",
     "medal"
+  ],
+  "i-start-phone": [
+    "device",
+    "bubble",
+    "dot1",
+    "dot2",
+    "dot3"
+  ],
+  "i-start-folder": [
+    "back",
+    "sheet",
+    "flap"
   ]
 }

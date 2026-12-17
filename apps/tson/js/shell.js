@@ -6,7 +6,7 @@
    (не скрыты, а отсутствуют в DOM и памяти)»).
    ============================================================ */
 import { h, mount, icon, maskName, maskInn, mmss, openLayer, closeTopLayer, confirmDanger } from './ui.js';
-import { t, getLang, setLang, bindTsonName } from './i18n.js';
+import { t, getLang, setLang, bindTsonName, serviceTitle } from './i18n.js';
 import { getState, dispatch, __reset, ST, STEP } from './store.js';
 import { endVisit } from './session.js';
 import { getThemeChoice, setTheme } from '/design-system/js/preferences.js';
@@ -356,7 +356,7 @@ export function renderSessionBar(host) {
 
   // Услуга — та, что сейчас оформляется; до выбора в каталоге — та, что
   // гражданин назвал терминалу. Один факт: «по какой услуге идёт приём».
-  const ticket = st.ticket ? ticketTag(st.ticket, SERVICE[st.session?.service || st.identify?.service]?.name) : null;
+  const ticket = st.ticket ? ticketTag(st.ticket, SERVICE[st.session?.service || st.identify?.service]) : null;
 
   if (!inSession) {
     mount(host, ticket);
@@ -420,7 +420,7 @@ export function renderSessionBar(host) {
    название услуги обрезается, но целиком остаётся в title и в имени для
    скринридера. */
 function ticketTag(ticket, chosenService) {
-  const service = chosenService || ticket.service?.name || '';
+  const service = serviceTitle(chosenService || ticket.service);
   return h('span', {
     class: 'sessionbar__ticket',
     role: 'group',

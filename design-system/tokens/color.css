@@ -313,3 +313,37 @@
   --ic-slate: #7bcbe6; --ic-slate-2: #46839d;
   --ic-olive: #b4dc72; --ic-olive-2: #6b923e;
 }
+
+/* ЦОН · status symbols, readable text and backgrounds share a hue.
+   The red action fill carries white labels in both themes. */
+[data-platform='tson'] {
+  --green: #009669;
+  --green-ink: #007652;
+  --green-tint: #dff9ee;
+  --red: #ec3453;
+  --red-ink: #c3193d;
+  --red-tint: #ffebef;
+  --red-fill: #d92144;
+  --red-hover: #c51639;
+  --red-press: #aa1033;
+  --amber: #d85d00;
+  --amber-ink: #ad4700;
+  --amber-tint: #fff0df;
+  --h-green-bg: var(--green-tint);
+  --h-green-fg: var(--green-ink);
+  --h-rose-bg: var(--red-tint);
+  --h-rose-fg: var(--red-ink);
+  --h-amber-bg: var(--amber-tint);
+  --h-amber-fg: var(--amber-ink);
+}
+[data-theme='dark'] [data-platform='tson'] {
+  --green: #28dca2;
+  --green-ink: #53e5b6;
+  --green-tint: #0b372d;
+  --red: #ff5975;
+  --red-ink: #ff879b;
+  --red-tint: #421923;
+  --amber: #ff943b;
+  --amber-ink: #ffad64;
+  --amber-tint: #402513;
+}

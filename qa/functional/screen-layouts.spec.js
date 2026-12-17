@@ -144,6 +144,9 @@ test('Authentication gates follow the responsive Figma composition across platfo
       const innerMatrix = new DOMMatrixReadOnly(innerStyle.transform);
       return {
         formWidth: form.getBoundingClientRect().width,
+        inputWidth: input.getBoundingClientRect().width,
+        buttonWidth: button.getBoundingClientRect().width,
+        buttonRadius: Number.parseFloat(getComputedStyle(button).borderRadius),
         cardBackground: getComputedStyle(card).backgroundColor,
         cardBorder: getComputedStyle(card).borderTopWidth,
         cardRadius: Number.parseFloat(getComputedStyle(card).borderRadius),
@@ -170,7 +173,12 @@ test('Authentication gates follow the responsive Figma composition across platfo
         contentScale: Math.hypot(innerMatrix.a, innerMatrix.b),
       };
     });
-    expect(gate.formWidth).toBeCloseTo(320, 1);
+    expect(gate.formWidth).toBeCloseTo(platform === 'tson' ? 390.4 : 320, 1);
+    if (platform === 'tson') {
+      expect(gate.buttonWidth).toBeCloseTo(gate.formWidth, 1);
+      expect(gate.inputWidth).toBeCloseTo(gate.formWidth, 1);
+      expect(gate.buttonRadius).toBe(gate.inputRadius);
+    }
     expect(gate.cardBackground).toBe('rgba(0, 0, 0, 0)');
     expect(gate.cardBorder).toBe('0px');
     expect(gate.cardRadius).toBe(0);

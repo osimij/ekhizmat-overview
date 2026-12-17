@@ -341,7 +341,7 @@ export function drawerLayer(panel, { onClose = null } = {}) {
 
 /* Подтверждение разрушающего действия (§P5: «разрушающие действия —
    только через подтверждение»). */
-export function confirmDanger({ title, body, confirmText, onConfirm }) {
+export function confirmDanger({ title, body, confirmText, onConfirm, className = '' }) {
   let close;
   const cancel = h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('common.cancel'));
   const ok = h('button', {
@@ -349,7 +349,7 @@ export function confirmDanger({ title, body, confirmText, onConfirm }) {
     onClick: () => { close(); onConfirm(); },
   }, confirmText);
 
-  close = modal({ title, body, actions: [cancel, ok] });
+  close = modal({ title, body, className, actions: [cancel, ok] });
   return close;
 }
 

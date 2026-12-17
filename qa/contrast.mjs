@@ -38,6 +38,17 @@ checks.push(['dark green ink on tint', hex('--green-ink', dark), hex('--green-ti
 checks.push(['dark amber ink on tint', hex('--amber-ink', dark), hex('--amber-tint', dark)]);
 checks.push(['dark red ink on tint', hex('--red-ink', dark), hex('--red-tint', dark)]);
 checks.push(['dark blue ink on tint', hex('--blue-ink', dark), hex('--blue-tint', dark)]);
+const tson = css.split("[data-platform='tson'] {");
+for (const [theme, scope] of [['light', tson[1]], ['dark', tson[2]]]) {
+  for (const hue of ['green', 'red', 'amber']) {
+    const tint = hex(`--${hue}-tint`, scope);
+    checks.push([`ЦОН ${theme} ${hue} text`, hex(`--${hue}-ink`, scope), tint]);
+    checks.push([`ЦОН ${theme} ${hue} icon`, hex(`--${hue}`, scope), tint, 3]);
+  }
+}
+for (const state of ['fill', 'hover', 'press']) {
+  checks.push([`ЦОН danger ${state}`, hex(`--red-${state}`, tson[1]), hex('--on-blue')]);
+}
 for (const [label, fg, bg, min = 4.5] of checks) {
   const value = ratio(fg,bg);
   if (value < min) throw new Error(`${label} contrast ${value.toFixed(2)}:1 is below ${min}:1`);

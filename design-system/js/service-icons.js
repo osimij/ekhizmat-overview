@@ -29,15 +29,32 @@ export function popularIconTile(category) {
 const use = (id, part = '') =>
   `<use ${part ? `class="pop-part-${part}" ` : ''}href="/design-system/assets/icons.svg#${id}"/>`;
 
-// Reuse the exact hero drawing. Only the cards need separate handles for the
-// moving parts. Coordinates and pivots are in the sprite's 24 × 24 viewBox.
 function popularIcon(icon) {
   if (!layers[icon]) return `<svg>${use(icon)}</svg>`;
+  return `<svg viewBox="0 0 24 24" class="pop-icon ${icon}">${serviceIconParts(icon)}</svg>`;
+}
+
+// The cards and getting-started sequence animate the same sprite layers.
+// Coordinates and pivots are in the sprite's 24 × 24 viewBox.
+export function serviceIconParts(icon) {
+  if (!layers[icon]) return use(icon);
   // Each windshield and receipt needs its own clip when an icon repeats.
   const clip = `pop-clip-${++clipId}`;
   const part = name => use(`${icon}-${name}`, name);
   let drawing = layers[icon].map(part).join('');
   switch (icon) {
+    case 'i-start-phone':
+      drawing = part('device') + `<g class="start-message">${part('bubble')}${part('dot1')}${part('dot2')}${part('dot3')}</g>`;
+      break;
+    case 'i-start-folder':
+      drawing = part('back') + `<g class="start-file">
+        <g class="start-writing" transform="translate(12 12) scale(1.1 1.16) translate(-12 -12)">${use('i-start-folder-sheet')}</g>
+        ${part('sheet')}
+        <g class="start-writing" transform="rotate(-6 12 12) translate(1 1) scale(.85)">
+          ${use('i-cat-cert-line')}${use('i-cat-cert-sign')}
+        </g>
+      </g>` + part('flap');
+      break;
     case 'i-cat-transport':
       // The reflection is another instance of the glass, so it can't escape
       // the windshield. Only the diagonal opening travels across it.
@@ -72,7 +89,7 @@ function popularIcon(icon) {
         ${part('beam')}</g>`;
       break;
   }
-  return `<svg viewBox="0 0 24 24" class="pop-icon ${icon}">${drawing}</svg>`;
+  return drawing;
 }
 
 // Finish a single gesture even if the pointer leaves. Re-entering mid-gesture

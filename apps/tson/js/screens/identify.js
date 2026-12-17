@@ -2,9 +2,9 @@
    S2 · Идентификация гражданина · #/identify  (§6/S2)
 
    Приём начинается с одного вопроса реестру: есть ли у человека профиль.
-   Отсюда две ступени в одной карточке ворот (--w-gate-wide):
+   Два этапа: строка поиска и карточка результата.
 
-   1. Поиск. Сегмент «Телефон | Паспорт», под ним поле выбранного типа.
+   1. Поиск. Под переключателем «Телефон | Паспорт | ИНН» — поле с кнопкой поиска.
       Оператор не спрашивает гражданина «у вас есть аккаунт?»: люди этого не
       помнят, и раньше ответ выяснялся только после SMS-кода, когда обещание
       «сейчас войдём» уже было дано вслух. Теперь развилку решает реестр, и
@@ -31,7 +31,7 @@
    из await на запрос, а событием — за гражданина играет демо-панель (§11.5).
    Отсюда identify.wait().
    ============================================================ */
-import { h, mount, icon, makeTablist, facescanFrame, mmss } from '../ui.js';
+import { h, mount, icon, scene, makeTablist, facescanFrame, mmss } from '../ui.js';
 import { t, errText } from '../i18n.js';
 import { dispatch, getState } from '../store.js';
 import { identify } from '../mock/api.js';
@@ -85,16 +85,21 @@ export function renderIdentify(host) {
   // поиска живёт вне её: узел, вставленный вместе с текстом, скринридер не
   // читает, а изменение текста в живой области — читает (§9).
   const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
-  const card = h('div', { class: 'panel s-identify__card' });
+  const card = h('div', { class: 's-identify__card' });
+  const heading = h('h1', { class: 'page-title' }, t('identify.title'));
+  const cancel = h('div', { class: 'row center s-identify__foot' },
+    h('button', { class: 'btn btn--ghost', type: 'button', onClick: () => dispatch('CANCEL') },
+      t('common.cancelVisit')));
+  const page = h('div', { class: 'canvas s-gate s-identify' }, card, live);
+  mount(host, page);
 
-  mount(host,
-    h('div', { class: 'canvas s-gate s-identify' },
-      h('h1', { class: 'page-title' }, t('identify.title')),
-      card,
-      live,
-      h('div', { class: 'row center s-identify__foot' },
-        h('button', { class: 'btn btn--ghost', onClick: () => dispatch('CANCEL') },
-          t('common.cancelVisit')))));
+  // При ответе реестра возвращаем компактную карточку и отдельную отмену.
+  function resultLayout() {
+    card.className = 'panel s-identify__card';
+    heading.textContent = t('identify.title');
+    page.prepend(heading);
+    page.append(cancel);
+  }
 
   // 1/2/3 — переключение способа (§11.6). Только когда профиль найден:
   // до поиска выбирать нечего, и цифра должна печататься в поле.
@@ -133,13 +138,10 @@ export function renderIdentify(host) {
     let look = null;
     const slot = h('div', { id: 'identify-lookup', role: 'tabpanel' });
     const banner = h('div', { class: 's-identify__banner' });
-    // Кнопка — в рост поля (как на воротах входа, §3 «Workstation login»):
-    // поле и его действие читаются одним блоком, а не строкой и кнопкой.
-    const find = h('button', { class: 'btn btn--primary btn--l', type: 'submit' }, t('identify.find'));
+    const find = h('button', { class: 'btn btn--primary btn--l', type: 'submit' },
+      icon('search', { size: 20 }), h('span', {}, t('identify.find')));
 
-    // Тот же сегмент, что выбирает способ входа на следующей ступени (§6):
-    // один контрол выбора на всю карточку, а не новый для каждого вопроса.
-    const choice = h('div', { class: 'seg', role: 'tablist', 'aria-label': t('identify.lookupBy') },
+    const choice = h('div', { class: 'seg s-identify__types', role: 'tablist', 'aria-label': t('identify.lookupBy') },
       ...Object.keys(LOOKUP_BY).map(k => h('button', {
         class: 'seg__item', role: 'tab', type: 'button', id: `identify-by-${k}`,
         'aria-selected': String(k === by), 'aria-controls': 'identify-lookup',
@@ -162,9 +164,9 @@ export function renderIdentify(host) {
           look.input.focus();
           return;
         }
+        const submitted = look;
         setLoading(find, true);
         try {
-          const submitted = look;
           const r = await identify.lookup({ kind: by, value: q.value });
           if (dead || look !== submitted || look.parsed().value !== q.value) return;
           query = by === 'phone' ? `+992 ${q.display}` : q.display;
@@ -173,19 +175,21 @@ export function renderIdentify(host) {
           } else if (r.found) drawFound(r);
           else drawMissing(r);
         } catch (err) {
-          if (dead) return;
+          if (dead || look !== submitted || look.parsed().value !== q.value) return;
           if (err.code === 'BAD_LOOKUP') look.error(t(`identify.invalid.${by}`));
           else mount(banner, errorBanner(err));
         } finally { if (!dead) setLoading(find, false); }
       },
-    }, choice, slot, banner, find);
+    }, choice, slot, banner);
 
-    // Сегмент — внутри формы: выбор, поле и действие — один блок с одним
-    // шагом между ними (§5 casebook 4), а не три отдельных ряда карточки.
+    card.className = 's-identify__card s-identify__search';
+    heading.textContent = t('identify.searchTitle');
     mount(card,
+      h('header', { class: 's-identify__heading' }, scene('account-profile'), heading),
       getState().identify?.registered
         ? h('p', { class: 'banner banner--ok', role: 'status' }, icon('check'), t('desk.registered')) : null,
-      form, guestRow());
+      form,
+      h('div', { class: 's-identify__links' }, guestRow(), cancel));
     field();
     look.input.focus();
 
@@ -206,10 +210,15 @@ export function renderIdentify(host) {
         label: t(`identify.field.${by}`),
         placeholder: t(`identify.placeholder.${by}`),
         read: LOOKUP[by],
+        action: find,
         ...LOOKUP_BY[by],
       });
       look.set(drafts[by]);
-      look.input.addEventListener('input', () => { look.error(''); drafts[by] = look.value(); });
+      look.input.addEventListener('input', () => {
+        look.error('');
+        banner.replaceChildren();
+        drafts[by] = look.value();
+      });
       slot.setAttribute('aria-labelledby', `identify-by-${by}`);
       mount(slot, look.el);
     }
@@ -235,6 +244,7 @@ export function renderIdentify(host) {
      Ступень 2а · профиль есть → способ входа
      ============================================================ */
   function drawFound(r) {
+    resultLayout();
     found = r;
     live.textContent = t('identify.found');
     methods = h('div', { class: 's-identify__methods' });
@@ -507,6 +517,7 @@ export function renderIdentify(host) {
      Ступень 2б · профиля нет → регистрация (§6/S2b)
      ============================================================ */
   function drawMissing(r) {
+    resultLayout();
     found = null;
     live.textContent = t('identify.missing');
 

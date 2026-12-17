@@ -831,8 +831,10 @@ export function renderEnroll(host) {
     face = null;
 
     const frame = facescanFrame();
-    const caption = h('span', { class: 'facescan__caption', 'aria-live': 'polite' });
-    const tile = h('div', { class: 'facescan facescan--embed' }, frame, caption);
+    const title = h('h2', { class: 's-enroll__match-title' });
+    const caption = h('p', { class: 'facescan__caption' });
+    const tile = h('div', { class: 'facescan facescan--embed' },
+      frame, h('div', { class: 's-enroll__match-copy', role: 'status', 'aria-atomic': 'true' }, title, caption));
     const note = h('div', { class: 's-enroll__note' });
 
     registerBtn = h('button', {
@@ -847,13 +849,14 @@ export function renderEnroll(host) {
     }, t('enroll.faceManual'));
 
     mount(facePane,
-      h('div', { class: 'panel s-enroll__card' },
-        tile, note, registerBtn,
+      h('div', { class: 'panel s-enroll__card s-enroll__match' },
+        tile, note,
         h('div', { class: 's-enroll__card-foot' },
           h('button', {
-            class: 'btn btn--ghost btn--s s-enroll__back', type: 'button', onClick: () => go('passport'),
+            class: 'btn btn--ghost s-enroll__back', type: 'button', onClick: () => go('passport'),
           }, icon('chev-l', { size: 20 }), t('enroll.backToPassport')),
-          manualBtn)),
+          registerBtn),
+        manualBtn),
       cancelRow());
 
     match();
@@ -862,7 +865,9 @@ export function renderEnroll(host) {
       note.replaceChildren();
       tile.classList.remove('facescan--success', 'facescan--error');
       tile.classList.add('facescan--scanning');
-      caption.textContent = t('enroll.faceMatching');
+      manualBtn.hidden = true;
+      title.textContent = t('enroll.faceMatching');
+      caption.textContent = t('enroll.faceGuide');
       try {
         await enroll.faceMatch();
         if (!alive) return;
@@ -872,7 +877,8 @@ export function renderEnroll(host) {
         faceFails += 1;
         tile.classList.remove('facescan--scanning');
         tile.classList.add('facescan--error');
-        caption.textContent = t('enroll.faceLook');
+        title.textContent = t('enroll.faceInterrupted');
+        caption.textContent = t(e.code === 'FACE_MISMATCH' ? 'enroll.faceLook' : 'enroll.faceGuide');
         mount(note, errorNote(e,
           h('button', { class: 'btn btn--secondary btn--s', type: 'button', onClick: match }, t('enroll.faceRetry'))));
         manualBtn.hidden = faceFails < 2;
@@ -890,6 +896,7 @@ export function renderEnroll(host) {
       face = result;
       tile.classList.remove('facescan--scanning', 'facescan--error');
       tile.classList.toggle('facescan--success', !!result.matched);
+      title.textContent = t(result.matched ? 'enroll.faceSuccess' : 'enroll.faceByOperator');
       caption.textContent = t(captionKey);
       if (result.matched) note.replaceChildren();
       registerBtn.disabled = false;

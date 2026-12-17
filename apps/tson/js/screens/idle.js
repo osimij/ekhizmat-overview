@@ -24,7 +24,7 @@
    очереди (mock/api.js → queue): экран рисует присланный набор.
    ============================================================ */
 import { h, mount, icon, scene, modal, statusIcon, confirmDanger, toast, hasLayers, filterSelect } from '../ui.js';
-import { t, plural, errText } from '../i18n.js';
+import { t, plural, errText, serviceTitle } from '../i18n.js';
 import { dispatch, getState, ST } from '../store.js';
 import { shift, queue } from '../mock/api.js';
 import { SERVICE, QUEUE_ZONE_BY_LETTER } from '../mock/data.js';
@@ -61,7 +61,7 @@ export function renderIdle(host) {
     });
 
   const queueNow = h('p', { class: 'small ink-2 s-queue__now' });
-  const queueBody = h('div', { class: 's-queue__body' });
+  const queueBody = h('div', { class: 'panel s-queue__body' });
   const windowPanel = h('section', { class: 'panel s-window', 'aria-labelledby': 's-window-title' });
   const body = h('div', { class: 's-idle__body' }, skeletonStats());
 
@@ -70,7 +70,7 @@ export function renderIdle(host) {
       h('header', { class: 's-idle__head' },
         h('h1', { class: 'page-title' }, t('desk.shift'))),
       h('div', { class: 's-idle__work' },
-        h('section', { class: 'panel s-queue', 'aria-labelledby': 's-queue-title' },
+        h('section', { class: 's-queue', 'aria-labelledby': 's-queue-title' },
           h('div', { class: 's-queue__head' },
             h('div', { class: 'stack g-1' },
               h('h2', { class: 'h3', id: 's-queue-title' }, t('queue.title')),
@@ -186,6 +186,7 @@ export function renderIdle(host) {
     // понадобится новый. Разрушающее — значит, с подтверждением (P5).
     if (a.id === 'noShow') {
       return confirmDanger({
+        className: 's-queue__absent',
         title: t('queue.noShow.title', { no: tk.no }),
         body: h('p', {}, t('queue.noShow.body')),
         confirmText: t('queue.act.noShow'),
@@ -291,7 +292,7 @@ export function renderIdle(host) {
       const filtered = zone && q.data.tickets.length > 0;
       mount(queueBody, filtered
         ? stateBox('state-nothing-found', t('desk.noZone'), t('desk.noZoneHint'),
-            h('button', { class: 'btn btn--secondary btn--s s-queue__retry', onClick: () => {
+            h('button', { class: 'btn btn--secondary s-queue__retry', onClick: () => {
               const select = zonePicker.querySelector('select');
               select.value = '';
               select.dispatchEvent(new Event('change'));
@@ -336,8 +337,9 @@ export function renderIdle(host) {
     const status = ticketStatus(tk);
     const selected = free && tk.id === q.selected;
     const long = Date.now() - tk.issuedAt > q.data.normMin * 60_000;
+    const name = serviceTitle(tk.service);
     const label = [
-      tk.no, tk.service.name, status.text,
+      tk.no, name, status.text,
       t('queue.rowWait', { w: waitText(tk) }) + (long ? ` — ${t('queue.longAria')}` : ''),
     ].join(', ');
 
@@ -351,7 +353,7 @@ export function renderIdle(host) {
       onClick: free ? () => select(tk.id) : null,
     },
       h('span', { class: 's-queue__no tnum' }, tk.no),
-      h('span', { class: 's-queue__svc', title: tk.service.name }, tk.service.name),
+      h('span', { class: 's-queue__svc', title: name }, name),
       h('span', { class: 's-queue__cell' }, ticketStatusIcon(tk)),
       h('span', { class: `s-queue__cell tnum${long ? ' s-queue__wait--long' : ''}` }, waitText(tk)),
       h('span', { class: `s-queue__cell tnum${tk.window ? '' : ' ink-faint'}` }, tk.window ? String(tk.window) : '—'));
@@ -445,7 +447,7 @@ export function renderIdle(host) {
     return h('div', { class: `s-window__ticket s-window__ticket--${mine ? tk.status : 'pick'}` },
       h('span', { class: 's-window__state' }, glyph ? icon(glyph, { size: 16 }) : null, h('span', {}, state)),
       h('strong', { class: 's-window__no tnum' }, tk.no),
-      h('span', { class: 's-window__svc' }, tk.service.name),
+      h('span', { class: 's-window__svc' }, serviceTitle(tk.service)),
       h('span', { class: 's-window__meta' }, meta.join(' · ')));
   }
 

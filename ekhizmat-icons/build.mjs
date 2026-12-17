@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS, C, seal, star8, rhomb, bar, four } from './icons.mjs';
 import { ICONS2 } from './icons2.mjs';
-import { ICONS3, PALETTE3 } from './icons3.mjs';
+import { ICONS3, PALETTE3, START_ICONS } from './icons3.mjs';
 import { OFFSET, PALETTE4, SOFT } from './categories.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -107,6 +107,11 @@ function paintLayer(paths) {
     `style="fill:${colors[tone]};fill-rule:evenodd;stroke:none"`);
 }
 const layerNames = {};
+function drawLayers(name, layers) {
+  layerNames[`i-${name}`] = Object.keys(layers);
+  return Object.entries(layers).map(([part, paths]) =>
+    `<g class="ic" id="i-${name}-${part}">${paintLayer(paths)}</g>`).join('');
+}
 for (const n of names) {
   const re = new RegExp(`<symbol id="i-${n}"[\\s\\S]*?</symbol>`);
   if (!re.test(sprite)) throw new Error(`icons.svg has no symbol i-${n}`);
@@ -115,11 +120,15 @@ for (const n of names) {
   const { svg, layers } = APP[n];
   let drawing = `<g class="ic">${svg}</g>`;
   if (layers) {
-    layerNames[`i-${n}`] = Object.keys(layers);
-    drawing = Object.entries(layers).map(([part, paths]) =>
-      `<g class="ic" id="i-${n}-${part}">${paintLayer(paths)}</g>`).join('');
+    drawing = drawLayers(n, layers);
   }
   sprite = sprite.replace(re, `<symbol id="i-${n}" viewBox="0 0 24 24">${drawing}</symbol>`);
+}
+// The walkthrough keeps the same two-tone artwork regardless of the catalogue pack.
+for (const [name, layers] of Object.entries(START_ICONS)) {
+  const symbol = `<symbol id="i-${name}" viewBox="0 0 24 24">${drawLayers(name, layers)}</symbol>`;
+  const existing = new RegExp(`<symbol id="i-${name}"[^>]*>.*?</symbol>`, 's');
+  sprite = existing.test(sprite) ? sprite.replace(existing, symbol) : sprite.replace(/^<\/svg>/m, `  ${symbol}\n</svg>`);
 }
 await writeFile(canon, sprite);
 await writeFile(join(dirname(canon), 'icon-layers.json'), JSON.stringify(layerNames, null, 2) + '\n');
