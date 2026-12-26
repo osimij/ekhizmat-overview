@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { completeCitizenLogin } from '../helpers/citizen-auth.js';
 
@@ -11,8 +12,8 @@ test('every citizen screen is linkable and Back returns instead of leaving', asy
   await signedIn(page);
 
   // a category is a route, and its filter is allow-listed URL state
-  await page.locator('.cat').first().click();
-  await expect(page).toHaveURL(/#\/category\/docs/);
+  await page.locator('.cat[data-cat="culture"]').click();
+  await expect(page).toHaveURL(/#\/category\/culture/);
   await page.locator('#cpPay').selectOption('free');
   await expect(page).toHaveURL(/pay=free/);
   await page.reload();
@@ -139,13 +140,35 @@ test('preferences live in the profile popover, not in the header chrome', async 
   await expect(page.locator('#prefsBtn')).toBeFocused();
 });
 
+test('the catalogue sidebar lists all 24 portal categories and keeps the open one in view', async ({ page }) => {
+  const { categories } = JSON.parse(await readFile(new URL('../../docs/portal-catalogue/catalogue.json', import.meta.url), 'utf8'));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/citizen/?lang=ru&theme=light');
+  await page.locator('[data-cats-all]').click();
+  const links = page.locator('.cp-link');
+  await expect(links).toHaveText(categories.map(({ ru }) => ru));
+  await expect(links.first()).toHaveAttribute('aria-current', 'page');
+
+  // the last category is below the window's edge until the list scrolls to it
+  for (const cat of ['standards', 'docs', 'culture']) {
+    await page.goto(`/citizen/?lang=ru&theme=light#/category/${cat}`);
+    const current = page.locator('.cp-link[aria-current="page"]');
+    await expect(current).toHaveAttribute('data-cat', cat);
+    await expect(current).toBeInViewport({ ratio: 1 });
+  }
+  // names on two lines keep their own row
+  const overlaps = await links.evaluateAll(rows => rows.filter((row, i) => rows[i + 1]
+    && row.querySelector('span:last-child').getBoundingClientRect().bottom > rows[i + 1].getBoundingClientRect().top).length);
+  expect(overlaps).toBe(0);
+});
+
 test('homepage and direct category links use the illustrated catalogue', async ({ page }) => {
   await page.goto('/citizen/');
-  await page.locator('#cats [data-cat="docs"]').click();
-  await expect(page).toHaveURL(/\/citizen\/#\/category\/docs$/);
+  await page.locator('#cats [data-cat="culture"]').click();
+  await expect(page).toHaveURL(/\/citizen\/#\/category\/culture$/);
   const category = page.locator('#scr-category');
   await expect(category.locator('header .ekh-ill').first()).toBeVisible();
-  await expect(category.locator('nav [aria-current="page"]')).toHaveAttribute('data-cat', 'docs');
+  await expect(category.locator('nav [aria-current="page"]')).toHaveAttribute('data-cat', 'culture');
   await page.locator('#cpPay').selectOption('free');
   await category.locator('nav [data-cat="edu"]').click();
   await expect(page).toHaveURL(/\/citizen\/#\/category\/edu$/);

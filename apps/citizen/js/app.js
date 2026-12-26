@@ -2,7 +2,7 @@ import '../services-data.js';
 import { I18N } from './i18n.js';
 import { GUEST_CATALOG, initCitizenExpansion } from './citizen-expansion.js';
 import { initCategoryPage } from './category-page.js';
-import { initServicePage, rankByWords, HELP_IDS } from './service-page.js';
+import { initServicePage, rankByWords, svcText, svcAgency, DOC_TYPES, HELP_IDS } from './service-page.js';
 import { initHomeSupport } from './home-support.js';
 import { initHomeStart } from './home-start.js';
 import { initHomeNews } from './home-news.js';
@@ -581,9 +581,10 @@ const PANE_ROUTE = { data:"data", docs:"wallet", apps:"apps", payments:"payments
                      contact:"contact", family:"family", sec:"security", access:"access" };
 const ROUTE_PANE = Object.fromEntries(Object.entries(PANE_ROUTE).map(([pane, slug]) => [slug, pane]));
 /* allow-listed, non-personal, ASCII filter params only (§7) */
-const ROUTE_PARAMS = ["pay", "status", "agency", "own"];
+const ROUTE_PARAMS = ["pay", "doc", "status", "agency", "own"];
 const PARAM_VALUES = {
   pay:["all", "free", "paid"],
+  doc:["all", ...DOC_TYPES.map(type => type.id)],
   own:["me", "kids", "parents"],
   status:["all", "active", "done", "action", "draft", "submitted", "review", "approved", "rejected", "completed", "expired"]
 };
@@ -603,7 +604,7 @@ function parseRoute(hash){
   /* «see all» is #/life; a situation is #/life/<id>, a step of it #/life/<id>/s2 */
   if (parts[0] === "life"){
     const id = LIFE_IDS.includes(parts[1]) ? parts[1] : null;
-    return { screen:"life", id, section:id && /^(s\d|faq)$/.test(parts[2] || "") ? parts[2] : null };
+    return { screen:"life", id, section:id && /^(s\d|rest|faq)$/.test(parts[2] || "") ? parts[2] : null };
   }
   /* «all news» is #/news; a story is #/news/<id> */
   if (parts[0] === "news") return { screen:"news", id:NEWS_IDS.includes(parts[1]) ? parts[1] : null };
@@ -634,7 +635,7 @@ function hashFor(route){
 }
 /* which filter params this route is allowed to carry; everything else is dropped */
 function allowedParams(route){
-  if (route.screen === "category") return ["pay"];
+  if (route.screen === "category") return ["pay", "doc"];
   if (route.screen === "profile" && route.pane === "docs") return ["own"];
   if (route.screen === "profile" && route.pane === "apps") return ["status", "agency"];
   return [];
@@ -779,19 +780,19 @@ window.addEventListener("hashchange", () => {
 
 /* ---------- service catalogue (services-data.js, official registry) ---------- */
 const CATALOG = { ...(window.EKHIZMAT_DATA || { person:[], biz:[] }), guest:GUEST_CATALOG };
-/* the hero shows every group in a 3×4 grid, most-used first and the catch-all
-   last (Figma «Web» 152:2932) — no category hides behind a disclosure */
+/* the hero shows the eleven most-used categories in a 3×4 grid (Figma «Web»
+   152:2932); its last tile opens the catalogue, whose sidebar lists all 24 */
 const HOME_CATS = {
-  person:["docs", "family", "edu", "health", "tax", "justice", "certs", "transport", "land", "culture", "gov", "other"],
-  biz:["license", "tax", "justice", "accred", "land", "transport", "certs", "edu", "health", "culture", "gov", "other"]
+  person:["docs", "family", "edu", "health", "tax", "justice", "utilities", "transport", "land", "culture", "labor"],
+  biz:["trade", "tax", "finance", "customs", "land", "building", "roads", "labor", "health", "justice", "standards"]
 };
 /* six everyday requests for the «Popular services» band right below the hero:
-   each resolves against the active audience's official registry entry, using six
-   distinct categories so each card has its hero category icon and hue */
+   each resolves against the active audience's official registry entry. Six
+   different animated icons: `icon` names one where the category's own repeats or has no layers */
 const HOME_POPULAR = {
   person:[
     { cat:"transport", re:/тонированными стеклами/i, title:{ tg:"Иҷозат барои шишаҳои сиёҳ", ru:"Талон на тонировку", en:"Window tint permit" } },
-    { cat:"certs", re:/наличии или отсутствии судимости/i, title:{ tg:"Маълумотнома оид ба доғи судӣ", ru:"Справка о несудимости", en:"Criminal record certificate" } },
+    { cat:"docs", icon:"certs", re:/наличии или отсутствии судимости/i, title:{ tg:"Маълумотнома оид ба доғи судӣ", ru:"Справка о несудимости", en:"Criminal record certificate" } },
     { cat:"docs", re:/^Паспорт гражданина Республики Таджикистан$/i, title:{ tg:"Иваз кардани шиноснома", ru:"Замена паспорта", en:"Passport replacement" } },
     { cat:"tax", re:/отсутствии налоговой задолж/i, title:{ tg:"Қарзи андоз", ru:"Налоговая задолженность", en:"Tax debt check" } },
     { cat:"family", re:/^Государственная регистрация брака/i, title:{ tg:"Бақайдгирии ақди никоҳ", ru:"Регистрация брака", en:"Marriage registration" } },
@@ -799,20 +800,19 @@ const HOME_POPULAR = {
   ],
   biz:[
     { cat:"tax", re:/отсутствии налоговой задолж/i, title:{ tg:"Қарзи андоз", ru:"Налоговая задолженность", en:"Tax debt check" } },
-    { cat:"license", re:/аудиторская деятельность/i, title:{ tg:"Иҷозатномаи аудит", ru:"Лицензия на аудит", en:"Audit licence" } },
-    { cat:"certs", re:/статистических кодах/i, title:{ tg:"Рамзҳои оморӣ", ru:"Статистические коды", en:"Statistical codes" } },
+    { cat:"finance", icon:"license", re:/аудиторскую деятельность/i, title:{ tg:"Иҷозатномаи аудит", ru:"Лицензия на аудит", en:"Audit licence" } },
+    { cat:"trade", icon:"certs", re:/статистических кодах/i, title:{ tg:"Рамзҳои оморӣ", ru:"Статистические коды", en:"Statistical codes" } },
     { cat:"transport", re:/регистрации транспортного средства юридического лица/i, title:{ tg:"Бақайдгирии нақлиёт", ru:"Регистрация транспорта", en:"Fleet vehicle registration" } },
     { cat:"land", re:/Выписка из регистрационного листа/i, title:{ tg:"Иқтибос аз феҳристи амвол", ru:"Выписка из реестра", en:"Property register extract" } },
-    { cat:"justice", re:/Апостиль к официальным документам государственных нотариусов/i, title:{ tg:"Апостили ҳуҷҷатҳо", ru:"Апостиль документов", en:"Document apostille" } }
+    { cat:"docs", icon:"justice", re:/Апостиль к официальным документам государственных нотариусов/i, title:{ tg:"Апостили ҳуҷҷатҳо", ru:"Апостиль документов", en:"Document apostille" } }
   ]
 };
 const COPY_GUEST = { tg:"меҳмон", ru:"гость", en:"guest" };
 let currentCat = null;
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function findGroup(id){ return CATALOG[acct].find(g => g.id === id); }
-/* item: [name_tg, org_tg, flags, name_ru, org_ru] - the registry has no English, so ru/en show the Russian text */
-function svcName(it){ return (lang !== "tg" && it[3]) || it[0]; }
-function svcOrg(it){ return (lang !== "tg" && it[4]) || it[1]; }
+function svcName(it){ return svcText(it, lang); }
+function svcOrg(it){ return svcAgency(it, lang); }
 function catTile(cls, icon, label, attrs){
   return '<button class="cat" type="button" ' + attrs + '>' +
     '<span class="tile ' + cls + '"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#' + icon + '"/></svg></span>' +
@@ -820,13 +820,11 @@ function catTile(cls, icon, label, attrs){
   '</button>';
 }
 function renderCats(){
-  const all = CATALOG[acct], order = HOME_CATS[acct];
-  const shown = order ? order.map(id => all.find(g => g.id === id)).filter(Boolean).concat(all.filter(g => !order.includes(g.id)))
-              : all;
-  /* the catch-all reads as «Другие услуги» on the home, not the registry's «Прочее» */
+  const order = HOME_CATS[acct];
+  const shown = order ? order.map(findGroup) : CATALOG[acct];
   $("#cats").innerHTML = shown.map(g =>
-    catTile(CAT_TILES[g.id] || "t-gray", CAT_ICONS[g.id] || "i-cat-other",
-            g.id === "other" ? t("cats.more") : (g.chip && g.chip[lang]) || g.label[lang], 'data-cat="' + g.id + '"')).join("");
+    catTile(CAT_TILES[g.id] || "t-gray", CAT_ICONS[g.id] || "i-cat-other", (g.chip || g.label)[lang], 'data-cat="' + g.id + '"')).join("") +
+    (order ? catTile("t-gray", "i-cat-other", t("cats.all"), "data-cats-all") : "");
 }
 function renderPopular(){
   const sect = $("#popSect"), grid = $("#popGrid");
@@ -841,24 +839,24 @@ function renderPopular(){
     return '<a class="pop-card" href="' + hit.hash + '" data-route>' +
       '<span class="pop-card__title">' + esc(label) + '</span>' +
       '<span class="pop-card__foot">' +
-        popularIconTile(item.cat) +
+        popularIconTile(item.icon || item.cat) +
         '<svg class="pop-card__go" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-arrow-ur"/></svg>' +
       '</span>' +
     '</a>';
   }).join("");
 }
 const categoryPage = initCategoryPage({
-  esc, t, svcName, svcOrg, openCat, tones:CAT_TILES,
-  onPayChange:pay => navigate(hashFor(currentRoute), { params:{ pay }, replace:true })
+  esc, t, svcName, svcOrg, openCat, groups:() => CATALOG[acct], icons:CAT_ICONS, tones:CAT_TILES,
+  onFilter:params => navigate(hashFor(currentRoute), { params, replace:true })
 });
 function renderCategory(id){
   const g = findGroup(id); if (!g) return;
   currentCat = id;
-  categoryPage.show(g, lang, acct, servicePage.popularFor(id), readParam("pay", "all"));
+  categoryPage.show(g, lang, acct, servicePage.popularFor(id), { pay:readParam("pay", "all"), doc:readParam("doc", "all") });
 }
 function openCat(id){
   $("#cpSearch").value = "";
-  navigate("#/category/" + encodeURIComponent(id), { params:{ pay:"all" } });
+  navigate("#/category/" + encodeURIComponent(id), { params:{ pay:"all", doc:"all" } });
 }
 
 /* ---------- delegated clicks ---------- */
@@ -880,6 +878,7 @@ document.addEventListener("click", e => {
   if (goBtn){ go(goBtn.dataset.go, goBtn.dataset.own); return; }
   const catBtn = e.target.closest("[data-cat]");
   if (catBtn){ openCat(catBtn.dataset.cat); return; }
+  if (e.target.closest("[data-cats-all]")){ openCat(CATALOG[acct][0].id); return; }
   if (e.target.closest("[data-services]")){ showServices(); return; }
   const tBtn = e.target.closest("[data-toast]");
   if (tBtn){ toast(tBtn.dataset.toast); return; }
@@ -1281,7 +1280,7 @@ expansion = initCitizenExpansion({
 servicePage = initServicePage({
   getLang:() => lang,
   getAccount:() => acct,
-  catalog:() => CATALOG[acct],
+  catalog:audience => CATALOG[audience],
   signedIn,
   requireLogin,
   go,
@@ -1293,6 +1292,8 @@ servicePage = initServicePage({
 });
 lifePage = initLifePage({
   getLang:() => lang,
+  getAccount:() => acct,
+  service:key => servicePage.service(key),
   t,
   esc,
   lookup:(cat, re) => servicePage.lookup(cat, re),

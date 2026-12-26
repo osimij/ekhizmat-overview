@@ -147,6 +147,8 @@
 .t-sky{background:var(--h-sky-bg); color:var(--h-sky-fg); --icon-body:var(--ic-sky); --icon-key:var(--ic-sky-2)}
 .t-emerald{background:var(--h-emerald-bg); color:var(--h-emerald-fg); --icon-body:var(--ic-emerald); --icon-key:var(--ic-emerald-2)}
 .t-olive{background:var(--h-olive-bg); color:var(--h-olive-fg); --icon-body:var(--ic-olive); --icon-key:var(--ic-olive-2)}
+.t-umber{background:var(--h-umber-bg); color:var(--h-umber-fg); --icon-body:var(--ic-umber); --icon-key:var(--ic-umber-2)}
+.t-toffee{background:var(--h-toffee-bg); color:var(--h-toffee-fg); --icon-body:var(--ic-toffee); --icon-key:var(--ic-toffee-2)}
 .t-red{background:var(--red-tint); color:var(--red-ink)}
 /* Selected/pressed: after hue classes so category color is idle-only (builder `.stg-ic`). */
 :has(> input:checked) > .tile,

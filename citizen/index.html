@@ -421,20 +421,26 @@
     <div class="cp-body">
       <nav class="cp-index"></nav>
       <div class="cp-list">
-        <div class="cp-tools">
-          <div class="cp-meta">
-            <div class="cp-controls">
-              <div class="cp-search">
-                <svg class="ic" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-search"/></svg>
-                <input id="cpSearch" type="search" autocomplete="off" data-i18n-aria="search.btn" aria-label="Ҷустуҷӯ" data-i18n-ph="cp.search.ph" placeholder="Ҷустуҷӯ дар ин бахш...">
-                <p class="cp-count" id="cpCount" role="status"></p>
-              </div>
-            </div>
+        <div class="cp-search">
+          <svg class="ic" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-search"/></svg>
+          <input id="cpSearch" type="search" autocomplete="off" data-i18n-aria="search.btn" aria-label="Ҷустуҷӯ" data-i18n-ph="cp.search.ph" placeholder="Ҷустуҷӯ дар ин бахш...">
+          <p class="cp-count" id="cpCount" role="status"></p>
+        </div>
+        <!-- The native select covers the whole control; the text beside the label shows its choice. -->
+        <div class="cp-filters">
+          <div class="ekh-filter" id="cpTypes">
+            <label class="ekh-filter__label" for="cpType" data-i18n="cp.f.type">Намуд</label>
+            <span class="ekh-filter__field">
+              <span class="cp-filters__value" aria-hidden="true"></span>
+              <select id="cpType"></select>
+              <svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-d"/></svg>
+            </span>
           </div>
           <div class="ekh-filter" id="cpFilters">
             <label class="ekh-filter__label" id="cpPayLabel" for="cpPay" data-i18n="cp.f.label">Арзиш</label>
             <span class="ekh-filter__field">
-              <select id="cpPay" data-i18n-aria="cp.f.label" aria-label="Арзиш">
+              <span class="cp-filters__value" aria-hidden="true"></span>
+              <select id="cpPay">
                 <option value="all" data-i18n="cp.f.all">Ҳама</option>
                 <option value="free" data-i18n="cp.f.free">Ройгон</option>
                 <option value="paid" data-i18n="cp.f.paid">Музднок</option>
@@ -830,7 +836,7 @@
             <div class="pr">
               <div class="tt">
                 <span class="k" data-i18n="p.bank.k">Суратҳисоб барои пардохтҳо</span>
-                <span class="v">Алиф Бонк ···· 4821</span>
+                <span class="v"><span data-i18n="p.acc3.org">Алиф Бонк</span> ···· 4821</span>
                 <span class="src-tag"><svg><use href="/design-system/assets/icons.svg#i-check"/></svg><span data-i18n="p.src.you">шумо илова кардед</span></span>
               </div>
               <button class="btn btn-sec btn-sm act" data-toast="toast.demo" data-i18n="p.btn.change">Иваз кардан</button>
@@ -1073,7 +1079,7 @@
           <div class="plist">
             <div class="pr" id="consentRow">
               <div class="tt">
-                <span class="v">Алиф Бонк</span>
+                <span class="v" data-i18n="p.acc3.org">Алиф Бонк</span>
                 <span class="k" data-i18n="p.cons1.s">дастрасӣ ба ному шиноснома - то 02.06.2027</span>
               </div>
               <button class="btn btn-sec btn-sm act" id="revokeBtn" data-i18n="p.revoke">Бозхонд кардан</button>

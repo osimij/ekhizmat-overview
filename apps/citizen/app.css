@@ -663,61 +663,20 @@ main:has(> #scr-home:not([hidden])) + footer{margin-top:0; padding-top:calc(var(
 }
 .sect-more:hover{text-decoration:underline; text-underline-offset:3px}
 @media (pointer:coarse){ .sect-more{padding-block:10px; margin-block:-10px} } /* 44px target, same line */
-/* Shared cards for the situations index and related guides. */
-.moments{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:1fr; gap:var(--home-gap)} /* one box for every card, whichever row a long title is in */
-/* The title can run above the scene. The description and action sit beside it. */
-.moment{
-  --art:124px;
-  --moment-ink:color-mix(in srgb, var(--moment-hue) 75%, var(--ink));
-  --moment-hover:color-mix(in srgb, var(--moment-accent) 18%, var(--moment-tint));
-  position:relative; display:flex; flex-direction:column; gap:var(--s-5);
-  min-width:0; min-height:204px; container-type:inline-size;
-  padding:var(--home-pad); padding-right:0;
-  background-color:var(--moment-tint);
-  background-image:linear-gradient(117deg, color-mix(in srgb, var(--panel) 32%, transparent),
-    transparent 68%, color-mix(in srgb, var(--moment-accent) 32%, transparent));
-  border-radius:var(--r-xl); color:var(--ink); text-align:left; scroll-snap-align:start;
-  transition:background-color var(--t-fast) var(--ease);
-}
-@media (hover:hover) and (pointer:fine){
-  .moment:hover{background-color:var(--moment-hover)}
-}
-.moment:focus-visible,.moment:active{background-color:var(--moment-hover)}
-.moment-copy{display:grid; gap:var(--s-2); min-width:0; overflow-wrap:anywhere}
-.moment-title{margin-right:var(--home-pad); font-size:var(--fs-20); font-weight:var(--weight-medium); line-height:1.2; white-space:pre-line}
-.moment-text{max-width:min(15em, 100% - var(--art) - var(--s-4)); color:var(--ink-2); font-size:var(--fs-14); line-height:1.4; text-wrap:pretty}
-.moment-cta{
-  align-self:flex-start; margin-top:auto; gap:var(--s-1); padding-left:var(--s-4);
-  border-radius:var(--r-pill); corner-shape:round; background:var(--panel); color:var(--moment-ink); font-size:var(--fs-14);
-}
-.moment-cta svg{width:16px; height:16px}
-.moment:active .moment-cta{transform:scale(.97)}
-.moment-art{
-  position:absolute; right:var(--s-3); bottom:var(--s-2); width:var(--art); height:var(--art); pointer-events:none;
-  --ill-line:var(--moment-ink);
-  --ill-tint-1:color-mix(in srgb, var(--moment-accent) 14%, var(--ill-paper));
-  --ill-tint-2:color-mix(in srgb, var(--moment-accent) 24%, var(--ill-paper));
-  --ill-tint-3:color-mix(in srgb, var(--moment-accent) 36%, var(--ill-paper));
-  --ill-tint-4:color-mix(in srgb, var(--moment-accent) 48%, var(--ill-paper));
-  --ill-tint-5:color-mix(in srgb, var(--moment-accent) 66%, var(--ill-paper));
-  --ill-tint-6:color-mix(in srgb, var(--moment-accent) 85%, var(--ill-paper));
-}
-@media (max-width:880px), (1080px < width <= 1180px){
-  .moment{--art:88px; min-height:176px; gap:var(--s-4); padding:var(--s-4); padding-right:0}
-  .moment-title{font-size:var(--fs-17); margin-right:var(--s-4)}
-}
-@container (max-width:260px){
-  .moment-title{font-size:var(--fs-17)}
-  .moment-art,.moment-text{--art:88px}
-  .moment-cta{font-size:var(--fs-13); padding-inline:var(--s-3) var(--s-2)}
+/* One card everywhere (.life-scene): the home row, the full list, «other situations». */
+.moments{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--home-gap)}
+@media (max-width:1180px){ .moments:not(#moments){grid-template-columns:repeat(3, minmax(0, 1fr))} }
+@media (max-width:800px){
+  .moments:not(#moments){grid-template-columns:repeat(2, minmax(0, 1fr))}
+  .life-more__grid > :nth-child(3){display:none} /* it would sit alone */
 }
 
 /* The home row scrolls to both screen edges and snaps to the heading. */
 #momSect{container:life-row / inline-size}
 #moments{
   --edge:calc(50vw - 50cqw);
-  --visible:1;
-  grid-template-columns:none; grid-template-rows:1fr; grid-auto-flow:column;
+  --visible:1.45; /* a phone shows one card and the start of the next */
+  grid-template-columns:none; grid-auto-flow:column;
   grid-auto-columns:calc((100% + var(--home-gap)) / var(--visible) - var(--home-gap));
   overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:none;
   padding:var(--s-1) var(--edge); margin:calc(-1 * var(--s-1)) calc(-1 * var(--edge));
@@ -736,31 +695,40 @@ main:has(> #scr-home:not([hidden])) + footer{margin-top:0; padding-top:calc(var(
 .moments-nav button:hover:not(:disabled){background:var(--field)}
 .moments-nav button:disabled{opacity:.38; cursor:default}
 .moments-nav svg{width:18px; height:18px}
-#moments .moment{
-  --scene:clamp(150px,14vw,188px);
-  min-height:0; padding:0; gap:0; overflow:hidden; isolation:isolate;
+
+/* The card: a 3:4 scene fills it from the foot, its quiet top carries the words
+   (docs/life-events-card-design-guide.md). */
+.life-scene{
+  --ratio:133.333%;
+  position:relative; display:grid; min-width:0; overflow:hidden; isolation:isolate;
+  border-radius:var(--r-xl); background:var(--day); color:var(--ink);
 }
-#moments .moment::before{
-  content:""; position:absolute; inset:calc(var(--scene) + var(--s-2)) 0 0; z-index:-1;
-  background:color-mix(in srgb,var(--panel) 48%,transparent);
+[data-theme="dark"] .life-scene{background:var(--night)}
+.life-scene::before{content:""; grid-area:1/1; padding-top:var(--ratio)}
+.life-scene__copy{
+  grid-area:1/1; display:grid; align-content:start; gap:var(--s-2); min-width:0;
+  padding:var(--home-pad) var(--home-pad) 86%; /* the foot is the scene's: longer words make the row taller, never cover the thing */
+  overflow-wrap:anywhere;
 }
-#moments .moment-art{
-  position:static; order:-1; flex:none; width:100%; height:var(--scene);
-  margin-top:var(--s-2); object-fit:contain;
+.life-scene__title{font-size:var(--fs-20); font-weight:var(--weight-medium); line-height:1.25; text-wrap:balance}
+.life-scene__text{color:color-mix(in srgb, var(--ink) 88%, transparent); font-size:var(--fs-15); line-height:1.4; text-wrap:pretty}
+.life-scene__art{
+  position:absolute; inset:auto 0 0; z-index:-1; display:block; width:100%; height:auto; pointer-events:none;
+  mask:linear-gradient(transparent, black 12%); transform-origin:50% 100%;
+  transition:scale var(--t-carousel) var(--ease);
 }
-#moments :is([href="#/life/car"],[href="#/life/home"]) .moment-art{object-position:right bottom}
-#moments .moment-copy{flex:1; padding:var(--s-5); align-content:start}
-#moments .moment-title{margin:0; font-size:var(--fs-20); white-space:normal; text-wrap:balance}
-#moments .moment-text{max-width:100%; text-wrap:balance}
-#moments .moment-cta{flex:none; margin:0 var(--s-5) var(--s-5); max-width:calc(100% - 2 * var(--s-5))}
-@media(max-width:760px){#moments .moment-title{font-size:var(--fs-17)}}
-@media(max-width:420px){#moments .moment-cta{padding-inline:var(--s-3) var(--s-2)}}
-@media(max-width:600px){
-  #momSect{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--s-4); align-items:center}
-  #momSect .sect-h{display:contents}
-  #moments{grid-column:1/-1; grid-row:2}
-  .moments-nav{grid-column:1/-1; grid-row:3; justify-self:center; margin:0}
-  #scr-life img.life-hero__art{margin-top:0}
+[data-theme="light"] .life-scene__art--night,[data-theme="dark"] .life-scene__art--day{display:none}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .life-scene:hover .life-scene__art{scale:1.03}
+}
+@media (max-width:600px){
+  .life-scene{--ratio:164%}
+  .life-scene__copy{padding:var(--s-4) var(--s-4) 86%}
+  .moments-nav{display:none} /* a swipe row: the next card shows, the arrows are not needed */
+  /* two cards side by side: the picture and the name are enough to choose by */
+  .moments:not(#moments) .life-scene__copy{padding-inline:var(--s-3)}
+  .moments:not(#moments) .life-scene__title{font-size:var(--fs-15); hyphens:auto; hyphenate-limit-chars:14 5 5}
+  .moments:not(#moments) .life-scene__text{display:none}
 }
 
 /* ============ NEWS ============ */
@@ -1188,12 +1156,11 @@ footer h3{
 
 /* ============ CATEGORY PAGE ============ */
 /* The category screen uses the portal's full content container. Its standard
-   gutters align with home, while the registry rows consume the usable width. */
+   gutters align with home; the services stand on a panel beside the sidebar, their names within --w-browse. */
 .catpage,.svc-page{width:min(100%,var(--maxw)); margin-inline:auto; padding-inline:var(--gutter)}
 .cp-head h1{font-size:var(--fs-28); font-weight:var(--weight-semibold)}
 .cp-count{flex:none;padding-right:var(--s-4);color:var(--ink-2);font-size:var(--fs-13);font-weight:var(--weight-regular);letter-spacing:0;margin:0;white-space:nowrap}
-.cp-controls{display:block;min-width:0}
-.cp-search{position:relative;display:flex;align-items:center;width:100%;height:var(--h-btn-l);min-width:0;border:1px solid var(--control-line);border-radius:var(--r-m);background:var(--field);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
+.cp-search{position:relative;display:flex;align-items:center;width:100%;height:var(--h-btn-m);min-width:0;border:1px solid var(--line);border-radius:var(--r-m);background:var(--panel);transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease)}
 .cp-search .ic{position:absolute; left:var(--s-4); top:50%; translate:0 -50%; width:20px; height:20px; color:var(--ink-2); pointer-events:none}
 .cp-search input{
   flex:1;width:auto;height:100%;min-width:0;border:0;background:transparent;color:var(--ink);
@@ -1201,7 +1168,7 @@ footer h3{
 }
 .cp-search input::placeholder{color:var(--ink-3)}
 .cp-search input:focus-visible{outline:none}
-.cp-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.cp-search:focus-within{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
 .popular-services__label{width:max-content; font-weight:var(--weight-regular); letter-spacing:0}
 .popular-services__grid{display:flex; flex-wrap:wrap; align-items:stretch}
 .popular-card{display:inline-flex; align-items:center; width:fit-content; max-width:100%; text-align:left; line-height:1.35}
@@ -1296,9 +1263,9 @@ footer h3{
 @media (hover:hover) and (pointer:fine){ .svc-help__link:hover{background:var(--hover)} }
 
 /* ============ LIFE SITUATION PAGES (design-guide §3 «Citizen life situations») ============ */
-/* The page opens on the card it came from: the home's wash runs under the bar,
-   the title sits on the content edge and the situation's scene stands beside
-   it. Below, the help guide's anatomy — a contents menu that follows the
+/* The page opens on the card it came from: the card's own colour runs under the
+   bar, the title sits on the content edge and the card's thing stands on the
+   same colour beside it. Below, the help guide's anatomy — a contents menu that follows the
    reading position and one panel per step — so the citizen learns one way of
    moving through a long page. */
 .life-wrap{width:min(100%, var(--maxw)); margin-inline:auto; padding-inline:var(--gutter)}
@@ -1309,8 +1276,12 @@ footer h3{
 .life-hero__lead{max-width:62ch; margin-top:var(--s-3); color:var(--ink-2); font-size:var(--fs-15); line-height:1.55; text-wrap:pretty}
 .life-hero__act{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-2) var(--s-4); margin-top:var(--s-6)}
 .life-hero__act > span{color:var(--ink-2); font-size:var(--fs-14)}
-/* the scene stands on the band's foot; its own margin keeps it off the edge */
-.life-hero__art{width:208px; height:208px; margin-right:calc(-1 * var(--s-4))}
+.life-band--scene{background:var(--day); overflow:clip}
+[data-theme="dark"] .life-band--scene{background:var(--night)}
+/* the picture is cut to the thing: it stands on the band's foot as large as the stage allows, never under the words */
+.life-hero__stage{position:relative; align-self:end; width:300px; height:232px; margin-right:calc(-1 * var(--s-4)); pointer-events:none}
+.life-hero__art{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:50% 100%}
+[data-theme="light"] .life-hero__art--night,[data-theme="dark"] .life-hero__art--day{display:none}
 
 /* contents + steps */
 .life-grid{margin-top:var(--s-10)}
@@ -1351,12 +1322,23 @@ footer h3{
 .life-svc .tag{flex:none}
 .life-svc .tag.pay{background:var(--panel)} /* --field would vanish into the row */
 .life-svc__go{width:16px; height:16px; flex:none; color:var(--ink-3)}
+/* a long step folds after its first services; the button leaves once the rest is open */
+.life-fold > summary{display:inline-flex; margin-top:var(--s-3); list-style:none; cursor:pointer}
+.life-fold > summary::-webkit-details-marker{display:none}
+.life-fold[open] > summary{display:none}
+.life-fold > .life-svcs{margin-top:var(--s-2)}
+/* the catalogue's other services for the situation, under its own step names */
+.life-rest h2{padding-top:0}
+.life-rest h3{margin-top:var(--s-6); color:var(--ink-2); font-size:var(--fs-14); font-weight:var(--weight-medium); line-height:1.4}
+.life-rest .life-svcs{margin-top:var(--s-2)}
 .life-faq{margin-top:var(--s-4)}
 .life-faq > h2,.life-more > h2{margin-bottom:var(--s-3); font-size:var(--fs-17); font-weight:var(--weight-medium); line-height:1.3}
 .life-more{margin-top:var(--s-12)}
-.life-more__grid{grid-template-columns:repeat(3, minmax(0, 1fr))}
+.moments.life-more__grid{grid-template-columns:repeat(3, minmax(0, 1fr))}
 /* the full list: the home's cards, on the ground under the wash like the news cards */
 .life-all{padding-top:var(--home-band)}
+.life-set + .life-set{margin-top:var(--home-band)}
+.life-set .sect-h h2{font-size:var(--fs-24); font-weight:var(--weight-semibold); line-height:1.2}
 .life-hero--index{grid-template-columns:minmax(0, 1fr)}
 
 /* ============ HELP GUIDE ============ */
@@ -1802,10 +1784,7 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
     position:relative; inset:auto; translate:none;
     width:min(100%, 640px); margin:var(--s-6) auto calc(-1 * var(--hero-foot));
   }
-  .moments{grid-template-columns:repeat(2, minmax(0, 1fr))}
-  /* two columns of «other situations»: the third would sit alone */
-  .life-more__grid > :nth-child(3){display:none}
-  .life-hero__art{width:168px; height:168px}
+  .life-hero__stage{width:240px; height:186px}
   /* two columns: the feature across the top, the deadline and the bill under
      it, then what is moving and the wallet, each the full width */
   .fy-grid{grid-template-columns:repeat(2, minmax(0, 1fr))}
@@ -1853,15 +1832,6 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
   .ft-contact{grid-column:1 / -1} /* the number gets the full row under the two link lists */
 }
 @media (max-width:560px){
-  /* one card and a peek of the next says "this row scrolls" */
-  /* phones: one swipe row, the next card peeking — touch needs no arrows */
-  .moments{
-    grid-template-columns:none; grid-auto-flow:column;
-    grid-auto-columns:calc((100% - .15 * var(--s-3)) / 1.15);
-    overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory;
-    /* room for the focus ring, which the scroller would otherwise clip (§9) */
-    padding:var(--s-1); margin:calc(-1 * var(--s-1)); scroll-padding-inline:var(--s-1);
-  }
   /* one row: the mark alone carries the brand (the button keeps its «eKhizmat»
      name) with the audience beside it; the prototype platform switcher stays
      off the phone bar */
@@ -1892,12 +1862,9 @@ button.app-kpi[aria-pressed="true"] span{color:var(--blue-ink)}
   .pop-card{min-height:152px; padding:var(--s-4) var(--home-pad)}
   .pop-card__title{font-size:var(--fs-15)}
   .pop-card__foot{padding-top:var(--s-4)}
-  /* a swipe row has room for every «other situation» */
-  .life-more__grid > :nth-child(3){display:flex}
-  /* the copy keeps the width: the scene joins the reading order and stands on
-     the band's foot after it, the way the news card's art does on a phone */
+  /* the copy keeps the width: the scene follows it on the band's foot */
   .life-hero{grid-template-columns:minmax(0, 1fr)}
-  .life-hero__art{justify-self:end; width:112px; height:112px; margin:calc(-1 * var(--s-4)) calc(-1 * var(--s-3)) 0 0}
+  .life-hero__stage{justify-self:center; width:232px; height:180px; margin:var(--s-4) 0 0}
   .life-hero__copy{padding-bottom:0}
   .life-hero--index .life-hero__copy{padding-bottom:var(--s-8)} /* no scene under it */
   .life-grid{margin-top:var(--s-6)}

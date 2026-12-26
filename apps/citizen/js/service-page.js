@@ -7,6 +7,7 @@
    is paid; the essentials below are derived from those facts, and a few
    everyday services carry a hand-written profile on top.
    ============================================================ */
+import '../services-data.js';
 
 const SPRITE = "/design-system/assets/icons.svg#";
 const icon = (name, cls) => `<svg${cls ? ` class="${cls}"` : ""} aria-hidden="true"><use href="${SPRITE}${name}"/></svg>`;
@@ -177,7 +178,7 @@ const LEGAL = {
    citizens actually type («несудимость», «тонировка») — the registry only
    knows the official names. The first five are the search shortcuts. */
 const CURATED = [
-  { id:"crim", cat:"certs", match:/наличии или отсутствии судимости/i,
+  { id:"crim", cat:"docs", match:/наличии или отсутствии судимости/i,
     aliases:"несудимость несудимости судимость судимости справка о несудимости доғи судӣ доғ судӣ criminal record police certificate",
     short:{tg:"Маълумотнома дар бораи доғи судӣ",ru:"Справка о несудимости",en:"Criminal record certificate"},
     lead:{tg:"Тасдиқ мекунад, ки шумо доғи судӣ доред ё не — онро барои кор, раводид ва таҳсил дар хориҷа талаб мекунанд.",
@@ -209,7 +210,7 @@ const CURATED = [
           ru:"С 15 сентября талон оформляется только через eKhizmat: подаёте заявление онлайн, проходите осмотр на пункте — и талон приходит в кошелёк.",
           en:"From 15 September the talon is issued only through eKhizmat: apply online, pass the check at a station and the talon arrives in your wallet."},
     kind:"permit", time:"d1", docs:["id", "vehicle"], station:true },
-  { id:"residence", cat:"certs", match:/^Справка с места жительства/i,
+  { id:"residence", cat:"docs", match:/^Справка с места жительства/i,
     aliases:"справка с места жительства прописка прописке адресная справка ҷойи зист маълумотнома аз ҷойи зист суроға residence address proof of address",
     short:{tg:"Маълумотнома аз ҷойи зист",ru:"Справка с места жительства",en:"Proof of residence"},
     lead:{tg:"Суроғаи қайди шуморо тасдиқ мекунад — барои мактаб, бонк ва идораҳо.",
@@ -230,13 +231,13 @@ const SHORTCUT_IDS = ["crim", "tint", "passport", "inspection", "residence"];
 const HELP = [
   { id:"find", t:{tg:"Чӣ тавр хизматро ёфтан",ru:"Как найти услугу",en:"Finding a service"}, p:{
     tg:["Дар ҷустуҷӯи саҳифаи асосӣ бо суханони худ нависед: «шиносномаи хориҷӣ», «маълумотнома барои кор». Номи расмии хизматро донистан шарт нест.",
-        "Ё бахшро интихоб кунед — дар дохили он хизматҳо аз рӯи идора гурӯҳбандӣ шудаанд, ва филтри «Арзиш» танҳо ройгон ё музднокро мемонад.",
+        "Ё бахшро интихоб кунед — дар дохили он хизматҳо аз рӯи мавзӯъ гурӯҳбандӣ шудаанд, ва филтри «Арзиш» танҳо ройгон ё музднокро мемонад.",
         "Дар саҳифаи хизмат пеш аз ариза мебинед, ки чӣ мегиред, чанд пул ва чанд вақт лозим аст ва кадом ҳуҷҷатҳо даркоранд."],
     ru:["Пишите в поиске на главной своими словами: «загранпаспорт», «справка для работы». Знать официальное название услуги не нужно.",
-        "Или выберите раздел — внутри услуги сгруппированы по ведомствам, а фильтр «Стоимость» оставит только бесплатные или платные.",
+        "Или выберите раздел — внутри услуги сгруппированы по темам, а фильтр «Стоимость» оставит только бесплатные или платные.",
         "На странице услуги ещё до подачи видно, что вы получите, сколько это стоит и занимает времени и какие документы нужны."],
     en:["Type in your own words in the search on the home page: “travel passport”, “certificate for work”. You don't need the official name.",
-        "Or pick a section — inside, services are grouped by agency, and the Cost filter narrows them to free or paid.",
+        "Or pick a section — inside, services are grouped by topic, and the Cost filter narrows them to free or paid.",
         "Each service page shows, before you apply, what you'll receive, what it costs, how long it takes and which documents you need."] } },
   { id:"sign-in", t:{tg:"Вуруд ба портал",ru:"Вход на портал",en:"Signing in"}, p:{
     tg:["Рақами телефони худро ворид кунед ва рамзи шашрақамаро аз SMS нависед.",
@@ -302,7 +303,29 @@ function hashKey(str){
   for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return (h >>> 0).toString(36);
 }
+/* an item of services-data.js: [tg, agency tg, flags, ru, agency ru, guest action, en, agency en, document type] */
 export const svcKey = it => hashKey(it[0] + "|" + it[1]);
+export const svcText = (it, lang) => (lang === "en" && it[6]) || (lang !== "tg" && it[3]) || it[0];
+export const svcAgency = (it, lang) => (lang === "en" && it[7]) || (lang !== "tg" && it[4]) || it[1];
+
+/* the catalogue's 25 document types: what a service gives. «Other» says nothing. */
+export const DOC_TYPES = window.EKHIZMAT_TYPES;
+const typeOf = it => DOC_TYPES[it[8]]?.id === "other" ? null : DOC_TYPES[it[8]];
+export const typeWords = it => { const type = typeOf(it); return type ? [type.tg, type.ru, type.en].join(" ") : ""; };
+/* «Талон, билет или путёвка» is a group; the service's name says which of them it is */
+const options = label => label.split(/, | или | ё | or /);
+function resultOf(it){
+  const type = typeOf(it);
+  if (!type) return null;
+  const at = options(type.ru).findIndex(word => it[3].toLowerCase().includes(word.slice(0, 5).toLowerCase()));
+  if (at < 0) return type;
+  const one = label => {
+    const words = options(label);
+    if (words.length !== options(type.ru).length) return label;
+    return words[at].charAt(0).toUpperCase() + words[at].slice(1);
+  };
+  return { tg:one(type.tg), ru:one(type.ru), en:one(type.en) };
+}
 
 /* everyday words that carry no meaning for matching */
 const STOP = new Set(("мехоҳам хоҳам гирам гирифтан кардан намудан чӣ тавр барои дар бо аз ба ман мо худ куҷо " +
@@ -340,24 +363,31 @@ export function initServicePage(ctx){
 
   /* ---------- the catalogue as a flat, keyed index (per audience) ---------- */
   const indexCache = {};
-  function index(){
-    const acct = ctx.getAccount();
+  function index(acct = ctx.getAccount()){
     if (indexCache[acct]) return indexCache[acct];
     const rows = [];
-    ctx.catalog().forEach(g => g.subs.forEach(s => s.items.forEach(it => {
+    ctx.catalog(acct).forEach(g => g.subs.forEach(s => s.items.forEach(it => {
       if (it[5]) return; /* guest catalogue items are notes, not services */
       const cur = CURATED.find(c => c.cat === g.id && c.match.test(it[3] || it[0]));
-      rows.push({ g, it, key:svcKey(it), cur,
-        hay:(it[0] + " " + (it[3] || "") + " " + (cur ? cur.aliases : "")).toLowerCase() });
+      rows.push({ g, it, key:svcKey(it), cur, acct,
+        hay:[it[0], it[3], it[6], cur?.aliases, typeWords(it)].filter(Boolean).join(" ").toLowerCase() });
     })));
     indexCache[acct] = rows;
     return rows;
   }
-  function find(cat, key){ return index().find(r => r.g.id === cat && r.key === key) || null; }
+  /* The key alone names the service, so a link made before its category changed still opens it.
+     So does a link to a service of the other audience: a business situation lists both. */
+  function find(cat, key){
+    for (const acct of new Set([ctx.getAccount(), "person", "biz"])){
+      const rows = index(acct).filter(r => r.key === key);
+      if (rows.length) return rows.find(r => r.g.id === cat) || rows[0];
+    }
+    return null;
+  }
   function findCurated(id){ return index().find(r => r.cur && r.cur.id === id) || null; }
   const hashOf = row => "#/service/" + row.g.id + "/" + row.key;
-  const nameOf = it => (lang() !== "tg" && it[3]) || it[0];
-  const orgOf = it => (lang() !== "tg" && it[4]) || it[1];
+  const nameOf = it => svcText(it, lang());
+  const orgOf = it => svcAgency(it, lang());
   const isPaid = it => Boolean(it[2] & 4);
 
   /* ---------- a service's profile: curated where we have one, derived otherwise ---------- */
@@ -366,7 +396,7 @@ export function initServicePage(ctx){
     const ru = it[3] || it[0];
     const kindId = cur?.kind || (KIND_RULES.find(([re]) => re.test(ru)) || [null, "decision"])[1];
     const kind = KINDS[kindId];
-    const biz = ctx.getAccount() === "biz";
+    const biz = row.acct === "biz";
     let docs = cur?.docs;
     if (!docs){
       docs = biz ? ["directorId", "bizReg"] : ["id"];
@@ -375,7 +405,7 @@ export function initServicePage(ctx){
       if (extra && !docs.includes(extra[1])) docs.push(extra[1]);
     }
     return {
-      kindId, kind, biz, paid:isPaid(it), docs,
+      kindId, kind, result:resultOf(it) || kind.result, biz, paid:isPaid(it), docs,
       time:cur?.time || kind.time, minutes:kind.minutes,
       delivery:kind.delivery, visit:Boolean(cur?.visit), station:Boolean(cur?.station),
       validity:cur?.validity || null, cost:cur?.cost || null, lead:cur?.lead || null, go:cur?.go || null
@@ -384,7 +414,7 @@ export function initServicePage(ctx){
 
   function factsHtml(p){
     const c = L();
-    const result =[pick(p.kind.result), [c[p.delivery], p.validity && pick(p.validity)].filter(Boolean).join(" · ")];
+    const result =[pick(p.result), [c[p.delivery], p.validity && pick(p.validity)].filter(Boolean).join(" · ")];
     const cost = p.cost ? [pick(p.cost), c.paidNote] : p.paid ? [c.paid, c.paidNote] : [c.free, ""];
     const time = [pick(TIMES[p.time]), ""];
     const fact = (label, value, note) =>
@@ -440,7 +470,7 @@ export function initServicePage(ctx){
      otherwise the section stays away rather than suggesting noise. */
   function related(row){
     const words = r => new Set((r.it[3] || r.it[0]).toLowerCase().split(/[^a-zа-яёҳқғӯҷӣ]+/i).filter(w => w.length >= 5).map(w => w.slice(0, 5)));
-    const group = index().filter(r => r.g.id === row.g.id);
+    const group = index(row.acct).filter(r => r.g.id === row.g.id);
     const sets = new Map(group.map(r => [r, words(r)]));
     const df = new Map();
     sets.forEach(set => set.forEach(w => df.set(w, (df.get(w) || 0) + 1)));
@@ -471,8 +501,16 @@ export function initServicePage(ctx){
   function lookup(cat, re){
     const row = index().find(r => r.g.id === cat && re.test(r.it[3] || r.it[0]));
     if (!row) return null;
+    return summary(row);
+  }
+  /* the same by the service's key, whichever audience it belongs to */
+  function service(key){
+    const row = find(null, key);
+    return row && summary(row);
+  }
+  function summary(row){
     const p = profile(row);
-    return { hash:hashOf(row), org:orgOf(row.it), paid:p.paid || Boolean(p.cost), time:pick(TIMES[p.time]) };
+    return { hash:hashOf(row), name:nameOf(row.it), org:orgOf(row.it), paid:p.paid || Boolean(p.cost), time:pick(TIMES[p.time]) };
   }
 
   function asideHtml(p){
@@ -604,7 +642,7 @@ export function initServicePage(ctx){
 
   return {
     renderService, renderHelp, focusHelpSection, syncToc,
-    searchServices, shortcuts, popularFor, find, lookup,
+    searchServices, shortcuts, popularFor, find, lookup, service,
     copy:() => L(),
     resetIndex:() => { Object.keys(indexCache).forEach(k => delete indexCache[k]); }
   };

@@ -224,10 +224,9 @@ test('home bands share spacing and the two discovery rows share card corners', a
     const last = sections.at(-1).lastElementChild.getBoundingClientRect().bottom;
     return {
       bands: sections.map((el) => [px(el, 'paddingTop'), px(el, 'paddingBottom')]),
-      corners: [...new Set(['.pop-card', '.moment'].map((sel) => ((v) => `${Math.round(Number.parseFloat(v) / (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--corner-k')) || 1) * 100) / 100}px`)(getComputedStyle(document.querySelector(sel)).borderTopLeftRadius) /* the designed radius (§5 Corners) */))],
+      corners: [...new Set(['.pop-card', '.life-scene'].map((sel) => ((v) => `${Math.round(Number.parseFloat(v) / (Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--corner-k')) || 1) * 100) / 100}px`)(getComputedStyle(document.querySelector(sel)).borderTopLeftRadius) /* the designed radius (§5 Corners) */))],
       gaps: [...new Set(['.fy-grid', '.pop-grid', '.moments'] /* card grids; news and questions share the 5fr : 8fr line instead */.map((sel) => px(document.querySelector(sel), 'columnGap')))],
-      insets: [...new Set(['.fy-card', '.pop-card'].map((sel) => px(document.querySelector(sel), 'paddingLeft')))],
-      compactInset: px(document.querySelector('#moments .moment-copy'), 'paddingLeft'),
+      insets: [...new Set(['.fy-card', '.pop-card', '.life-scene__copy'].map((sel) => px(document.querySelector(sel), 'paddingLeft')))],
       /* the footer's floor meets the last band edge to edge; its first line sits the same 64 + 64 below */
       footerEdge: Math.round(document.querySelector('footer').getBoundingClientRect().top - sections.at(-1).getBoundingClientRect().bottom),
       footer: Math.round(document.querySelector('.ft-grid').getBoundingClientRect().top - last),
@@ -237,7 +236,6 @@ test('home bands share spacing and the two discovery rows share card corners', a
   expect(rhythm.corners).toEqual(['24px']);
   expect(rhythm.gaps).toEqual(['16px']);
   expect(rhythm.insets).toEqual(['24px']);
-  expect(rhythm.compactInset).toBe('20px');
   expect(rhythm.footerEdge).toBe(0);
   expect(rhythm.footer).toBe(160);
 });
@@ -250,33 +248,29 @@ test('the account menu uses the quiet popover shadow', async ({ page }) => {
   expect(shadow).not.toContain('12px 36px');
 });
 
-test('life-situation cards group copy, keep two-line descriptions, and hover without a border', async ({ page }) => {
-  const cards = page.locator('.moment');
+test('life-situation cards keep two-line descriptions on the scene, and hover moves only the scene', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const cards = page.locator('#moments .life-scene');
   const first = cards.first();
   await expect(cards).toHaveCount(6);
-  await expect(first.locator('.moment-copy')).toHaveCount(1);
-  await expect(first.locator('.moment-copy > *')).toHaveCount(2);
-  await expect(first.locator('.moment-title')).toHaveCSS('font-size', '20px');
-  await expect(first.locator('.moment-title')).toHaveCSS('font-weight', '530');
-  for (const description of await cards.locator('.moment-text').all()) {
+  await expect(first.locator('.life-scene__copy > *')).toHaveCount(2);
+  await expect(first.locator('.life-scene__title')).toHaveCSS('font-size', '20px');
+  await expect(first.locator('.life-scene__title')).toHaveCSS('font-weight', '530');
+  for (const description of await cards.locator('.life-scene__text').all()) {
     const lines = await description.evaluate((text) => Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight)));
     expect(lines).toBeLessThanOrEqual(2);
   }
 
-  // every card is illustrated: a scene above the text, and the whole card is the link (no «go» control)
-  await expect(cards.locator('.moment-art')).toHaveCount(6);
-  await expect(cards.locator('.moment-go')).toHaveCount(0);
-  // the description never runs into its scene
-  const clear = await cards.evaluateAll((items) => items.every((card) => {
-    const text = card.querySelector('.moment-text').getBoundingClientRect();
-    const art = card.querySelector('.moment-art').getBoundingClientRect();
-    return text.top >= art.bottom;
-  }));
-  expect(clear).toBe(true);
+  // every card is illustrated once per theme, and the whole card is the link
+  await expect(cards.locator('.life-scene__art--day')).toHaveCount(6);
+  await expect(cards.locator('.life-scene__art--night')).toHaveCount(6);
+  await expect(cards.locator('button, a, .btn')).toHaveCount(0);
 
   await expect(first).toHaveCSS('border-top-width', '0px');
-  const restBackground = await first.evaluate((card) => getComputedStyle(card).backgroundColor);
+  const box = await first.boundingBox();
   await first.hover();
-  await expect(first).not.toHaveCSS('background-color', restBackground);
+  await expect(first.locator('.life-scene__art:visible')).toHaveCSS('scale', '1.03');
   await expect(first).toHaveCSS('border-top-width', '0px');
+  const after = await first.boundingBox();
+  expect([after.width, after.height]).toEqual([box.width, box.height]);
 });

@@ -99,6 +99,8 @@
   --h-sky-bg: #e3f0fe; --h-sky-fg: #1d64bd;
   --h-emerald-bg: #e2f2e8; --h-emerald-fg: #1f6b3d;
   --h-olive-bg: #eff1dc; --h-olive-fg: #687312;
+  --h-umber-bg: #f4ece6; --h-umber-fg: #7d5236;
+  --h-toffee-bg: #faeede; --h-toffee-fg: #8f5318;
   /* Service pictograms (ekhizmat-icons/ pack 3): curated gouache pairs anchored
      on cornflower blue, botanical leaf green, and sunlit coral.
      Printed by `node ekhizmat-icons/build.mjs --app=v3 --tokens`; change them there. */
@@ -120,6 +122,8 @@
   --ic-emerald: #2c854e; --ic-emerald-2: #8ec9a4;
   --ic-olive: #6da147; --ic-olive-2: #b4d799;
   --ic-gray: #7c838e; --ic-gray-2: #c1c6cf;
+  --ic-umber: #96694c; --ic-umber-2: #dcbfa6;
+  --ic-toffee: #b06c35; --ic-toffee-2: #f0cda9;
   --icon-paper: #ffffff; /* a pictogram's small details */
 
   --qr-paper: #ffffff;
@@ -224,6 +228,8 @@
   --h-sky-bg: #16283f; --h-sky-fg: #74b4ff;
   --h-emerald-bg: #142c1e; --h-emerald-fg: #63ca88;
   --h-olive-bg: #272b14; --h-olive-fg: #b5c45c;
+  --h-umber-bg: #2e241d; --h-umber-fg: #d0a488;
+  --h-toffee-bg: #332416; --h-toffee-fg: #e5a877;
   --ic-blue: #84b4ee; --ic-blue-2: #4a71a3;
   --ic-navy: #86aeff; --ic-navy-2: #355080;
   --ic-green: #74d680; --ic-green-2: #3d8247;
@@ -242,6 +248,8 @@
   --ic-emerald: #63ca88; --ic-emerald-2: #25663e;
   --ic-olive: #9dcf7a; --ic-olive-2: #5b853e;
   --ic-gray: #acb3bd; --ic-gray-2: #6d737e;
+  --ic-umber: #d0a488; --ic-umber-2: #7c5a44;
+  --ic-toffee: #e5a877; --ic-toffee-2: #86552f;
   --icon-paper: #1a1a1b; /* = --panel: on the light dark-theme tones the details read dark */
   --doc-passport: #3a4a68;
   --doc-license: #14605c;

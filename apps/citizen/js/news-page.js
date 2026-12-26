@@ -101,7 +101,7 @@ export function initNewsPage(ctx){
     if (ref.life){
       const l = LIFE.find(x => x.id === ref.life);
       if (!l) return "";
-      to = "#/life/" + l.id; name = pick(l.t); meta = C().life;
+      to = "#/life/" + l.id; name = pick(l.name); meta = C().life;
     } else if (ref.href){
       to = ref.href; name = pick(ref.t); meta = pick(ref.meta);
     } else {

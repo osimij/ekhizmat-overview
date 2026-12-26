@@ -36,7 +36,7 @@ for (const theme of ['light', 'dark']) {
 }
 
 test('the sign-in card with its help line has no serious violations', async ({ page }) => {
-  await page.goto('/citizen/?lang=tg&theme=light#/category/certs');
+  await page.goto('/citizen/?lang=tg&theme=light#/category/docs');
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
   await page.locator('#cpList .svc-row').first().click();
   await page.locator('[data-svc-apply]').click();

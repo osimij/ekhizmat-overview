@@ -4,20 +4,20 @@ const scene = name => `<svg class="ekh-ill" aria-hidden="true" focusable="false"
 
 export const GUEST_CATALOG = [
   { id:"gov", label:{tg:"Марказҳои хизматрасонӣ",ru:"Центры обслуживания",en:"Service centres"}, chip:{tg:"Марказҳо",ru:"Центры",en:"Centres"}, subs:[{ label:null, items:[
-    ["Сабти қабул дар марказ", "Марказҳои хизматрасонӣ", 0, "Запись на приём в центр", "Центры обслуживания", "guest-appointment"],
-    ["Машварат оид ба интихоби хизмат", "eKhizmat", 0, "Консультация по выбору услуги", "eKhizmat", "guest-info"]
+    ["Сабти қабул дар марказ", "Марказҳои хизматрасонӣ", 0, "Запись на приём в центр", "Центры обслуживания", "guest-appointment", "Book a visit to a centre", "Service centres"],
+    ["Машварат оид ба интихоби хизмат", "eKhizmat", 0, "Консультация по выбору услуги", "eKhizmat", "guest-info", "Advice on choosing a service", "eKhizmat"]
   ]}]},
   { id:"docs", label:{tg:"Ҳуҷҷатҳо ва маълумотномаҳо",ru:"Документы и справки",en:"Documents & certificates"}, chip:{tg:"Ҳуҷҷатҳо",ru:"Документы",en:"Documents"}, subs:[{ label:null, items:[
-    ["Рӯйхати ҳуҷҷатҳо барои ID-корт", "Вазорати корҳои дохилӣ", 0, "Список документов для ID-карты", "Министерство внутренних дел", "guest-info"],
-    ["Санҷиши омодагии ҳуҷҷат", "eKhizmat", 0, "Проверка готовности документа", "eKhizmat", "guest-info"]
+    ["Рӯйхати ҳуҷҷатҳо барои ID-корт", "Вазорати корҳои дохилӣ", 0, "Список документов для ID-карты", "Министерство внутренних дел", "guest-info", "Documents needed for an ID card", "Ministry of Internal Affairs"],
+    ["Санҷиши омодагии ҳуҷҷат", "eKhizmat", 0, "Проверка готовности документа", "eKhizmat", "guest-info", "Check whether a document is ready", "eKhizmat"]
   ]}]},
   { id:"consult", label:{tg:"Машваратҳо",ru:"Консультации",en:"Consultations"}, chip:{tg:"Машварат",ru:"Консультации",en:"Consultations"}, subs:[{ label:null, items:[
-    ["Феҳристи маълумотномаҳои дастрас", "eKhizmat", 0, "Каталог доступных справок", "eKhizmat", "guest-info"],
-    ["Меъёрҳои умумии андоз", "Кумитаи андоз", 0, "Общие налоговые ставки", "Налоговый комитет", "guest-info"]
+    ["Феҳристи маълумотномаҳои дастрас", "eKhizmat", 0, "Каталог доступных справок", "eKhizmat", "guest-info", "List of available certificates", "eKhizmat"],
+    ["Меъёрҳои умумии андоз", "Кумитаи андоз", 0, "Общие налоговые ставки", "Налоговый комитет", "guest-info", "General tax rates", "Tax Committee"]
   ]}]},
   { id:"help", label:{tg:"Муроҷиатҳо ва кумак",ru:"Обращения и помощь",en:"Requests & help"}, chip:{tg:"Кумак",ru:"Помощь",en:"Help"}, subs:[{ label:null, items:[
-    ["Ҷойгиршавии шуъбаҳои БДА", "БДА", 0, "Адреса отделений ГАИ", "ГАИ", "guest-info"],
-    ["Саволҳои маъмул", "eKhizmat", 0, "Частые вопросы", "eKhizmat", "guest-info"]
+    ["Ҷойгиршавии шуъбаҳои БДА", "БДА", 0, "Адреса отделений ГАИ", "ГАИ", "guest-info", "State traffic inspectorate offices", "State Traffic Inspectorate"],
+    ["Саволҳои маъмул", "eKhizmat", 0, "Частые вопросы", "eKhizmat", "guest-info", "Frequently asked questions", "eKhizmat"]
   ]}]}
 ];
 
@@ -49,19 +49,32 @@ const COPY = {
     filesEmpty:"Полученных документов пока нет — они появятся после завершения услуг.", fileOpen:"Открыть", fileDownload:"Скачать", birthFile:"Свидетельство о рождении — Зарина", receiptFile:"Квитанция госпошлины", newBadge:"новый",
     childrenLead:"Здесь показываются только дети до 18 лет. Супруги и родители используют собственные аккаунты.", children:"Дети", addChild:"Добавить ребёнка", childDocs:"Документы в кошельке", childEmpty:"Пока ни один ребёнок не подключён.", childName:"Имя и фамилия", childDob:"Дата рождения", childDocument:"Номер свидетельства или документа", childRelation:"Связь с заявителем", parent:"Родитель", guardian:"Опекун", childSub:"К кабинету можно подключить только ребёнка младше 18 лет.", childAdult:"Человек 18 лет или старше должен использовать собственный аккаунт.", childRequired:"Заполните все обязательные поля.", childAdded:"Ребёнок добавлен в демонстрационный кабинет.", add:"Добавить", close:"Закрыть",
     bioTitle:"Вход по распознаванию лица", bioOff:"Не настроено для этого устройства", bioOn:"Включено · только на этом устройстве", setup:"Настроить", remove:"Отключить", demo:"Демо · камера не используется", look:"Посмотрите в центр рамки", noCamera:"Это демонстрационная анимация — камера не включается.", start:"Начать", scanning:"Демонстрационная проверка…", scanOk:"Распознавание лица включено", scanOkHint:"Теперь этот способ доступен при новом входе.", scanFail:"Не удалось распознать лицо", scanFailHint:"Проверьте освещение и попробуйте ещё раз.", showError:"Показать ошибку", twoOn:"Включено", twoOff:"Выключено", twoDefault:"включено по умолчанию", twoH:"Отключить двухэтапный вход?", twoText:"Это снизит защиту аккаунта. Его можно включить снова в любое время.", turnOff:"Отключить", keep:"Оставить"
+  },
+  en:{
+    guest:"Guest", login:"Sign in", guestStrip:"You are browsing without signing in. Only services that need no personal data are available.",
+    accessible:"Available without signing in", back:"Back", guestTitle:"Book a visit to a centre", guestLead:"Only the details needed for the booking. Personal data is not saved in an account.",
+    center:"Centre", choose:"Choose", sino:"Sino district centre", firdavsi:"Firdavsi district centre", date:"Date", dateHint:"dd.mm.yyyy", email:"Email for the ticket", emailHelp:"A demo ticket will be sent to this address.", consent:"I agree to these details being used to create a demo ticket.", make:"Create a ticket", required:"Fill in the centre, the date and a valid email.", success:"Demo request created", successText:"The demo ticket is ready. Sign in to manage your own applications.", home:"Go to the home page",
+    appsLead:"All your applications and their current status.", allApps:"All applications", applications:"Applications", app:"applications", status:"Status", all:"All", emptyApps:"No applications match these filters.", devEmpty:"Show the empty state", restore:"Restore", reason:"Reason for refusal", history:"Transparent history", received:"Received", checked:"Automatic check passed", updated:"Status updated", open:"Open", ref:"application", submitted:"Submitted", review:"Under review", action:"Needs correction", approved:"Approved", rejected:"Rejected", completed:"Completed", expired:"Expired", draft:"Draft", agency:"Agency", type:"Application type", reset:"Reset filters", results:"Applications: {n}", newest:"Newest first", currentAgency:"Now at", expected:"expected by", trackTitle:"Under review", trackLead:"Follow the service's route and the agency responsible.", submittedStage:"Submitted", autoStage:"Automatic check", reviewStage:"Agency check", issueStage:"Issuing the result", doneStage:"Done",
+    kpiAll:"All", kpiActive:"Under review", kpiAction:"Needs correction", kpiDone:"Completed",
+    activeTitle:"In progress", fix:"Correct", resultInWallet:"Result in your wallet", resend:"Send again",
+    fixToast:"Corrections are not available in the demo.", resendToast:"Application sent again (demo).",
+    toPay:"To pay", paidTotal:"Paid", payNow:"Pay", payDone:"Payment made (demo).", noPending:"No unpaid charges.",
+    payments:"My payments", paymentsLead:"The date and status of every payment in one place.", issued:"Issued", paid:"Paid", attempted:"Attempted", pending:"Awaiting payment", failed:"Payment failed", receipt:"Receipt", retry:"Try again", electronicReceipt:"Electronic receipt", payment:"Payment", service:"Service", application:"Application", receivingAgency:"Receiving agency", payer:"Payer", paymentDate:"Payment date", method:"Payment method", amount:"Amount", fee:"Fee", total:"Total", transaction:"Transaction number", cardMethod:"Alif Mobi · card ···· 4821", download:"Download PDF",
+    filesEmpty:"No documents received yet. They appear once a service is completed.", fileOpen:"Open", fileDownload:"Download", birthFile:"Birth certificate — Zarina", receiptFile:"State fee receipt", newBadge:"new",
+    childrenLead:"Only children under 18 are shown here. Spouses and parents use their own accounts.", children:"Children", addChild:"Add a child", childDocs:"Documents in the wallet", childEmpty:"No children connected yet.", childName:"First name and surname", childDob:"Date of birth", childDocument:"Certificate or document number", childRelation:"Relationship to the applicant", parent:"Parent", guardian:"Guardian", childSub:"Only a child under 18 can be connected to your account.", childAdult:"A person aged 18 or over must use their own account.", childRequired:"Fill in all the required fields.", childAdded:"The child has been added to the demo account.", add:"Add", close:"Close",
+    bioTitle:"Sign in with face recognition", bioOff:"Not set up on this device", bioOn:"On · only on this device", setup:"Set up", remove:"Turn off", demo:"Demo · the camera is not used", look:"Look at the centre of the frame", noCamera:"This is a demo animation. The camera does not turn on.", start:"Start", scanning:"Demo check…", scanOk:"Face recognition is on", scanOkHint:"You can use it the next time you sign in.", scanFail:"Face not recognised", scanFailHint:"Check the lighting and try again.", showError:"Show an error", twoOn:"On", twoOff:"Off", twoDefault:"on by default", twoH:"Turn off two-step sign-in?", twoText:"This makes your account less secure. You can turn it on again at any time.", turnOff:"Turn off", keep:"Keep on"
   }
 };
-COPY.en = COPY.ru;
 
 const appNames = {
   tg:["Нав кардани ID-корт","Шиносномаи хориҷӣ","Маълумотномаи доғи судӣ","Қайди ҷои истиқомат","Нусхаи шаҳодатномаи таваллуд","Шаҳодатномаи таваллуди Зарина","Кумакпулӣ барои кӯдак","Аризаи ақди никоҳ","Иваз кардани шаҳодатномаи ронандагӣ","Сабти воситаи нақлиёт","Шикоят аз ҷаримаи роҳ","Иқтибос аз феҳристи манзил","Қайди қитъаи замин","Маълумотномаи андоз","Санҷиши қарзи андоз барои давраи гузашта","Кумакпулии бекорӣ"],
-  ru:["Обновление ID-карты","Заграничный паспорт","Справка о несудимости","Регистрация места жительства","Копия свидетельства о рождении","Свидетельство о рождении Зарины","Пособие на ребёнка","Заявление о браке","Замена водительского удостоверения","Регистрация транспорта","Обжалование дорожного штрафа","Выписка из реестра жилья","Регистрация земельного участка","Налоговая справка","Проверка налоговой задолженности за предыдущий период","Пособие по безработице"]
+  ru:["Обновление ID-карты","Заграничный паспорт","Справка о несудимости","Регистрация места жительства","Копия свидетельства о рождении","Свидетельство о рождении Зарины","Пособие на ребёнка","Заявление о браке","Замена водительского удостоверения","Регистрация транспорта","Обжалование дорожного штрафа","Выписка из реестра жилья","Регистрация земельного участка","Налоговая справка","Проверка налоговой задолженности за предыдущий период","Пособие по безработице"],
+  en:["ID card renewal","Travel passport","Criminal record certificate","Residence registration","Copy of a birth certificate","Zarina's birth certificate","Child benefit","Marriage application","Driving licence replacement","Vehicle registration","Traffic fine appeal","Housing register extract","Land plot registration","Tax certificate","Tax debt check for the previous period","Unemployment benefit"]
 };
-appNames.en = appNames.ru;
 const statusSequence = ["review","submitted","completed","action","expired","review","approved","completed","completed","rejected","submitted","action","approved","review","draft","rejected"];
 const agencySequence = ["mvd","mvd","mvd","mvd","zags","zags","social","zags","gai","gai","gai","housing","land","tax","tax","social"];
 const AGENCIES = {
-  mvd:{tg:"ВКД",ru:"МВД",en:"MVD"},zags:{tg:"САҲШ",ru:"ЗАГС",en:"Civil Registry"},gai:{tg:"БДА",ru:"ГАИ",en:"Traffic Police"},
+  mvd:{tg:"ВКД",ru:"МВД",en:"Internal Affairs"},zags:{tg:"САҲШ",ru:"ЗАГС",en:"Civil Registry"},gai:{tg:"БДА",ru:"ГАИ",en:"Traffic Police"},
   tax:{tg:"Кумитаи андоз",ru:"Налоговый комитет",en:"Tax Committee"},land:{tg:"Кумитаи замин",ru:"Земельный комитет",en:"Land Committee"},housing:{tg:"Феҳристи манзил",ru:"Реестр жилья",en:"Housing Registry"},social:{tg:"Агентии ҳифзи иҷтимоӣ",ru:"Агентство соцзащиты",en:"Social Protection Agency"}
 };
 
@@ -124,11 +137,12 @@ export function initCitizenExpansion(ctx){
                   appsEmpty:false, childrenEmpty:false, children:[{name:"Зарина Раҳимова",dob:"2026-06-08"}],
                   biometric:false, twoFactor:true, owner:"me", journeyComplete:false, selectedPayment:null, paidPending:false };
   const text = () => COPY[ctx.getLang()] || COPY.tg;
+  const say = (tg, ru, en) => ({ tg, ru, en })[ctx.getLang()];
   const appList = () => appNames[ctx.getLang()].map((name,i) => {
     const updatedAt=new Date(2026,7,12-i,14-(i%5),10);
     const createdAt=new Date(updatedAt.getTime()-(i%3)*86400000);
     const status=statusSequence[i], stage=status==='submitted'?1:status==='review'||status==='action'?2:status==='approved'?3:status==='completed'?4:0;
-    return {id:`TJ-2026-${184302-i*317}`,name,type:`service-${i+1}`,status,agency:agencySequence[i],agencyLabel:AGENCIES[agencySequence[i]]?.[ctx.getLang()]||agencySequence[i],createdAt:createdAt.toISOString(),updatedAt:updatedAt.toISOString(),date:formatDate(updatedAt),stage,currentAgency:AGENCIES[agencySequence[i]]?.[ctx.getLang()]||agencySequence[i],eta:i<5?'13.08.2026':'16.08.2026',reason:i===9||i===15?(ctx.getLang()==="tg"?"Ҳуҷҷати тасдиқкунанда замима нашудааст.":"Не приложен подтверждающий документ."):""};
+    return {id:`TJ-2026-${184302-i*317}`,name,type:`service-${i+1}`,status,agency:agencySequence[i],agencyLabel:AGENCIES[agencySequence[i]]?.[ctx.getLang()]||agencySequence[i],createdAt:createdAt.toISOString(),updatedAt:updatedAt.toISOString(),date:formatDate(updatedAt),stage,currentAgency:AGENCIES[agencySequence[i]]?.[ctx.getLang()]||agencySequence[i],eta:i<5?'13.08.2026':'16.08.2026',reason:i===9||i===15?({tg:"Ҳуҷҷати тасдиқкунанда замима нашудааст.",ru:"Не приложен подтверждающий документ.",en:"The supporting document is not attached."})[ctx.getLang()]:""};
   }).sort((a,b)=>Math.max(Date.parse(b.createdAt),Date.parse(b.updatedAt))-Math.max(Date.parse(a.createdAt),Date.parse(a.updatedAt)));
   let openHandle = null;
   function openOverlay(overlay,focus){
@@ -232,11 +246,10 @@ export function initCitizenExpansion(ctx){
   /* One pending bill, one story: the transport tax the home aside shows is the
      same record the pane lists, so the two can never disagree again (WP9.2). */
   const payments = () => {
-    const tg = ctx.getLang()==='tg';
     return [
-      {id:'PAY-2026-000143',app:'АН-44213',service:tg?'Андози нақлиёт барои соли 2026':'Транспортный налог за 2026 год',agency:tg?'Кумитаи андоз':'Налоговый комитет',status:state.paidPending?'paid':'pending',amount:86.40,date:state.paidPending?'12.08.2026':'06.08.2026',time:state.paidPending?'10:24':'09:10',transaction:'TXN-260812-441003',note:true},
-      {id:'PAY-2026-000098',app:'TJ-2026-179908',service:tg?'Сабти соҳибкори инфиродӣ':'Регистрация индивидуального предпринимателя',agency:tg?'Кумитаи андоз':'Налоговый комитет',status:'paid',amount:35,date:'04.08.2026',time:'14:32',transaction:'TXN-240804-883104'},
-      {id:'PAY-2026-000072',app:'TJ-2026-176421',service:tg?'Маълумотномаи андоз':'Налоговая справка',agency:tg?'Кумитаи андоз':'Налоговый комитет',status:'failed',amount:20,date:'04.08.2026',time:'11:05'}
+      {id:'PAY-2026-000143',app:'АН-44213',service:say('Андози нақлиёт барои соли 2026','Транспортный налог за 2026 год','Vehicle tax for 2026'),agency:AGENCIES.tax[ctx.getLang()],status:state.paidPending?'paid':'pending',amount:86.40,date:state.paidPending?'12.08.2026':'06.08.2026',time:state.paidPending?'10:24':'09:10',transaction:'TXN-260812-441003',note:true},
+      {id:'PAY-2026-000098',app:'TJ-2026-179908',service:say('Сабти соҳибкори инфиродӣ','Регистрация индивидуального предпринимателя','Sole proprietor registration'),agency:AGENCIES.tax[ctx.getLang()],status:'paid',amount:35,date:'04.08.2026',time:'14:32',transaction:'TXN-240804-883104'},
+      {id:'PAY-2026-000072',app:'TJ-2026-176421',service:say('Маълумотномаи андоз','Налоговая справка','Tax certificate'),agency:AGENCIES.tax[ctx.getLang()],status:'failed',amount:20,date:'04.08.2026',time:'11:05'}
     ];
   };
   const money = value => `${new Intl.NumberFormat(ctx.getLang()==='en'?'en-US':'ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value)} ${ctx.getLang()==='en'?'TJS':'смн.'}`;
@@ -287,7 +300,7 @@ export function initCitizenExpansion(ctx){
   }
 
   const downloadStub=(name,lines)=>{const blob=new Blob([lines.join('\n')],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-  function receivedFiles(){const c=text();return state.journeyComplete?[{id:'birth-file',owner:'kids',title:c.birthFile,format:'PDF',meta:'САҲШ · 12.08.2026 · 284 КБ · бемӯҳлат',new:true},{id:'fee-receipt',owner:'me',title:c.receiptFile,format:'PDF',meta:`${ctx.getLang()==='tg'?'Кумитаи андоз':'Налоговый комитет'} · 12.08.2026 · 96 КБ`,new:true}]:[];}
+  function receivedFiles(){const c=text();return state.journeyComplete?[{id:'birth-file',owner:'kids',title:c.birthFile,format:'PDF',meta:`${AGENCIES.zags[ctx.getLang()]} · 12.08.2026 · 284 ${say('КБ','КБ','KB')} · ${say('бемӯҳлат','бессрочно','no expiry')}`,new:true},{id:'fee-receipt',owner:'me',title:c.receiptFile,format:'PDF',meta:`${AGENCIES.tax[ctx.getLang()]} · 12.08.2026 · 96 ${say('КБ','КБ','KB')}`,new:true}]:[];}
   function renderFiles(){const root=$("#receivedFilesRoot");if(!root)return;const c=text(),files=receivedFiles().filter(f=>f.owner===state.owner);root.innerHTML=files.length?`<div class="received-file-list">${files.map(f=>`<article class="received-file-row"><span class="format-tile format-tile--${f.format.toLowerCase()}">${f.format}</span><div><h3>${f.title}${f.new?` <span class="badge-new">${c.newBadge}</span>`:''}</h3><p>${f.meta}</p></div><div class="received-file-actions"><button class="btn btn-ghost btn-sm" data-file-open="${f.id}">${c.fileOpen}</button><button class="btn btn-sec btn-sm" data-file-download="${f.id}">${icon('i-download')}${c.fileDownload}</button></div></article>`).join('')}</div>`:`<div class="empty-state received-empty">${scene('account-my-documents')}<p>${c.filesEmpty}</p></div>`;return files.length;}
 
   function renderChildren(){

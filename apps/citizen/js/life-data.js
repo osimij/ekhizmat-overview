@@ -11,11 +11,16 @@
    (the baby journey, the emergency mode) instead. A step without
    services is something the citizen does in person — the page says
    what to bring rather than pretending it is online.
-   ============================================================ */
 
-export const LIFE = [
-  { id:"wedding", hue:"rose", art:"service-marriage", glyph:"i-rings", home:1, next:["baby", "home", "move"],
-    cta:{ tg:"Аз куҷо сар кунем?", ru:"С чего нам начать?", en:"Where do we start?" },
+   The official list is docs/portal-catalogue: 62 situations for
+   citizens and business, each with its steps and services (window.EKHIZMAT_SITUATIONS, generated). Those with a
+   hand-written page carry its number (`n`) and take its official name;
+   the rest are built from the list alone (PLAIN below).
+   ============================================================ */
+import '../services-data.js';
+
+const WRITTEN = [
+  { id:"wedding", n:2, glyph:"i-rings", home:1, next:["baby", "home", "move"],
     kw:"свадьба свадьбу свадьбе брак жениться замуж загс тӯй тӯйро никоҳ издивоҷ wedding marriage marry",
     t:{ tg:"Тӯйро ба нақша мегирем", ru:"Планируем свадьбу", en:"Planning a wedding" },
     p:{ tg:"САҲШ, хизматҳои тиббӣ ва маълумотномаҳои муфид", ru:"ЗАГС, медицинские услуги и полезные справки", en:"Civil registry, medical check and useful certificates" },
@@ -69,8 +74,7 @@ export const LIFE = [
             en:"You can move the date in My applications until the day itself — there's no need to apply again." } }
     ] },
 
-  { id:"baby", hue:"sky", art:"life-new-baby", glyph:"i-baby", home:2, next:["kindergarten", "wedding", "move"],
-    cta:{ tg:"Аввал чӣ кор кунам?", ru:"Что оформить первым?", en:"What do I need first?" },
+  { id:"baby", n:1, glyph:"i-baby", home:2, next:["kindergarten", "wedding", "move"],
     kw:"ребенок ребёнок родился рождение малыш свидетельство о рождении пособие кӯдак фарзанд таваллуд baby born birth child",
     t:{ tg:"Фарзанддор шудам", ru:"У меня родился ребёнок", en:"I just had a baby" },
     p:{ tg:"Шаҳодатнома, рақами андоз ва кумакпулӣ", ru:"Свидетельство, ИНН и пособие", en:"Certificate, taxpayer ID and child benefit" },
@@ -118,8 +122,7 @@ export const LIFE = [
             en:"Paternity is established by a joint statement from both parents — it can be filed together with the birth registration." } }
     ] },
 
-  { id:"biz", hue:"green", art:"service-business-trade", glyph:"i-biz", home:3, next:["home", "car", "abroad"],
-    cta:{ tg:"Аз куҷо сар кунам?", ru:"С чего начать?", en:"Where do I start?" },
+  { id:"biz", n:30, glyph:"i-biz", home:3, next:["home", "car", "abroad"],
     kw:"бизнес ип предприниматель открыть фирма регистрация бизнеса тиҷорат тичорат соҳибкор business company startup sole proprietor",
     t:{ tg:"Тиҷорат мекушоям", ru:"Открываю бизнес", en:"I'm starting a business" },
     p:{ tg:"Бақайдгирӣ, андоз ва суратҳисоби бонкӣ", ru:"Регистрация, налоги и банковский счёт", en:"Registration, taxes and a bank account" },
@@ -132,7 +135,7 @@ export const LIFE = [
         p:{ tg:"Соҳибкори инфиродӣ мувофиқ аст, агар худатон ё бо дастаи хурд кор кунед; ҶДММ — агар бо шарикон оғоз кунед. Барои баъзе фаъолиятҳо иҷозатнома лозим аст — пешакӣ санҷед.",
             ru:"ИП подходит, если работаете сами или с небольшой командой; ООО — если открываете дело с партнёрами. Для некоторых видов деятельности нужна лицензия — проверьте заранее.",
             en:"A sole proprietorship suits working alone or with a small team; an LLC suits starting with partners. Some activities need a licence — check before you start." },
-        svc:[{ cat:"tax", re:/^Справка о предварительном поиске товарного знака/, t:{ tg:"Санҷиши номи тиҷоратӣ", ru:"Проверка названия и товарного знака", en:"Brand name check" } }] },
+        svc:[{ cat:"ip", re:/^Справка о предварительном поиске товарного знака/, t:{ tg:"Санҷиши номи тиҷоратӣ", ru:"Проверка названия и товарного знака", en:"Brand name check" } }] },
       { t:{ tg:"Дар Кумитаи андоз ба қайд гирифта мешавед", ru:"Регистрируетесь в налоговом комитете", en:"You register with the Tax Committee" },
         p:{ tg:"Аризаро онлайн медиҳед; шаҳодатномаи бақайдгирӣ ва рақами андоз ба ҳамёни ҳуҷҷатҳо меоянд.",
             ru:"Заявление подаёте онлайн; свидетельство о регистрации и налоговый номер придут в кошелёк документов.",
@@ -143,18 +146,18 @@ export const LIFE = [
         p:{ tg:"Бонк шаҳодатнома ва иқтибос аз феҳристи давлатиро мепурсад — ҳарду дар ҳамён ҳастанд, коғаз бурдан лозим нест.",
             ru:"Банк попросит свидетельство о регистрации и выписку из госреестра — обе будут в кошельке, бумаги нести не нужно.",
             en:"The bank asks for the registration certificate and a register extract — both are in your wallet, no paper needed." },
-        svc:[{ cat:"tax", re:/^Информация из Единого государственного реестра/, t:{ tg:"Иқтибос аз феҳристи давлатӣ", ru:"Выписка из госреестра", en:"State register extract" } }] },
+        svc:[{ cat:"trade", re:/^Информация из Единого государственного реестра/, t:{ tg:"Иқтибос аз феҳристи давлатӣ", ru:"Выписка из госреестра", en:"State register extract" } }] },
       { t:{ tg:"Иҷозатҳо, агар лозим бошанд", ru:"Получаете разрешения, если нужны", en:"You get permits, if needed" },
         p:{ tg:"Барои хӯрок, тиб ва савдо хулосаи санитарӣ лозим аст; номи тиҷоратиро ҳамчун тамғаи молӣ ҳифз кардан мумкин аст.",
             ru:"Для общепита, медицины и торговли нужно санитарное заключение; название можно защитить как товарный знак.",
             en:"Food, health and retail need a sanitary clearance; you can protect your name as a trademark." },
         svc:[{ cat:"health", re:/^Санитарно-эпидемиологическое заключение на ведение/, t:{ tg:"Хулосаи санитарӣ-эпидемиологӣ", ru:"Санитарно-эпидемиологическое заключение", en:"Sanitary clearance" } },
-             { cat:"tax", re:/^Свидетельство на товарные знаки/, t:{ tg:"Шаҳодатнома ба тамғаи молӣ", ru:"Свидетельство на товарный знак", en:"Trademark certificate" } }] },
+             { cat:"ip", re:/^Свидетельство на товарные знаки/, t:{ tg:"Шаҳодатнома ба тамғаи молӣ", ru:"Свидетельство на товарный знак", en:"Trademark certificate" } }] },
       { t:{ tg:"Андоз месупоред", ru:"Платите налоги", en:"You pay taxes" },
         p:{ tg:"Огоҳиҳо дар бораи андоз ба кабинет ва бо SMS меоянд. Барои тендер ва қарз маълумотнома дар бораи набудани қарзи андоз лозим мешавад.",
             ru:"Уведомления о налогах приходят в кабинет и по SMS. Для тендеров и кредитов понадобится справка об отсутствии налоговой задолженности.",
             en:"Tax notices arrive in your account and by SMS. Tenders and loans ask for a certificate of no tax arrears." },
-        svc:[{ cat:"tax", re:/^Справка налогоплательщику об отсутствии налоговой задолжности/, t:{ tg:"Маълумотнома дар бораи набудани қарзи андоз", ru:"Справка об отсутствии налоговой задолженности", en:"No tax arrears certificate" } }] }
+        svc:[{ cat:"tax", re:/^Справка налогоплательщику об отсутствии налоговой задолженности/, t:{ tg:"Маълумотнома дар бораи набудани қарзи андоз", ru:"Справка об отсутствии налоговой задолженности", en:"No tax arrears certificate" } }] }
     ],
     faq:[
       { q:{ tg:"Патент ё шаҳодатнома", ru:"Патент или свидетельство", en:"Patent or certificate" },
@@ -163,7 +166,7 @@ export const LIFE = [
             en:"A patent suits working alone, without employees — the tax is fixed. A certificate lets you hire staff, and tax is based on income." } }
     ] },
 
-  { id:"move", hue:"indigo", art:"life-moving-city", glyph:"i-move", next:["school", "home", "kindergarten"],
+  { id:"move", n:15, glyph:"i-move", next:["school", "home", "kindergarten"],
     kw:"переезд переезжаю другой город прописка регистрация по месту жительства адрес мекӯчам кӯчидан move moving relocate address",
     t:{ tg:"Ба шаҳри нав мекӯчам", ru:"Переезжаю в другой город", en:"I'm moving to a new city" },
     p:{ tg:"Қайд, мактаб ва духтури оилавӣ", ru:"Регистрация, школа и семейный врач", en:"Registration, school and a family doctor" },
@@ -178,7 +181,7 @@ export const LIFE = [
             en:"The passport and registration service handles it. If you live in a private house, you'll need a house register book." },
         need:{ tg:["Шиноснома", "Ҳуҷҷати ҳуқуқ ба манзил ё розигии соҳиби он"], ru:["Паспорт", "Документ на жильё или согласие собственника"], en:["Your ID", "Proof of ownership or the owner's consent"] },
         svc:[{ cat:"docs", re:/^Регистрация и выдача домовых книг/, t:{ tg:"Китоби ҳавлигӣ", ru:"Домовая книга", en:"House register book" } },
-             { cat:"certs", re:/^Справка с места жительства/, t:{ tg:"Маълумотнома аз ҷойи зист", ru:"Справка с места жительства", en:"Proof of residence" } }] },
+             { cat:"docs", re:/^Справка с места жительства/, t:{ tg:"Маълумотнома аз ҷойи зист", ru:"Справка с места жительства", en:"Proof of residence" } }] },
       { t:{ tg:"Кӯдаконро ба мактаби нав мегузаронед", ru:"Переводите детей в новую школу", en:"You move the children to a new school" },
         p:{ tg:"Мактаби ҷойи нав кӯдакро бо аризаи волидайн қабул мекунад; парвандаи шахсӣ ва кортаи тиббиро мактаби пешина худаш мефиристад.",
             ru:"Школа по новому адресу принимает ребёнка по заявлению родителя; личное дело и медкарту прежняя школа передаёт сама.",
@@ -197,7 +200,7 @@ export const LIFE = [
         svc:[{ cat:"tax", re:/^Справка налогоплательщикам об отсутствии задолженности по налогам на недвижимость/, t:{ tg:"Маълумотнома дар бораи набудани қарзи андоз", ru:"Справка об отсутствии долгов по налогам", en:"No tax arrears certificate" } }] }
     ] },
 
-  { id:"job", hue:"teal", art:"life-job-search", glyph:"i-job", next:["abroad", "biz", "move"],
+  { id:"job", n:18, glyph:"i-job", next:["abroad", "biz", "move"],
     kw:"работа работу ищу безработица пособие вакансии обучение кор ҷустуҷӯ бекор job work unemployed vacancy training",
     t:{ tg:"Кор меҷӯям", ru:"Ищу работу", en:"I'm looking for a job" },
     p:{ tg:"Кумак, бозомӯзӣ ва ҷустуҷӯи кор", ru:"Поддержка, обучение и поиск работы", en:"Support, training and job search" },
@@ -211,7 +214,7 @@ export const LIFE = [
             ru:"Приходите в центр занятости по месту жительства с паспортом, трудовой книжкой и документом об образовании. Статус безработного присваивают в течение 10 дней.",
             en:"Visit the job centre for your area with your ID, employment record book and education document. Unemployed status is granted within 10 days." },
         need:{ tg:["Шиноснома", "Дафтарчаи меҳнатӣ", "Ҳуҷҷат дар бораи таҳсилот"], ru:["Паспорт", "Трудовая книжка", "Документ об образовании"], en:["Your ID", "Employment record book", "Education document"] },
-        svc:[{ cat:"certs", re:/^Справка о подтверждении страхового стажа/, t:{ tg:"Маълумотнома дар бораи собиқаи суғуртавӣ", ru:"Справка о страховом стаже", en:"Insurance record certificate" } }] },
+        svc:[{ cat:"labor", re:/^Справка о подтверждении страхового стажа/, t:{ tg:"Маълумотнома дар бораи собиқаи суғуртавӣ", ru:"Справка о страховом стаже", en:"Insurance record certificate" } }] },
       { t:{ tg:"Кумакпулӣ мегиред", ru:"Получаете пособие", en:"You receive the benefit" },
         p:{ tg:"Кумакпулӣ барои бекорӣ таъин мешавад, агар дар се соли охир на камтар аз 12 моҳ кор карда бошед. Андозааш аз музди пешина вобаста аст.",
             ru:"Пособие по безработице назначают, если за последние три года вы работали не меньше 12 месяцев. Размер зависит от прежней зарплаты.",
@@ -221,17 +224,16 @@ export const LIFE = [
         p:{ tg:"Маркази шуғл ба курсҳои ройгон мефиристад; пас аз омӯзиш сертификати намунаи давлатӣ мегиред.",
             ru:"Центр занятости направляет на бесплатные курсы; после обучения вы получаете сертификат государственного образца.",
             en:"The job centre refers you to free courses; afterwards you receive a state-recognised certificate." },
-        svc:[{ cat:"edu", re:/^Сертификат об обучении краткосрочных курсов/, t:{ tg:"Сертификати курсҳои кӯтоҳмуддат", ru:"Сертификат о краткосрочных курсах", en:"Short course certificate" } }] },
+        svc:[{ cat:"labor", re:/^Сертификат об обучении краткосрочных курсов/, t:{ tg:"Сертификати курсҳои кӯтоҳмуддат", ru:"Сертификат о краткосрочных курсах", en:"Short course certificate" } }] },
       { t:{ tg:"Ҳуҷҷатҳоро барои корфармо ҷамъ мекунед", ru:"Собираете документы для работодателя", en:"You gather documents for an employer" },
         p:{ tg:"Корфармоён аксар вақт маълумотнома дар бораи доғи судӣ ва маълумотномаи тиббӣ мепурсанд; барои кор бо хӯрок — дафтарчаи тиббӣ.",
             ru:"Работодатели часто просят справку о несудимости и медицинскую справку; для работы с продуктами — медицинскую книжку.",
             en:"Employers often ask for a criminal record certificate and a medical certificate; food jobs need a health record book." },
-        svc:[{ cat:"certs", re:/наличии или отсутствии судимости/, t:{ tg:"Маълумотнома дар бораи доғи судӣ", ru:"Справка о несудимости", en:"Criminal record certificate" } },
+        svc:[{ cat:"docs", re:/наличии или отсутствии судимости/, t:{ tg:"Маълумотнома дар бораи доғи судӣ", ru:"Справка о несудимости", en:"Criminal record certificate" } },
              { cat:"health", re:/^Личная медицинская книжка/, t:{ tg:"Дафтарчаи шахсии тиббӣ", ru:"Личная медицинская книжка", en:"Health record book" } }] }
     ] },
 
-  { id:"ret", hue:"gray", ink:"slate", art:"service-pension", glyph:"i-retire", home:5, next:["home", "move", "lost"],
-    cta:{ tg:"Чӣ тавр нафақа гирам?", ru:"Как оформить пенсию?", en:"How do I apply?" },
+  { id:"ret", n:19, glyph:"i-retire", home:5, next:["home", "move", "lost"],
     kw:"пенсия пенсию стаж выход на пенсию нафақа собиқа pension retire retirement",
     t:{ tg:"Ба нафақа мебароям", ru:"Выхожу на пенсию", en:"I'm retiring" },
     p:{ tg:"Ҳисоби собиқа ва таъини нафақа", ru:"Расчёт стажа и оформление пенсии", en:"Work record check and pension setup" },
@@ -244,8 +246,8 @@ export const LIFE = [
         p:{ tg:"Собиқаи суғуртавиро бо сабтҳои дафтарчаи меҳнатӣ муқоиса кунед. Агар давре ҳисоб нашуда бошад, онро бо маълумотнома аз ҷойи кори пешина ё бойгонӣ тасдиқ мекунанд.",
             ru:"Сверьте страховой стаж с записями в трудовой книжке. Если какой-то период не учтён, его подтверждают справкой с прежнего места работы или из архива.",
             en:"Compare your insurance record with your employment book. A missing period is confirmed with a certificate from the former employer or an archive." },
-        svc:[{ cat:"certs", re:/^Справка о подтверждении страхового стажа/, t:{ tg:"Маълумотнома дар бораи собиқаи суғуртавӣ", ru:"Справка о страховом стаже", en:"Insurance record certificate" } },
-             { cat:"other", re:/^Свидетельство об обязательном пенсионном страховании/, t:{ tg:"Шаҳодатномаи суғуртаи ҳатмии нафақа", ru:"Свидетельство пенсионного страхования", en:"Pension insurance certificate" } }] },
+        svc:[{ cat:"labor", re:/^Справка о подтверждении страхового стажа/, t:{ tg:"Маълумотнома дар бораи собиқаи суғуртавӣ", ru:"Справка о страховом стаже", en:"Insurance record certificate" } },
+             { cat:"labor", re:/^Свидетельство об обязательном пенсионном страховании/, t:{ tg:"Шаҳодатномаи суғуртаи ҳатмии нафақа", ru:"Свидетельство пенсионного страхования", en:"Pension insurance certificate" } }] },
       { t:{ tg:"Барои нафақа ариза медиҳед", ru:"Подаёте заявление на пенсию", en:"You apply for the pension" },
         p:{ tg:"Аризаро Агентии суғуртаи иҷтимоӣ ва нафақаи ҷойи зист як моҳ пеш аз синни нафақа қабул мекунад. Қарор — дар давоми 10 рӯзи корӣ.",
             ru:"Заявление принимает Агентство социального страхования и пенсий по месту жительства — за месяц до пенсионного возраста. Решение — в течение 10 рабочих дней.",
@@ -258,8 +260,7 @@ export const LIFE = [
             en:"To a bank card or through the post office. Add the card in your profile and the pension arrives on it automatically." } }
     ] },
 
-  { id:"home", hue:"teal", art:"service-housing-utilities", glyph:"i-cat-land", home:6, next:["move", "wedding", "biz"],
-    cta:{ tg:"Чӣ лозим аст?", ru:"Какие нужны документы?", en:"What papers do I need?" },
+  { id:"home", n:13, glyph:"i-cat-land", home:6, next:["move", "wedding", "biz"],
     kw:"квартира квартиру жильё жилье дом купить недвижимость нотариус манзил хона амвол home house apartment property buy",
     t:{ tg:"Манзил мехарам", ru:"Покупаю жильё", en:"I'm buying a home" },
     p:{ tg:"Бақайдгирии моликият, нотариус ва андози амвол", ru:"Регистрация права, нотариус и налог", en:"Title registration, notary and property tax" },
@@ -293,8 +294,7 @@ export const LIFE = [
         svc:[{ cat:"tax", re:/^Уведомление об уплате начисленных сумм налогов на недвижимость/, t:{ tg:"Огоҳӣ дар бораи андози амвол", ru:"Уведомление о налоге на недвижимость", en:"Property tax notice" } }] }
     ] },
 
-  { id:"car", hue:"indigo", art:"service-transport-roads", glyph:"i-cat-transport", home:4, next:["home", "move", "lost"],
-    cta:{ tg:"Чӣ тавр ба қайд гирам?", ru:"Как поставить на учёт?", en:"How do I register it?" },
+  { id:"car", n:11, glyph:"i-cat-transport", home:4, next:["home", "move", "lost"],
     kw:"машина машину автомобиль купить регистрация авто госномер техосмотр мошин автомобил car vehicle buy plates inspection",
     t:{ tg:"Автомобил мехарам", ru:"Покупаю автомобиль", en:"I'm buying a car" },
     p:{ tg:"Бақайдгирӣ, муоинаи техникӣ ва рақами давлатӣ", ru:"Регистрация, техосмотр и госномера", en:"Registration, inspection and number plates" },
@@ -307,7 +307,7 @@ export const LIFE = [
         p:{ tg:"Маълумотнома-ҳисоб барои хариду фурӯшро Нозироти давлатии автомобилӣ медиҳад — он асоси бақайдгирӣ мешавад.",
             ru:"Справку-счёт для купли-продажи выдаёт Госавтоинспекция — она станет основанием для регистрации.",
             en:"The State Traffic Inspectorate issues the sale invoice — it becomes the basis for registration." },
-        svc:[{ cat:"transport", re:/^Справка \(счет\) для покупки продажи/, t:{ tg:"Маълумотнома-ҳисоб барои харид", ru:"Справка-счёт для покупки", en:"Sale invoice" } }] },
+        svc:[{ cat:"transport", re:/^Справка \(счет\) для купли-продажи/, t:{ tg:"Маълумотнома-ҳисоб барои харид", ru:"Справка-счёт для покупки", en:"Sale invoice" } }] },
       { t:{ tg:"Аз муоинаи техникӣ мегузаред", ru:"Проходите техосмотр", en:"You pass the inspection" },
         p:{ tg:"Аз 15 сентябр талон танҳо тавассути eKhizmat дода мешавад: аризаро онлайн медиҳед ва мошинро дар нуқтаи муоина нишон медиҳед.",
             ru:"С 15 сентября талон оформляется только через eKhizmat: подаёте заявление онлайн и показываете машину на пункте осмотра.",
@@ -326,7 +326,7 @@ export const LIFE = [
              { cat:"transport", re:/тонированными стеклами/, t:{ tg:"Иҷозат барои шишаҳои сиёҳ", ru:"Разрешение на тонировку", en:"Window tint permit" } }] }
     ] },
 
-  { id:"kindergarten", hue:"rose", art:"service-kindergarten", glyph:"i-cat-family", next:["school", "baby", "move"],
+  { id:"kindergarten", glyph:"i-cat-family", next:["school", "baby", "move"],
     kw:"детский сад садик сад очередь кӯдакистон боғча kindergarten nursery preschool",
     t:{ tg:"Кӯдак ба кӯдакистон меравад", ru:"Ребёнок идёт в детский сад", en:"My child is starting kindergarten" },
     p:{ tg:"Навбат, маълумотномаи тиббӣ ва ҳуҷҷатҳо", ru:"Очередь, медсправка и документы", en:"Waiting list, medical note and papers" },
@@ -339,7 +339,7 @@ export const LIFE = [
         p:{ tg:"Аризаро шӯъбаи маорифи ноҳия қабул мекунад. Шаҳодатномаи таваллуд ва шиносномаи волидайн аллакай дар ҳамёни ҳуҷҷатҳоянд.",
             ru:"Заявление принимает районный отдел образования. Свидетельство о рождении и паспорт родителя уже есть в кошельке документов.",
             en:"The district education office takes the application. The birth certificate and a parent's ID are already in your wallet." },
-        svc:[{ cat:"certs", re:/^Справка с места жительства/, t:{ tg:"Маълумотнома аз ҷойи зист", ru:"Справка с места жительства", en:"Proof of residence" } },
+        svc:[{ cat:"docs", re:/^Справка с места жительства/, t:{ tg:"Маълумотнома аз ҷойи зист", ru:"Справка с места жительства", en:"Proof of residence" } },
              { cat:"family", re:/^Справка о составе семьи/, t:{ tg:"Маълумотнома дар бораи ҳайати оила", ru:"Справка о составе семьи", en:"Household composition certificate" } }] },
       { t:{ tg:"Аз муоинаи тиббӣ мегузаред", ru:"Проходите медкомиссию", en:"You get the medical check" },
         p:{ tg:"Пеш аз кӯдакистон духтури дармонгоҳ кӯдакро муоина мекунад ва маълумотнома медиҳад.",
@@ -358,7 +358,7 @@ export const LIFE = [
             en:"Children from large families and children with disabilities. Attach the household composition certificate for this." } }
     ] },
 
-  { id:"school", hue:"green", art:"service-school", glyph:"i-cat-edu", next:["kindergarten", "move", "baby"],
+  { id:"school", glyph:"i-cat-edu", next:["kindergarten", "move", "baby"],
     kw:"школа школу первый класс запись в школу мактаб синфи якум school first grade enrol",
     t:{ tg:"Кӯдак ба синфи якум меравад", ru:"Ребёнок идёт в первый класс", en:"My child is starting school" },
     p:{ tg:"Сабт ба мактаб, маълумотномаи тиббӣ ва ҳуҷҷатҳо", ru:"Запись в школу, медсправка и документы", en:"School enrolment, medical note and papers" },
@@ -372,7 +372,7 @@ export const LIFE = [
             ru:"Школа попросит медицинскую справку и подтверждение адреса — обе заказываются онлайн и приходят в кошелёк.",
             en:"The school asks for a medical certificate and proof of address — both can be ordered online and arrive in your wallet." },
         svc:[{ cat:"health", re:/^Медицинская справка$/, t:{ tg:"Маълумотномаи тиббӣ", ru:"Медицинская справка", en:"Medical certificate" } },
-             { cat:"certs", re:/^Справка с места жительства/, t:{ tg:"Маълумотнома аз ҷойи зист", ru:"Справка с места жительства", en:"Proof of residence" } }] },
+             { cat:"docs", re:/^Справка с места жительства/, t:{ tg:"Маълумотнома аз ҷойи зист", ru:"Справка с места жительства", en:"Proof of residence" } }] },
       { t:{ tg:"Ба мактаб ариза медиҳед", ru:"Подаёте заявление в школу", en:"You apply to the school" },
         p:{ tg:"Аризаро дар мактаби ҷойи зист менависед; шаҳодатномаи таваллуд ва шиносномаро аз ҳамёни ҳуҷҷатҳо нишон диҳед.",
             ru:"Заявление пишете в школе по месту жительства; свидетельство о рождении и паспорт покажите из кошелька документов.",
@@ -386,7 +386,7 @@ export const LIFE = [
             en:"The school tells you the class and the teacher's name in August." } }
     ] },
 
-  { id:"abroad", hue:"sky", art:"service-travel-migration", glyph:"i-cat-passport", next:["job", "lost", "biz"],
+  { id:"abroad", n:8, glyph:"i-cat-passport", next:["job", "lost", "biz"],
     kw:"за рубеж за границу работа за границей загранпаспорт мигрант хориҷа муҳоҷир abroad work abroad migrant travel passport",
     t:{ tg:"Барои кор ба хориҷа меравам", ru:"Еду работать за рубеж", en:"I'm going to work abroad" },
     p:{ tg:"Шиносномаи хориҷӣ, маълумотномаҳо ва тарҷумаҳо", ru:"Загранпаспорт, справки и переводы", en:"Travel passport, certificates and translations" },
@@ -404,14 +404,14 @@ export const LIFE = [
         p:{ tg:"Аксари корфармоён ва раводидҳо маълумотнома дар бораи доғи судӣ ва ҳолати саломатиро мепурсанд.",
             ru:"Большинство работодателей и визовых служб просят справку о несудимости и о состоянии здоровья.",
             en:"Most employers and visa offices ask for a criminal record certificate and a health certificate." },
-        svc:[{ cat:"certs", re:/наличии или отсутствии судимости/, t:{ tg:"Маълумотнома дар бораи доғи судӣ", ru:"Справка о несудимости", en:"Criminal record certificate" } },
+        svc:[{ cat:"docs", re:/наличии или отсутствии судимости/, t:{ tg:"Маълумотнома дар бораи доғи судӣ", ru:"Справка о несудимости", en:"Criminal record certificate" } },
              { cat:"health", re:/^Медицинская справка$/, t:{ tg:"Маълумотномаи тиббӣ", ru:"Медицинская справка", en:"Medical certificate" } }] },
       { t:{ tg:"Ҳуҷҷатҳоро тарҷума ва тасдиқ мекунед", ru:"Переводите и заверяете документы", en:"You translate and certify documents" },
         p:{ tg:"Дипломҳо ва шаҳодатномаҳо бо тарҷумаи тасдиқшуда ва, барои баъзе кишварҳо, бо апостил қабул мешаванд.",
             ru:"Дипломы и свидетельства принимают с заверенным переводом, а в ряде стран — с апостилем.",
             en:"Diplomas and certificates are accepted with a certified translation and, in some countries, an apostille." },
         svc:[{ cat:"justice", re:/^Удостоверение верности перевода документа/, t:{ tg:"Тасдиқи тарҷума", ru:"Заверение перевода", en:"Translation certification" } },
-             { cat:"justice", re:/^Апостиль на официальных документах, выданных/, t:{ tg:"Апостил", ru:"Апостиль", en:"Apostille" } }] },
+             { cat:"docs", re:/^Апостиль на официальных документах, выданных/, t:{ tg:"Апостил", ru:"Апостиль", en:"Apostille" } }] },
       { t:{ tg:"Ба наздикон ваколатнома мемонед", ru:"Оставляете доверенность близким", en:"You leave a power of attorney" },
         p:{ tg:"То наздиконатон бе шумо масъалаҳоро ҳал кунанд — масалан, ҳуҷҷатҳоро гиранд ё мошинро фурӯшанд.",
             ru:"Чтобы родные могли решать вопросы без вас — например, получить документы или продать машину.",
@@ -425,7 +425,7 @@ export const LIFE = [
             en:"Only use agencies licensed to place workers abroad. Never leave your passport with anyone." } }
     ] },
 
-  { id:"lost", hue:"amber", art:"document-passport", glyph:"i-shield", next:["abroad", "car", "move"],
+  { id:"lost", n:7, glyph:"i-shield", next:["abroad", "car", "move"],
     kw:"потерял потеряла украли документы паспорт пропал гум дузд lost stolen documents passport",
     t:{ tg:"Ҳуҷҷатҳоро гум кардам", ru:"Потерял документы", en:"I lost my documents" },
     p:{ tg:"Бекоркунӣ, шиносномаи муваққатӣ ва иваз", ru:"Блокировка, временный паспорт и замена", en:"Blocking, a temporary passport and replacements" },
@@ -455,3 +455,99 @@ export const LIFE = [
              { cat:"family", re:/^Справка о выдаче дубликата свидетельства/, t:{ tg:"Нусхаи дубликати шаҳодатномаи САҲШ", ru:"Дубликат свидетельства ЗАГС", en:"Duplicate civil registry certificate" } }] }
     ] }
 ];
+
+/* Situations without a hand-written page. Number in the catalogue: id, search icon.
+   The id also names the picture: ekhizmat-icons/life-cards/cards/<id>.mjs. */
+const PLAIN = {
+  3:["divorce", "i-cat-family"],
+  4:["name", "i-cat-passport"],
+  5:["loss", "i-cat-family"],
+  6:["passport", "i-cat-passport"],
+  9:["arrival", "i-cat-visas"],
+  10:["driving", "i-cat-transport"],
+  12:["garage", "i-cat-transport"],
+  14:["plot", "i-cat-land"],
+  16:["study", "i-cat-edu"],
+  17:["thesis", "i-cat-edu"],
+  20:["illness", "i-cat-health"],
+  21:["support", "i-cat-family"],
+  22:["taxes", "i-cat-tax"],
+  23:["notary", "i-cat-justice"],
+  24:["court", "i-cat-justice"],
+  25:["loan", "i-cat-finance"],
+  26:["animals", "i-cat-agro"],
+  27:["weapons", "i-cat-safety"],
+  28:["leisure", "i-cat-culture"],
+  29:["invention", "i-cat-ip"],
+  31:["company", "i-biz"],
+  32:["corporatetax", "i-cat-tax"],
+  33:["hiring", "i-job"],
+  34:["advertising", "i-biz"],
+  35:["tenders", "i-biz"],
+  36:["trade", "i-cat-customs"],
+  37:["construction", "i-cat-gov"],
+  38:["roadworks", "i-move"],
+  39:["carriage", "i-move"],
+  40:["carservice", "i-cat-transport"],
+  41:["aviation", "i-move"],
+  42:["food", "i-biz"],
+  43:["clinic", "i-cat-health"],
+  44:["academy", "i-cat-edu"],
+  45:["farm", "i-cat-agro"],
+  46:["vet", "i-cat-agro"],
+  47:["tourism", "i-cat-culture"],
+  48:["media", "i-cat-culture"],
+  49:["bank", "i-cat-finance"],
+  50:["jewellery", "i-cat-finance"],
+  51:["lottery", "i-cat-finance"],
+  52:["telecom", "i-cat-telecom"],
+  53:["esignature", "i-cat-telecom"],
+  54:["mining", "i-cat-subsoil"],
+  55:["energy", "i-cat-utilities"],
+  56:["hazard", "i-cat-safety"],
+  57:["radiation", "i-cat-safety"],
+  58:["nature", "i-cat-ecology"],
+  59:["weather", "i-cat-ecology"],
+  60:["certification", "i-cat-accred"],
+  61:["organisation", "i-cat-gov"],
+  62:["lawyers", "i-cat-justice"]
+};
+
+const LANGS = ["tg", "ru", "en"];
+const names = o => ({ tg:o.tg, ru:o.ru, en:o.en });
+/* the card's line: the first steps, as many as fit under a title */
+function firstSteps(steps, lang){
+  let line = steps[0][lang];
+  for (const step of steps.slice(1)){
+    const next = line + ", " + step[lang].replace(/^\p{Lu}(?=\p{Ll})/u, ch => ch.toLowerCase());
+    if (next.length > 56) break;
+    line = next;
+  }
+  return line;
+}
+
+const OFFICIAL = window.EKHIZMAT_SITUATIONS;
+const services = s => s.steps.flatMap(step => step.services);
+const idOf = n => PLAIN[n]?.[0] || WRITTEN.find(l => l.n === n).id;
+/* the three situations of the same audience that share the most services, then the closest in the list */
+function neighbours(s){
+  const mine = new Set(services(s));
+  return OFFICIAL.filter(o => o !== s && o.audience === s.audience)
+    .map(o => ({ o, shared:services(o).filter(key => mine.has(key)).length }))
+    .sort((a, b) => b.shared - a.shared || Math.abs(a.o.n - s.n) - Math.abs(b.o.n - s.n))
+    .slice(0, 3).map(({ o }) => idOf(o.n));
+}
+
+/* every situation: the catalogue's list in its order, then the two pages it does not have
+   (kindergarten and school). `name` is the title of the list, the page and the search; the
+   home row keeps the citizen's own words (`t`). */
+export const LIFE = OFFICIAL.map(s => {
+  const written = WRITTEN.find(l => l.n === s.n);
+  const name = names(s);
+  const words = LANGS.map(lang => s[lang]).join(" ").toLowerCase();
+  if (written) return { ...written, name, audience:s.audience, official:s.steps, kw:written.kw + " " + words };
+  const [id, glyph] = PLAIN[s.n];
+  return { id, n:s.n, glyph, name, audience:s.audience, kw:words, next:neighbours(s),
+    p:Object.fromEntries(LANGS.map(lang => [lang, firstSteps(s.steps, lang)])),
+    steps:s.steps.map(step => ({ t:names(step), keys:step.services })) };
+}).concat(WRITTEN.filter(l => !l.n).map(l => ({ ...l, name:l.t, audience:"person" })));

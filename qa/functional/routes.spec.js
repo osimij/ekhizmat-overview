@@ -153,14 +153,13 @@ test('canonical stroke icons never fall back to a black SVG fill', async ({ page
   expect(new Set(citizenFills)).toEqual(new Set(['none']));
 });
 
-test('citizen category tiles show every group in an aligned 3×4 grid', async ({ page }) => {
+test('citizen category tiles fill an aligned 3×4 grid, the last one opening all categories', async ({ page }) => {
   await page.setViewportSize({ width: 1512, height: 982 });
   await page.goto('/citizen/?lang=ru&theme=light');
-  // all twelve groups, catch-all last, no disclosure (Figma landing 17:4782)
+  // the eleven most-used categories, then the way to all 24 (Figma landing 17:4782)
   await expect(page.locator('#cats .cat')).toHaveCount(12);
-  await expect(page.locator('#cats .cat').last()).toHaveText('Другие услуги');
-  await expect(page.locator('#cats .cat').nth(7)).toHaveText('Транспорт и права');
-  await expect(page.locator('[data-cats-more]')).toHaveCount(0);
+  await expect(page.locator('#cats .cat').last()).toHaveText('Все категории');
+  await expect(page.locator('#cats .cat').nth(7)).toHaveText('Авто и права');
   const tiles = await page.locator('#cats .cat').evaluateAll((elements) => elements.map((element) => {
     const rect = element.getBoundingClientRect();
     const icon = element.querySelector('.tile').getBoundingClientRect();

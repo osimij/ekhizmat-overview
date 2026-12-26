@@ -6,18 +6,18 @@ import { completeCitizenLogin } from '../helpers/citizen-auth.js';
 
 test('a catalogue row opens the service overview, a linkable route with crumbs back to its section', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/citizen/?lang=ru&theme=light#/category/certs');
+  await page.goto('/citizen/?lang=ru&theme=light#/category/docs');
   const row = page.locator('#cpList .svc-row', { hasText: 'Справка о наличии или отсутствии судимости' });
-  await expect(row).toHaveAttribute('href', /^#\/service\/certs\/[a-z0-9]+$/);
+  await expect(row).toHaveAttribute('href', /^#\/service\/docs\/[a-z0-9]+$/);
   await row.click();
 
-  await expect(page).toHaveURL(/#\/service\/certs\/[a-z0-9]+$/);
+  await expect(page).toHaveURL(/#\/service\/docs\/[a-z0-9]+$/);
   await expect(page.locator('#svcTitle')).toHaveText('Справка о наличии или отсутствии судимости');
   await expect(page.locator('#svcTitle')).toHaveCSS('font-size', '28px');
 
   // the trail names ancestors only — the h1 is the current step
   const crumbs = page.locator('#svcRoot .ekh-crumbs a');
-  await expect(crumbs).toHaveText(['Главная', 'Справки и выписки']);
+  await expect(crumbs).toHaveText(['Главная', 'Документы и гражданство']);
 
   // four essentials: what you receive, cost, time, documents
   await expect(page.locator('.svc-fact dt')).toHaveText(['Вы получите', 'Стоимость', 'Срок', 'Нужны документы']);
@@ -56,7 +56,13 @@ test('a catalogue row opens the service overview, a linkable route with crumbs b
   await expect(page.locator('#svcTitle')).toHaveText('Справка о наличии или отсутствии судимости');
   await page.goBack();
   await expect(page.locator('#scr-category')).toBeVisible();
-  await expect(page).toHaveURL(/#\/category\/certs/);
+  await expect(page).toHaveURL(/#\/category\/docs/);
+});
+
+test('a link made before a service changed category still opens it', async ({ page }) => {
+  await page.goto('/citizen/?lang=ru&theme=light#/service/certs/1sfisv');
+  await expect(page.locator('#svcTitle')).toHaveText('Справка о наличии или отсутствии судимости');
+  await expect(page.locator('#svcRoot .ekh-crumbs a').last()).toHaveText('Документы и гражданство');
 });
 
 test('a stale service key falls back to its section', async ({ page }) => {
@@ -113,7 +119,7 @@ test('the empty search offers everyday requests; typed everyday words find regis
 });
 
 test('Apply asks to sign in, with help beside the decision that leads into the guide', async ({ page }) => {
-  await page.goto('/citizen/?lang=ru&theme=light#/category/certs');
+  await page.goto('/citizen/?lang=ru&theme=light#/category/docs');
   await page.locator('#cpList .svc-row', { hasText: 'Справка с места жительства' }).click();
   await expect(page.locator('.svc-apply__meta')).toContainText('Вход по номеру телефона');
   await page.locator('[data-svc-apply]').click();

@@ -5,17 +5,27 @@ export const CAT_ICONS = {
   docs:"i-cat-passport", family:"i-cat-family", edu:"i-cat-edu", health:"i-cat-health",
   transport:"i-cat-transport", land:"i-cat-land", tax:"i-cat-tax", justice:"i-cat-justice",
   certs:"i-cat-cert", culture:"i-cat-culture", gov:"i-cat-gov", other:"i-cat-other",
-  license:"i-cat-license", accred:"i-cat-accred"
+  license:"i-cat-license", accred:"i-cat-accred",
+  /* the new portal's categories (docs/portal-catalogue); labor and trade reuse the job and shop drawings */
+  visas:"i-cat-visas", utilities:"i-cat-utilities", labor:"i-job", trade:"i-biz",
+  finance:"i-cat-finance", customs:"i-cat-customs", ip:"i-cat-ip", telecom:"i-cat-telecom",
+  agro:"i-cat-agro", ecology:"i-cat-ecology", subsoil:"i-cat-subsoil", safety:"i-cat-safety",
+  /* no drawing of their own yet: the moving van, the palace and the checked rosette stand in */
+  roads:"i-move", building:"i-cat-gov", standards:"i-cat-accred"
 };
 /* each category keeps its own semantic gouache hue (ekhizmat-icons/icons3.mjs
-   `why`): midnight navy for identity, bright sky blue for family, rose for
+   and catalogue.mjs, `why`): midnight navy for identity, bright sky blue for family, rose for
    health, deep treasury emerald for taxes & fines, sunny marigold for culture
    & sport, terracotta for hearth & land, calm slates and blues for agencies and law. */
 export const CAT_TILES = {
   docs:"t-navy", family:"t-sky", edu:"t-indigo", health:"t-rose",
   transport:"t-cyan", land:"t-terra", tax:"t-emerald", justice:"t-violet",
   certs:"t-teal", culture:"t-amber", gov:"t-steel", other:"t-gray",
-  license:"t-slate", accred:"t-olive"
+  license:"t-slate", accred:"t-olive",
+  visas:"t-teal", utilities:"t-cyan", labor:"t-slate", trade:"t-blue",
+  finance:"t-emerald", customs:"t-terra", ip:"t-pink", telecom:"t-sky",
+  agro:"t-toffee", ecology:"t-green", subsoil:"t-umber", safety:"t-coral",
+  roads:"t-indigo", building:"t-steel", standards:"t-olive"
 };
 
 let clipId = 0;
