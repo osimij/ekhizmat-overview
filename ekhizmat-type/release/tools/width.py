@@ -1,4 +1,4 @@
-"""Construct the six optical width masters from NavJovid's three normal masters.
+"""Construct the six optical width masters from NavKhat's three normal masters.
 
 This is a source design tool. The production compiler reads the finished UFOs.
 """
@@ -285,18 +285,18 @@ def main():
         AxisDescriptor(name="Weight", tag="wght", minimum=300, default=400, maximum=800)
     )
     for w in MASTERS:
-        path = SOURCES / f"NavJovid-{WEIGHTS[w]}.ufo/fontinfo.plist"
+        path = SOURCES / f"NavKhat-{WEIGHTS[w]}.ufo/fontinfo.plist"
         info = plistlib.loads(path.read_bytes())
         info["versionMinor"] = 0
         path.write_bytes(plistlib.dumps(info))
     originals = {
-        w: ufoLib2.Font.open(SOURCES / f"NavJovid-{WEIGHTS[w]}.ufo", lazy=False)
+        w: ufoLib2.Font.open(SOURCES / f"NavKhat-{WEIGHTS[w]}.ufo", lazy=False)
         for w in MASTERS
     }
     for d in (100, 75, 125):
         for w in MASTERS:
             st = style(d, w)
-            file = "NavJovid-" + st.replace(" ", "") + ".ufo"
+            file = "NavKhat-" + st.replace(" ", "") + ".ufo"
             if d != 100:
                 font = deepcopy(originals[w])
                 font.info.styleName = st
@@ -316,7 +316,7 @@ def main():
                 SourceDescriptor(
                     filename=file,
                     name=st,
-                    familyName="NavJovid",
+                    familyName="NavKhat",
                     styleName=st,
                     location={"Width": d, "Weight": w},
                     copyLib=w == 400 and d == 100,
@@ -329,14 +329,14 @@ def main():
             st = style(d, w)
             doc.addInstance(
                 InstanceDescriptor(
-                    name="NavJovid " + st,
-                    familyName="NavJovid",
+                    name="NavKhat " + st,
+                    familyName="NavKhat",
                     styleName=st,
-                    postScriptFontName="NavJovid-" + st.replace(" ", ""),
+                    postScriptFontName="NavKhat-" + st.replace(" ", ""),
                     location={"Width": d, "Weight": w},
                 )
             )
-    doc.write(SOURCES / "NavJovid.designspace")
+    doc.write(SOURCES / "NavKhat.designspace")
 
 
 if __name__ == "__main__":

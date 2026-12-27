@@ -1,5 +1,6 @@
 """Sample the outlines for crossings. Test same-script pairs at 256 ppem."""
 
+import sys
 from pathlib import Path
 
 import freetype as ft
@@ -39,7 +40,7 @@ class Render(BasePen):
 
 
 f = TTFont(
-    Path(__file__).resolve().parents[1] / "fonts/variable/NavJovid[wdth,wght].ttf"
+    Path(sys.argv[1]) / "NavKhat.ttf"
 )
 WIDTHS = (75, 87.5, 100, 112.5, 125)
 overlaps = set(
@@ -62,7 +63,7 @@ for width in WIDTHS:
         print(width, w, bad, flush=True)
         assert not bad
 file = str(
-    Path(__file__).resolve().parents[1] / "fonts/variable/NavJovid[wdth,wght].ttf"
+    Path(sys.argv[1]) / "NavKhat.ttf"
 )
 face = ft.Face(file)
 face.set_pixel_sizes(0, 256)

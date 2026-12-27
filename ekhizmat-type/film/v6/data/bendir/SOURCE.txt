@@ -1,0 +1,4 @@
+Hand-played frame drum (bendir), preview copies from freesound.org, downloaded 2026-12-23. Licence of all three: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+698799  "116 - - BNDR DBL-04.aif"  hadescolossus   https://freesound.org/s/698799/
+696751  "BASS BENDIR"              hadescolossus   https://freesound.org/s/696751/
+140291  "bendir_basicStrokes.wav"  barisbozkurt (CompMusic; musician Eren Ergen)   https://freesound.org/s/140291/

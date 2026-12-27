@@ -1,0 +1,26 @@
+import { THREE, canvas, tex, setText, fbm, noise, surface, paint, field, normalFrom, leafShape, srand, rnd } from './lib.js';
+import { PhysicalSpotLight, PhysicalCamera, GradientEquirectTexture, ShapedAreaLight } from 'three-gpu-pathtracer';
+import { silk, folds } from './cloth.js';
+// Rudaki's poems, cloth bound, foil blocked, a red ribbon for the line
+export async function build({ W, H }) {
+  const scene = new THREE.Scene(), env = new GradientEquirectTexture(256); env.topColor.set('#dfe6f0'); env.bottomColor.set('#6d5646'); env.update(); scene.environment = env; scene.environmentIntensity = 0.5; scene.background = new THREE.Color('#1a1513');
+  const sm = await silk(3, 3), g0 = surface(3.6, 3.6, 500, 500, (x, y) => { const d = Math.max(0, 1 - Math.max(0, Math.max(Math.abs(x) / 0.40, Math.abs(y) / 0.52) - 0.8) / 0.45); return folds(x * 1.25, y * 1.25, 3) * 0.75 * (1 - Math.min(1, d)) - 0.004; }); const cl = new THREE.Mesh(g0, sm); sm.map.repeat.set(3.2, 3.2); scene.add(cl);
+  const BW = 0.62, BH = 0.86, BT = 0.085, n = 2048, nh = Math.round(n * BH / BW);
+  const mask = canvas(n, nh, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, n, nh); setText(x, 'Рӯдакӣ', n * 0.115, nh * 0.25, 430, { w: 600 }); setText(x, 'ашъор', n * 0.122, nh * 0.325, 158, { w: 400 }); x.fillStyle = '#fff'; });
+  const soft = canvas(n, nh, (x) => { x.filter = 'blur(3px)'; x.drawImage(mask, 0, 0); }), md = mask.getContext('2d').getImageData(0, 0, n, nh).data, sd = soft.getContext('2d').getImageData(0, 0, n, nh).data, at = (d, u, v) => d[(Math.min(nh - 1, Math.max(0, v | 0)) * n + Math.min(n - 1, Math.max(0, u | 0))) * 4] / 255;
+  const wv = (x, y) => { const a = Math.sin(x * 0.62) * Math.sin(y * 0.62), k = noise(x * 0.05, y * 0.6) * 0.5 + noise(x * 0.6 + 50, y * 0.05) * 0.5; return a * 0.35 + k * 0.8; };
+  const hf = field(n, nh, (u, v, x, y) => wv(x, y) * (1 - at(sd, x, y) * 0.8) - at(sd, x, y) * 2.2), col = paint(n, nh, (u, v, x, y) => { const m = at(md, x, y), k = 0.78 + wv(x, y) * 0.3 + (fbm(u * 6, v * 6, 4) - 0.5) * 0.25; return m > 0.5 ? [236, 190, 108] : [18 * k, 62 * k, 54 * k]; });
+  const mr = paint(n / 2, nh >> 1, (u, v, x, y) => { const m = at(md, x * 2, y * 2); return [0, (m > 0.5 ? 0.24 + fbm(u * 40, v * 40, 3) * 0.14 : 0.86) * 255, m > 0.5 ? 255 : 0]; });
+  const R = 0.012, ed = (x, y) => { const dx = Math.max(0, Math.abs(x) - (BW / 2 - R)), dy = Math.max(0, Math.abs(y) - (BH / 2 - R)); return R - Math.hypot(dx, dy); };
+  const cg = surface(BW, BH, 620, 860, (x, y) => { const e = Math.min(1, Math.max(0, ed(x, y) / R)), hinge = Math.exp(-(((x + BW / 2 - 0.055) / 0.007) ** 2)) * 0.0035, u = (x / BW + 0.5) * n, v = (0.5 - y / BH) * nh; return Math.sqrt(1 - (1 - e) ** 2) * R * 0.9 - hinge - at(sd, u, v) * 0.0011; });
+  const pos = cg.attributes.position, idx = cg.index.array, keep = []; for (let i = 0; i < idx.length; i += 3) if ([0, 1, 2].every((j) => ed(pos.getX(idx[i + j]), pos.getY(idx[i + j])) >= -1e-5)) keep.push(idx[i], idx[i + 1], idx[i + 2]); cg.setIndex(keep);
+  const mt = tex(mr, false), cover = new THREE.Mesh(cg, new THREE.MeshPhysicalMaterial({ map: tex(col), normalMap: tex(normalFrom(hf, n, nh, 1.6), false), normalScale: new THREE.Vector2(0.7, 0.7), roughnessMap: mt, metalnessMap: mt, metalness: 1, roughness: 1 })); const book = new THREE.Group(); cover.position.z = BT; book.add(cover);
+  const boardM = new THREE.MeshStandardMaterial({ color: '#0f3a33', roughness: 0.9 }), pageT = tex(paint(64, 512, (u, v) => { const k = 0.82 + noise(3, v * 260) * 0.2; return [236 * k, 226 * k, 205 * k]; })), pages = new THREE.Mesh(new THREE.BoxGeometry(BW - 0.03, BH - 0.035, BT - 0.016), new THREE.MeshStandardMaterial({ map: pageT, roughness: 0.95 })); pages.position.set(0.004, 0, BT / 2); book.add(pages);
+  for (const z of [0.006, BT - 0.002]) { const b = new THREE.Mesh(new THREE.BoxGeometry(BW - 0.012, BH - 0.012, 0.008), boardM); b.position.z = z; book.add(b); } const sp = new THREE.Mesh(new THREE.CylinderGeometry(BT / 2 + 0.003, BT / 2 + 0.003, BH - 0.004, 60, 1, false, Math.PI / 2 * 1, Math.PI), boardM); sp.position.set(-BW / 2 + 0.012, 0, BT / 2 + 0.002); sp.scale.x = 0.42; sp.rotation.y = Math.PI * 1; book.add(sp);
+  book.rotation.z = 0.2; book.position.z = 0.012; scene.add(book);
+  const sun = new PhysicalSpotLight('#ffdcae', 1500); sun.position.set(-4.4, 3.8, 4.6); sun.target.position.set(0, 0, 0); sun.angle = 0.3; sun.penumbra = 0.6; sun.radius = 0.12; scene.add(sun, sun.target); const fill = new ShapedAreaLight('#cfdfff', 1.6, 1.6, 1.6); fill.position.set(2.4, -1.4, 2.4); fill.lookAt(0, 0, 0); scene.add(fill);
+  // a window bar's shadow falls across it
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4, 0.04), new THREE.MeshBasicMaterial({ color: '#000' })); bar.position.copy(sun.position).multiplyScalar(0.42).add(new THREE.Vector3(0.34, 0.25, 0)); bar.lookAt(sun.position); bar.rotateZ(0.35); scene.add(bar);
+  const camera = new PhysicalCamera(26, W / H, 0.05, 50); camera.fStop = 2.2; camera.apertureBlades = 9;
+  return { scene, camera, bounces: 6, exposure: 0.5, update(t) { const a = t * 0.03; camera.position.set(0.20 - a, -0.98 + a * 0.6, 1.42 - a * 0.9); camera.up.set(0.12, 1, 0.2).normalize(); camera.lookAt(0.02, 0.11, 0.05); camera.focusDistance = camera.position.distanceTo(new THREE.Vector3(-0.06, 0.17, 0.09)); camera.updateProjectionMatrix(); } };
+}

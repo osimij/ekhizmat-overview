@@ -1,0 +1,14 @@
+"""Bakes the chosen letter ornaments as relief for the dome rings and the wall tiles.   uv run --with numpy --with opencv-python-headless relief.py"""
+from girih import *; C = 'data/crafts/'
+def save(name, a, b, k, meta, hi=1.0, **pal):
+    e = meta.pop('e', .004); d = np.minimum(a, b); st = lambda v, t: np.clip((v - t) / e + .5, 0, 1); band = lambda lo, up: st(d, lo * k) * (1 - st(d, up * k)); gold = band(.050, .068); far = band(.125, .140); red = 1 - st(b, 0)
+    cv2.imwrite(C + name + '.col.png', paint(a, b, k, e=e, **pal)[..., ::-1].clip(0, 255).astype('u1')); cv2.imwrite(C + name + '.m.png', (np.dstack([far, red, gold]) * 255).astype('u1')); h = height(a, b, k, hi).astype('f4'); s = max(1, h.shape[1] // 420); np.save(C + name + '.h.npy', cv2.resize(h, (h.shape[1] // s, h.shape[0] // s), interpolation=cv2.INTER_AREA).astype('f2')); json.dump(meta | {'N': h.shape[1], 'M': h.shape[0]}, open(C + name + '.json', 'w')); print(name, h.shape)
+# ---- rings: letter, from, to (degrees from the top), copies, folded about its middle, then where the letter stands in the mirrors
+RINGS = [('Ҷ', 11, 23, 8, 1, .3268, .1749, .7459, 3.1416, 'cob', 'tur'), ('Қ', 24, 37, 12, 1, .2278, .1098, .7497, 2.3562, 'tur', 'cob'), ('Ӯ', 38, 51, 16, 1, .3872, .2948, .7162, 3.9270, 'wine', 'cob'), ('Ҳ', 52, 65, 30, 1, .2905, .2209, .6335, 2.3562, 'cob', 'tur'), ('Ғ', 66, 85, 22, 0, .2297, -.0298, .8229, 0.0, 'tur', 'cob')]
+for i, (L, t0, t1, N, up, ax, ay, size, turn, g1, g2) in enumerate(RINGS):
+    p = 360 * math.sin(math.radians((t0 + t1) / 2)) / (2 * N) / (t1 - t0); H = 640; W = int(H * p); x, y = np.meshgrid((np.arange(W) + .5) / H, (np.arange(H) + .5) / H - .5); a, b = put(L, x, np.abs(y) if up else y, (ax, ay), size, turn); save(f'ring{i}', a, b, size / .6, dict(t0=t0, t1=t1, copies=N, p=p, e=.006), g1=g1, g2=g2, g3=g1)
+n = 640; u = (np.arange(n) + .5) / n; x, y = np.meshgrid(u, u); X, Y = dn(x * 2 - 1, y * 2 - 1, 16); a, b = put('Ӣ', X, Y, (.62, .06), .62, math.pi * 1.5); save('crown', a, b, 1, {}, g1='cob', g2='tur')
+# ---- tiles: one mirror cell each. the letter by itself, then two ways it closes into stars
+u = (np.arange(900) + .5) / 900 * .5; x, y = np.meshgrid(u, u[::-1]); rng = lambda s, k: [(r := np.random.default_rng(s))] and [(r.uniform(.20, .42), r.uniform(.03, .26), r.uniform(.42, .62), r.choice([.5, 1.5, 2.5, 3.5, 0, 1, 2, 3]) * math.pi / 2) for _ in range(k + 1)][k]
+a, b = put('Ҷ', x, y, (.25, .25), .36, 0); save('tile0', a, b, .52, dict(e=.002), g1='tur', g2='cob', g3='tur')
+for q, (L, s, k, g1, g2) in enumerate((('Ҷ', 21, 0, 'cob', 'tur'), ('Қ', 22, 2, 'cob', 'tur'), ('Ҳ', 23, 1, 'wine', 'cob')), 1): ax, ay, size, turn = rng(s, k); X, Y = p4m(x, y); a, b = put(L, X, Y, (ax, ay), size, turn); save(f'tile{q}', a, b, size / .6, dict(e=.0025), g1=g1, g2=g2, g3=g1); print(L, round(ax, 3), round(ay, 3), round(size, 3), round(turn, 3))

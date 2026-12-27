@@ -1,0 +1,103 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<designspace format="5.0">
+  <axes>
+    <axis tag="wdth" name="Width" minimum="75" maximum="125" default="100"/>
+    <axis tag="wght" name="Weight" minimum="300" maximum="800" default="400"/>
+  </axes>
+  <sources>
+    <source filename="NavKhat-Regular.ufo" name="Regular" familyname="NavKhat" stylename="Regular">
+      <lib copy="1"/>
+      <info copy="1"/>
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </source>
+    <source filename="NavKhat-Light.ufo" name="Light" familyname="NavKhat" stylename="Light">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="NavKhat-ExtraBold.ufo" name="ExtraBold" familyname="NavKhat" stylename="ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </source>
+    <source filename="NavKhat-Condensed.ufo" name="Condensed" familyname="NavKhat" stylename="Condensed">
+      <location>
+        <dimension name="Width" xvalue="75"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </source>
+    <source filename="NavKhat-CondensedLight.ufo" name="Condensed Light" familyname="NavKhat" stylename="Condensed Light">
+      <location>
+        <dimension name="Width" xvalue="75"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="NavKhat-CondensedExtraBold.ufo" name="Condensed ExtraBold" familyname="NavKhat" stylename="Condensed ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="75"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </source>
+    <source filename="NavKhat-Expanded.ufo" name="Expanded" familyname="NavKhat" stylename="Expanded">
+      <location>
+        <dimension name="Width" xvalue="125"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </source>
+    <source filename="NavKhat-ExpandedLight.ufo" name="Expanded Light" familyname="NavKhat" stylename="Expanded Light">
+      <location>
+        <dimension name="Width" xvalue="125"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </source>
+    <source filename="NavKhat-ExpandedExtraBold.ufo" name="Expanded ExtraBold" familyname="NavKhat" stylename="Expanded ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="125"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </source>
+  </sources>
+  <instances>
+    <instance name="NavKhat Light" familyname="NavKhat" stylename="Light" postscriptfontname="NavKhat-Light">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="300"/>
+      </location>
+    </instance>
+    <instance name="NavKhat Regular" familyname="NavKhat" stylename="Regular" postscriptfontname="NavKhat-Regular">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="400"/>
+      </location>
+    </instance>
+    <instance name="NavKhat Medium" familyname="NavKhat" stylename="Medium" postscriptfontname="NavKhat-Medium">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="500"/>
+      </location>
+    </instance>
+    <instance name="NavKhat SemiBold" familyname="NavKhat" stylename="SemiBold" postscriptfontname="NavKhat-SemiBold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="600"/>
+      </location>
+    </instance>
+    <instance name="NavKhat Bold" familyname="NavKhat" stylename="Bold" postscriptfontname="NavKhat-Bold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="700"/>
+      </location>
+    </instance>
+    <instance name="NavKhat ExtraBold" familyname="NavKhat" stylename="ExtraBold" postscriptfontname="NavKhat-ExtraBold">
+      <location>
+        <dimension name="Width" xvalue="100"/>
+        <dimension name="Weight" xvalue="800"/>
+      </location>
+    </instance>
+  </instances>
+</designspace>

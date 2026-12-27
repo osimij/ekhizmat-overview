@@ -1,0 +1,37 @@
+<!doctype html><html lang="tg"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>НавХат</title>
+<style>
+@font-face{font-family:NavKhat;src:url(/NavKhat.ttf);font-weight:300 800;font-stretch:75% 125%}
+:root{--bone:#F1ECE2;--ink:#0D0B0B;--red:#D5122B;--w:300;--p:0;--line:0}
+*{margin:0;box-sizing:border-box}html{background:var(--ink)}body{font-family:NavKhat;color:var(--ink);background:var(--bone);-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;overflow-x:hidden}
+#all{will-change:transform}
+nav{position:absolute;inset:0 0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 22px 0;display:flex;justify-content:space-between;align-items:center;font-weight:650;font-size:19px;letter-spacing:-.01em}
+nav b{font-weight:600;font-size:15px;color:var(--bone);background:var(--ink);padding:9px 16px 10px;border-radius:99px}
+section{position:relative;height:874px;overflow:hidden}
+.hero h1{position:absolute;left:14px;top:178px;font-weight:var(--w);font-size:196px;line-height:.83;letter-spacing:-.045em}
+.ctl{position:absolute;left:22px;right:22px;top:604px}
+.track{height:3px;background:var(--ink);border-radius:2px;position:relative}
+.track i{position:absolute;left:calc(var(--p)*(100% - 12px));top:-21px;width:12px;height:45px;background:var(--red)}
+.ctl p{font-size:25px;font-weight:500;letter-spacing:-.015em;margin-top:42px;line-height:1.2}
+.q{background:var(--ink);color:var(--bone)}
+.q svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.q p{position:absolute;left:22px;right:60px;bottom:112px;font-size:25px;line-height:1.2;font-weight:500;letter-spacing:-.015em}
+.v p{position:absolute;left:22px;right:14px;top:150px;font-size:53px;line-height:1.02;font-weight:620;font-stretch:92%;letter-spacing:-.03em}
+.v span{position:absolute;left:22px;bottom:118px;font-size:19px;font-weight:500}
+.six{background:var(--red);color:var(--bone);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);padding:100px 0 80px}
+.six i{font-style:normal;font-weight:700;font-size:196px;line-height:1;display:grid;place-items:center}
+body.mac nav{padding:26px 44px 0;font-size:24px}body.mac nav b{font-size:19px;padding:11px 22px 13px}
+body.mac section{height:900px}body.mac .hero h1{left:34px;top:118px;font-size:392px;line-height:1;white-space:nowrap;letter-spacing:-.05em}body.mac .hero h1 br{display:none}
+body.mac .ctl{left:44px;right:44px;top:612px}body.mac .ctl p{font-size:46px;margin-top:62px}body.mac .track{height:4px}body.mac .track i{width:18px;height:74px;top:-35px;left:calc(var(--p)*(100% - 18px))}
+</style></head><body><div id="all">
+<section class="hero"><nav><span>NavKhat</span><b>Зеркашӣ</b></nav><h1>Нав<br>Хат</h1><div class="ctl"><div class="track"><i></i></div><p>Фарқ дар як хат.</p></div></section>
+<section class="q"><svg id="q" preserveAspectRatio="xMidYMid meet"></svg><p>Як хат, ва К мешавад Қ.</p></section>
+<section class="v"><p>Бӯи ҷӯи Мӯлиён ояд ҳаме, Ёди ёри меҳрубон ояд ҳаме.</p><span>Рӯдакӣ</span></section>
+<section class="six"><i>Қ</i><i>Ғ</i><i>Ҷ</i><i>Ӯ</i><i>Ҳ</i><i>Ӣ</i></section></div>
+<script>
+const q=new URLSearchParams(location.search),mac=q.has('mac');if(mac)document.body.classList.add('mac');
+fetch('/glyphs.json').then(r=>r.json()).then(G=>{const d=G.six['Қ'],f=v=>v.toFixed(4),P=d.base.map(c=>{let s='M'+f(c[0][1][0])+' '+f(-c[0][1][1]);for(let i=0;i<c.length;i++){const a=c[i],b=c[(i+1)%c.length];s+=`C${f(a[2][0])} ${f(-a[2][1])} ${f(b[0][0])} ${f(-b[0][1])} ${f(b[1][0])} ${f(-b[1][1])}`}return s+'Z'}).join('');const[x0,y0,x1,y1]=d.line;const S=document.getElementById('q');S.setAttribute('viewBox',mac?'-.4 -.86 1.6 1.1':'.0 -1.12 .74 1.6');S.innerHTML=`<path d="${P}" fill="#F1ECE2"/><rect id="ln" x="${x0}" y="${-y1}" width="${x1-x0}" height="${y1-y0}" fill="#D5122B"/>`});
+let last=-1;const R=document.documentElement.style,all=document.getElementById('all');
+window.put=s=>{R.setProperty('--w',s.w);R.setProperty('--p',(s.w-300)/500);all.style.transform=`translate3d(0,${-s.y}px,0)`;const l=document.getElementById('ln');if(l)l.setAttribute('transform',`translate(0 ${(1-(s.line??1))*.9})`)};
+put({w:+(q.get('w')||300),y:+(q.get('y')||0),line:1});
+if(q.has('live'))(async function f(){try{const s=await(await fetch('/state?after='+last)).json();last=s.n;put(s);await document.fonts.ready;requestAnimationFrame(()=>requestAnimationFrame(()=>fetch('/ack?n='+s.n).then(f)))}catch(e){setTimeout(f,300)}})();
+</script></body></html>

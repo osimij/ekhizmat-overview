@@ -1,0 +1,7 @@
+// The six Tajik letters as outlines for the 3D scenes: base letter, its line, and the whole glyph. -> build/six.json
+import { writeFileSync } from 'node:fs'; import { points, gname, advance, markOf, BASE, line } from './look.mjs';
+const d = (cs) => cs.map((p) => { const n = p.length; let s = p.findIndex((q) => q.on), o = `M${p[s].x} ${p[s].y}`; for (let k = 1; k <= n; k++) { const a = p[(s + k) % n], b = p[(s + k + 1) % n]; if (a.on) { o += `L${a.x} ${a.y}`; continue; } const e = b.on ? b : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; o += `Q${a.x} ${a.y} ${e.x} ${e.y}`; if (b.on) k++; } return o + 'Z'; }).join('');
+const out = {}; for (const L of ['Қ', 'Ғ', 'Ӣ', 'Ӯ', 'Ҳ', 'Ҷ']) { const wg = 700, m = markOf(L, 100, wg); out[L] = { base: d(points(gname(BASE[L]), 100, wg)), full: d(points(gname(L), 100, wg)), dx: m.dx, r: m.r, adv: advance(gname(L), 100, wg) }; }
+{ const L = line('NavKhat', { size: 1000, wg: 700 }); out.name = { adv: L.width, full: L.items.map((it) => d(points(it.name, 100, 700).map((c) => c.map((p) => ({ ...p, x: p.x + it.x }))))).join('') }; }
+{ const wd = 112, L = line('Фарқ дар як хат.', { size: 1000, wg: 700, wd }); out.type = { adv: L.width, full: '', at: L.items.map((it) => it.x), glyphs: L.items.map((it) => d(points(it.name, wd, 700).map((c) => c.map((p) => ({ ...p, x: p.x + it.x }))))) }; }
+writeFileSync(new URL('./build/six.json', import.meta.url), JSON.stringify(out)); console.log(Object.entries(out).filter(([, v]) => v.r).map(([k, v]) => k + ' ' + v.r.map(Math.round) + ' adv ' + Math.round(v.adv)).join('\n'));

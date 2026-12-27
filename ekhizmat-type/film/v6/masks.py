@@ -1,0 +1,16 @@
+"""Small pictures the film needs: the light the Ғ lantern throws, and a seamless piece of the ganch wall.   uv run --with numpy --with pillow --with opencv-python-headless masks.py"""
+import json, math, numpy as np, cv2; from PIL import Image, ImageDraw; C = 'data/crafts/'; G = json.load(open('data/glyphs.json'))
+def poly(c, n=16):
+    q = []
+    for a, b in zip(c, c[1:] + c[:1]): t = np.linspace(0, 1, n, endpoint=False)[:, None]; p0, p1, p2, p3 = map(np.array, (a[1], a[2], b[0], b[1])); q.append((1 - t) ** 3 * p0 + 3 * t * (1 - t) ** 2 * p1 + 3 * t * t * (1 - t) * p2 + t ** 3 * p3)
+    return np.concatenate(q)
+# ---- what the lantern throws: W x H units of wall. red channel: stars and the letter, green: its line
+W, H, P, S = 7.2, 4.05, 400, 2; d = G['six']['Ғ']; k = 2.15; x0, y0, x1, y1 = d['line']; pts = np.concatenate([poly(c) for c in d['base']]); cx, cy = (min(pts[:, 0].min(), x0) + max(pts[:, 0].max(), x1)) / 2, .3535; to = lambda p: ((np.asarray(p) - (cx, cy)) * k * (1, -1) + (W / 2, H / 2)) * P * S; n = (int(W * P * S), int(H * P * S)); L = Image.new('L', n); ImageDraw.Draw(L).polygon([tuple(q) for q in to(pts)], fill=255); B = Image.new('L', n); ImageDraw.Draw(B).rectangle([tuple(to((x0, y1))), tuple(to((x1, y0)))], fill=255)
+near = cv2.distanceTransform(255 - np.maximum(np.array(L), np.array(B)), cv2.DIST_L2, 5) / (P * S); st = Image.new('L', n); dr = ImageDraw.Draw(st); a = .27
+def hole(x, y, r, m, q, ph=0): p = [((x + (r if i % 2 == 0 else r * q) * math.cos(ph + i * 2 * math.pi / m)) * P * S, (y + (r if i % 2 == 0 else r * q) * math.sin(ph + i * 2 * math.pi / m)) * P * S) for i in range(m)]; ok = 0 <= x < W and 0 <= y < H and near[int(y * P * S), int(x * P * S)] > r + .05; ok and dr.polygon(p, fill=255)
+for i in range(int(W / a) + 2):
+    for j in range(int(H / a) + 2): x, y = W / 2 + (i - int(W / a / 2) - .5) * a, H / 2 + (j - int(H / a / 2) - .5) * a; hole(x, y, a * .33, 16, .74); hole(x + a / 2, y + a / 2, a * .17, 8, .42); hole(x + a / 2, y, a * .055, 12, 1); hole(x, y + a / 2, a * .055, 12, 1)
+f = lambda im: np.array(im.resize((n[0] // S, n[1] // S), Image.LANCZOS)); cv2.imwrite(C + 'throw.png', np.dstack([np.zeros((n[1] // S, n[0] // S), 'u1'), f(B), np.maximum(f(L), f(st))])); json.dump({'w': W, 'h': H, 'line': [(v - c) * k for v, c in zip((x0, y0, x1, y1), (cx, cy, cx, cy))]}, open(C + 'throw.json', 'w'))
+# ---- three by three repeats of the ganch star, cut clear of the letter
+j = json.load(open(C + 'plaster_wide.json')); N, M, w = j['N'], j['M'], j['R']['w']; px = w / N; h = np.load(C + 'plaster_wide.h.npy').astype('f4'); col = cv2.imread(C + 'plaster_wide.col.png'); a = .205; X = -1.05 + .05; ix = lambda x: (x + w / 2) / px - .5; iy = lambda y: (j['R']['h'] / 2 - y) / px - .5; m = 1200
+u = np.linspace(0, 3 * a, m, endpoint=False); mx, my = np.meshgrid(ix(-4.8 * a + u), iy(1.5 * a - u)); T = cv2.remap(h, mx.astype('f4'), my.astype('f4'), cv2.INTER_CUBIC); Q = cv2.remap(col, mx.astype('f4'), my.astype('f4'), cv2.INTER_CUBIC); np.save(C + 'gtile.h.npy', T.astype('f2')); cv2.imwrite(C + 'gtile.col.png', Q); json.dump({'R': {'x': 0, 'y': 0, 'w': 3 * a, 'h': 3 * a}, 'N': m, 'M': m}, open(C + 'gtile.json', 'w')); print('seam', np.abs(T[:, 0] - T[:, -1]).mean(), np.abs(T[0] - T[-1]).mean(), T.std())

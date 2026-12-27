@@ -1,4 +1,7 @@
-"""Build desktop, app and web editions from the editable quadratic masters."""
+"""Build NavKhat, one variable font, from the editable quadratic masters.
+
+Writes NavKhat.ttf and the same font as NavKhat.woff2 into the given folder.
+"""
 
 import os
 import subprocess
@@ -7,19 +10,17 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fontTools import subset
 from fontTools.otlLib.builder import buildAnchor, buildStatTable
 from fontTools.ttLib import TTFont, newTable
 from fontTools.ttLib.tables import otTables
+from fontTools.ttLib.tables.ttProgram import Program
 from fontTools.ttLib.tables._g_l_y_f import OVERLAP_COMPOUND, flagOverlapSimple
-from fontTools.varLib.instancer import OverlapMode, instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from width import WIDTHS
 from layout_width import expand_layout
 
-FONTS = ROOT / "fonts"
 os.environ["SOURCE_DATE_EPOCH"] = "1797379200"
 STYLES = dict(
     zip(
@@ -30,54 +31,41 @@ STYLES = dict(
 NO_LINE = " ".join((ROOT / "OFL.txt").read_text().split("\n\n")[0].splitlines())
 
 
-def names(font, weight=None):
-    style = STYLES[weight or 400]
-    family = "NavJovid"
+def names(font):
+    style = "Regular"
+    family = "NavKhat"
     ps = family + "-" + style
-    group = family if style in ("Regular", "Bold") else family + " " + style
     n = font["name"]
     for k in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 16, 17, 25]:
         n.removeNames(nameID=k)
     info = {
         0: NO_LINE,
-        1: group,
-        2: "Bold" if style == "Bold" else "Regular",
+        1: family,
+        2: style,
         3: "1.000;NONE;" + ps,
         4: family + " " + style,
         5: "Version 1.000",
         6: ps,
         8: "NavTech",
-        9: "NavTech (NavJovid), Dmitri Voloshin, Andrey Kudryavtsev, Mikhail Sharanda (original designs)",
+        9: "NavTech (NavKhat), Dmitri Voloshin, Andrey Kudryavtsev, Mikhail Sharanda (original designs)",
         10: "An upright sans serif for Tajik, Russian and English. Designed for eKhizmat.",
         13: "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org",
         14: "https://openfontlicense.org",
     }
-    if group != family:
-        info.update({16: family, 17: style})
-    if not weight:
-        info[25] = family
+    info[25] = family
     for k, v in info.items():
         n.setName(v, k, 3, 1, 1033)
     o = font["OS/2"]
     o.fsType = 0
-    o.usWeightClass = weight or 400
-    o.fsSelection = (1 << 7) | (1 << 8) | (32 if weight == 700 else 64)
+    o.usWeightClass = 400
+    o.fsSelection = (1 << 7) | (1 << 8) | 64
     o.usWinAscent = 1212
     o.usWinDescent = 334
     o.yStrikeoutPosition = 250
     o.usMaxContext = 9
-    font["head"].macStyle = 1 if weight == 700 else 0
+    font["head"].macStyle = 0
     font["head"].fontRevision = 1.000
     o.recalcAvgCharWidth(font)
-    if "CFF " in font:
-        cff = font["CFF "].cff
-        cff.fontNames = [ps]
-        top = cff.topDictIndex[0]
-        top.FamilyName = family
-        top.FullName = info[4]
-        top.Weight = style
-        top.version = "1.000"
-        top.Notice = NO_LINE
 
 
 def add_layout(f):
@@ -85,20 +73,13 @@ def add_layout(f):
     old = f.sfntVersion
     f.importXML(ROOT / "sources/layout.ttx")
     f.sfntVersion = old
-    if "CFF2" in f:
-        for k in ("prep", "gasp"):
-            if k in f:
-                del f[k]
-    else:
-        # Smart dropout control for rasterizers that honor TrueType instructions.
-        from fontTools.ttLib.tables.ttProgram import Program
-
-        f["prep"] = newTable("prep")
-        f["prep"].program = Program()
-        f["prep"].program.fromAssembly(
-            ["PUSHW[ ]", "511", "SCANCTRL[ ]", "PUSHB[ ]", "4", "SCANTYPE[ ]"]
-        )
-        f["maxp"].maxStackElements = max(1, f["maxp"].maxStackElements)
+    # Smart dropout control for rasterizers that honor TrueType instructions.
+    f["prep"] = newTable("prep")
+    f["prep"].program = Program()
+    f["prep"].program.fromAssembly(
+        ["PUSHW[ ]", "511", "SCANCTRL[ ]", "PUSHB[ ]", "4", "SCANTYPE[ ]"]
+    )
+    f["maxp"].maxStackElements = max(1, f["maxp"].maxStackElements)
     # Extend the existing soft-dot rule to the Cyrillic and accented forms.
     subs = f["GSUB"].table.LookupList.Lookup
     ctx = subs[2].SubTable[0]
@@ -257,19 +238,10 @@ def add_layout(f):
     f["name"].removeUnusedNames(f)
 
 
-def save(font, filename, flavor=None):
-    target = FONTS / filename
-    target.parent.mkdir(parents=True, exist_ok=True)
-    font.recalcTimestamp = False
-    font.flavor = flavor
-    font.save(target)
-    font.flavor = None
-    return target
-
-
-def desktop(temp):
-    for fmt, kind in [("ttf", "variable"), ("otf", "variable-cff2")]:
-        target = Path(temp) / ("master." + fmt)
+def build(out):
+    out.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory() as temp:
+        target = Path(temp) / "master.ttf"
         subprocess.run(
             [
                 sys.executable,
@@ -277,149 +249,30 @@ def desktop(temp):
                 "-m",
                 "fontmake",
                 "-m",
-                str(ROOT / "sources/NavJovid.designspace"),
+                str(ROOT / "sources/NavKhat.designspace"),
                 "--no-production-names",
                 "--keep-overlaps",
                 "--no-auto-use-my-metrics",
                 "--ttf-curves",
                 "keep-quad",
                 "-o",
-                kind,
+                "variable",
                 "--output-path",
                 str(target),
             ],
             check=True,
         )
-        f = TTFont(target, recalcTimestamp=False)
-        add_layout(f)
-        var = save(
-            f, ("variable" if fmt == "ttf" else "cff2") + "/NavJovid[wdth,wght]." + fmt
-        )
-        if fmt != "ttf":
-            continue
-        for w, style in STYLES.items():
-            inst = instantiateVariableFont(
-                TTFont(var, recalcTimestamp=False),
-                {"wdth": 100, "wght": w},
-                inplace=True,
-                overlap=OverlapMode.REMOVE,
-                static=True,
-            )
-            buildStatTable(
-                inst,
-                [
-                    {
-                        "tag": "wght",
-                        "name": "Weight",
-                        "values": [
-                            {"value": w, "name": style, "flags": 2 if w == 400 else 0}
-                        ],
-                    }
-                ],
-                macNames=False,
-            )
-            names(inst, w)
-            inst["name"].removeUnusedNames(inst)
-            ttf = save(inst, "ttf/NavJovid-" + style + ".ttf")
-            save(to_cff(ttf, w), "otf/NavJovid-" + style + ".otf")
-
-
-def to_cff(ttf, weight):
-    # Build name-keyed CFF from the final overlap-free static outlines.
-    import cffsubr
-    from fontTools.fontBuilder import FontBuilder
-    from fontTools.pens.t2CharStringPen import T2CharStringPen
-
-    f = TTFont(ttf, recalcTimestamp=False)
-    glyphs = f.getGlyphSet()
-    chars = {}
-    for name in f.getGlyphOrder():
-        pen = T2CharStringPen(f["hmtx"][name][0], glyphs)
-        glyphs[name].draw(pen)
-        chars[name] = pen.getCharString()
-    for table in ("glyf", "loca", "prep", "gasp", "cvt ", "fpgm"):
-        if table in f:
-            del f[table]
-    f.sfntVersion = "OTTO"
-    f["post"].formatType = 3.0
-    f["head"].glyphDataFormat = 0
-    fb = FontBuilder(font=f)
-    fb.isTTF = False
-    fb.setupCFF("NavJovid-" + STYLES[weight], {}, chars, {})
-    fb.setupMaxp()
-    names(f, weight)
-    # Standalone component parts are redundant after CFF decomposition.
-    opts = subset.Options()
-    opts.layout_features = ["*"]
-    opts.name_IDs = ["*"]
-    opts.notdef_outline = True
-    opts.drop_tables = []
-    opts.no_subset_tables += ["meta"]
-    sub = subset.Subsetter(options=opts)
-    sub.populate(unicodes=list(f.getBestCmap()))
-    sub.subset(f)
-    cffsubr.subroutinize(f, inplace=True)
-    return f
-
-
-def web():
-    for name in ["variable/NavJovid[wdth,wght]"] + [
-        "ttf/NavJovid-" + style for style in STYLES.values()
-    ]:
-        f = TTFont(FONTS / (name + ".ttf"), recalcTimestamp=False)
-        f["post"].formatType = 3
-        for fmt in ["woff2", "woff"]:
-            save(f, "web/" + Path(name).name + "." + fmt, fmt)
-    f = TTFont(FONTS / "variable/NavJovid[wdth,wght].ttf", recalcTimestamp=False)
-    o = subset.Options()
-    o.layout_features = ["*"]
-    o.name_IDs = ["*"]
-    o.notdef_outline = True
-    o.recalc_timestamp = False
-    o.hinting = True
-    o.drop_tables = []
-    o.no_subset_tables += ["meta"]
-    sub = subset.Subsetter(options=o)
-    sub.populate(
-        unicodes=[
-            cp
-            for cp in f.getBestCmap()
-            if cp <= 0xFF
-            or 0x300 <= cp <= 0x36F
-            or 0x400 <= cp <= 0x52F
-            or 0x2000 <= cp <= 0x206F
-            or 0x20A0 <= cp <= 0x20CF
-            or cp in (0x02BC, 0x2116, 0x2122, 0x2212, 0x25CC, 0x2713)
-        ]
-    )
-    sub.subset(f)
-    save(f, "web/NavJovid-UI.woff2", "woff2")
-
-
-def stylesheet(suffix, faces):
-    css = "/* NavJovid by NavTech. Include OFL.txt when distributing this font. */\n"
-    for stem, weight in faces:
-        sources = [f'url("./{stem}.woff2") format("woff2")']
-        if stem != "NavJovid-UI":
-            sources.append(f'url("./{stem}.woff") format("woff")')
-        urls = ",\n       ".join(sources)
-        css += f"""
-@font-face {{
-  font-family: "NavJovid";
-  font-style: normal;
-  font-weight: {weight};
-  font-stretch: {"normal" if suffix == "-static" else "75% 125%"};
-  font-display: swap;
-  src: {urls};
-}}
-"""
-    (FONTS / "web" / ("navjovid" + suffix + ".css")).write_text(css)
+        font = TTFont(target, recalcTimestamp=False)
+    add_layout(font)
+    font.save(out / "NavKhat.ttf")
+    # The web file drops glyph names. Characters, features and axes are the same.
+    font = TTFont(out / "NavKhat.ttf", recalcTimestamp=False)
+    font["post"].formatType = 3
+    font.flavor = "woff2"
+    font.save(out / "NavKhat.woff2")
 
 
 if __name__ == "__main__":
-    with TemporaryDirectory() as temp:
-        desktop(temp)
-    web()
-    stylesheet("", [("NavJovid[wdth,wght]", "300 800")])
-    stylesheet("-ui", [("NavJovid-UI", "300 800")])
-    stylesheet("-static", [("NavJovid-" + s, w) for w, s in STYLES.items()])
+    if len(sys.argv) != 2:
+        sys.exit("Usage: build.py OUTPUT_FOLDER")
+    build(Path(sys.argv[1]))

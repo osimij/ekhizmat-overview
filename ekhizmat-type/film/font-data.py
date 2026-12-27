@@ -1,17 +1,19 @@
-"""Exports NavJovid's nine master corners (wdth x wght) so the film can
+"""Exports NavKhat's nine master corners (wdth x wght) so the film can
 interpolate every letter on its own, exactly as the variable font does."""
-import json, io, os
+import json, io, os, plistlib
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 import uharfbuzz as hb
 here=os.path.dirname(os.path.abspath(__file__))
-SRC=os.path.join(here,'../release/fonts/variable/NavJovid[wdth,wght].ttf')
+SRC=os.path.join(here,'../../design-system/assets/fonts/NavKhat.woff2')
+# The web file carries no glyph names. The drawings list them in the same order.
+NAMES=plistlib.load(open(os.path.join(here,'../release/sources/NavKhat-Regular.ufo/lib.plist'),'rb'))['public.glyphOrder']
 W=[75,100,125]; G=[300,400,800]
 corners=[(w,g) for w in W for g in G]
 insts=[]
 for w,g in corners:
-    f=TTFont(SRC); f=instantiateVariableFont(f,{'wdth':w,'wght':g},overlap=0); b=io.BytesIO(); f.save(b)
+    f=TTFont(SRC); f.flavor=None; f.setGlyphOrder(NAMES); f=instantiateVariableFont(f,{'wdth':w,'wght':g},overlap=0); b=io.BytesIO(); f.save(b)
     insts.append((f,b.getvalue()))
 base=insts[4][0]; order=base.getGlyphOrder(); cmap=base.getBestCmap()
 glyphs={}; bad=[]

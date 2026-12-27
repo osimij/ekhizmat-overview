@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>*{margin:0;box-sizing:border-box}body{width:2900px;height:1200px;background:#000;color:#fff;font-family:-apple-system,system-ui;font-weight:400}.k{position:absolute;height:200px;display:flex;align-items:center;justify-content:center;font-size:62px;line-height:1.12;text-align:center;flex-direction:column}.k.s{font-size:30px}.l{align-items:flex-start;justify-content:flex-end;padding:0 0 26px 30px}.r{align-items:flex-end;justify-content:flex-end;padding:0 30px 26px 0}i{display:block;background:#fff;-webkit-mask:var(--s) center/contain no-repeat;width:44px;height:36px;margin-bottom:10px}</style><script>
+const F=['sun.min','sun.max','rectangle.3.group','magnifyingglass','mic','moon','backward','playpause','forward','speaker.slash','speaker.wave.1','speaker.wave.3'];
+const R=[[['esc',1.5,'s l'],...F.map((s,i)=>[`<i style="--s:url(sym/${s}.png)"></i>F${i+1}`,1,'s']),['',1]],
+[['~<br>`',1],['!<br>1',1],['@<br>2',1],['#<br>3',1],['$<br>4',1],['%<br>5',1],['^<br>6',1],['&<br>7',1],['*<br>8',1],['(<br>9',1],[')<br>0',1],['_<br>-',1],['+<br>=',1],['delete',1.5,'s r']],
+[['tab',1.5,'s l'],...'QWERTYUIOP'.split('').map(c=>[c,1]),['{<br>[',1],['}<br>]',1],['|<br>\\',1]],
+[['caps lock',1.75,'s l'],...'ASDFGHJKL'.split('').map(c=>[c,1]),[':<br>;',1],['"<br>\'',1],['return',1.75,'s r']],
+[['shift',2.25,'s l'],...'ZXCVBNM'.split('').map(c=>[c,1]),['&lt;<br>,',1],['&gt;<br>.',1],['?<br>/',1],['shift',2.25,'s r']],
+[['<i style="--s:url(sym/globe.png);margin:0 0 30px"></i>fn',1,'s l'],['control',1,'s r'],['option',1,'s r'],['command',1.25,'s r'],['',5],['command',1.25,'s l'],['option',1,'s l'],['◀',1,'s'],['▲<br><br>▼',1,'s'],['▶',1,'s']]];
+let h='';R.forEach((r,y)=>{let x=0;r.forEach(([t,w,c=''])=>{const big=/<br>/.test(t)&&!/s/.test(c);h+=`<div class="k ${c}" style="left:${x*200}px;top:${y*200}px;width:${w*200}px;${big?'font-size:46px':''}">${t}</div>`;x+=w})});document.write(h)</script>

@@ -1,0 +1,22 @@
+# shot seconds exposure
+open 4.0
+q 2.5
+g 2.5
+j 2.5
+u1 1.5
+u2 1.5
+h 2.0
+i1 1.0
+i2 2.0
+dome 4.0
+tiles 3.0
+bloom 3.0
+warp 2.5
+silk16 1.5
+silk26 1.0
+wt 2.5
+wd 2.0
+qm1 3.0
+qm2 2.0
+qp 5.0
+name 5.0

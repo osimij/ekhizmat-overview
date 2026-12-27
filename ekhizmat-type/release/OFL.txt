@@ -1,4 +1,4 @@
-Copyright 2026 NavTech (NavJovid modifications)
+Copyright 2026 NavTech (NavKhat modifications)
 Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)
 Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
 Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)

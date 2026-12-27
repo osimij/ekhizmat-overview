@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 // Exercise the same offline artifact the designer opens, including actual downloads.
+const early = JSON.parse(await readFile(new URL('early-ids.json', import.meta.url), 'utf8'));
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, offline: true });
@@ -19,12 +20,8 @@ try {
   await page.waitForFunction(() =>
     [...document.fonts].some((f) => f.family.startsWith('Studio') && f.status === 'loaded'),
   );
-  assert.equal(await id('family').inputValue(), 'NavJovid');
+  assert.equal(await id('family').inputValue(), 'NavKhat');
   assert.equal(await id('selectedLetter').innerText(), 'a');
-  const newA = await page.locator('.shape').getAttribute('d');
-  await id('family').selectOption('Anor');
-  assert.notEqual(await page.locator('.shape').getAttribute('d'), newA);
-  await id('family').selectOption('Davr');
   const settleLayout = async () =>
     page.evaluate(async () => {
       const shell = document.querySelector('main');
@@ -257,7 +254,6 @@ try {
   assert.deepEqual(await canvasBox(), initialBox);
   await id('undo').click();
   await id('fit').click();
-  await id('family').selectOption('Monday38');
   await page.locator('[data-char="ҷ"]').click();
   await id('weight').fill('500');
   const grab = async (locator) => {
@@ -357,10 +353,9 @@ try {
   await assertClean();
   await id('nodes').click();
   for (const [font, char] of [
-    ['NavJovid', 'a'],
-    ['Monday38', 'ҷ'],
-    ['Davr', 'ҷ'],
-    ['Anor', 'ӯ'],
+    ['NavKhat', 'a'],
+    ['NavKhat', 'ҷ'],
+    ['NavKhat', 'ӯ'],
   ]) {
     await id('family').selectOption(font);
     assert.equal(await page.locator('[data-char]').count(), 167);
@@ -448,44 +443,36 @@ try {
     JSON.parse(await readFile(restored, 'utf8')),
   );
   // A project saved under the working name must keep the edited letter and active family.
-  for (const previous of ['Pereval', 'Anor38']) {
+  for (const previous of ['NavJovid', 'Pereval', 'Anor38']) {
     const prior = JSON.parse(await readFile(project, 'utf8'));
     prior.family = previous;
     prior.letter = 'a';
-    const current = prior.edits.NavJovid;
-    delete prior.navJovidMap;
-    // Old Latin a was glyph 130. The release uses 129.
-    assert.deepEqual(Object.keys(current), ['129']);
-    prior.edits[previous] = { 130: current[129] };
-    delete prior.edits.NavJovid;
+    const current = prior.edits.NavKhat;
+    delete prior.releaseMap;
+    const map = await page.evaluate(() => studies.NavKhat.map);
+    // A late project already has today's numbers. Earlier ones had their own.
+    const late = previous === 'NavJovid';
+    if (late) prior.navJovidMap = 'release';
+    prior.edits[previous] = Object.fromEntries(
+      ['a', 'ҷ', 'ӯ'].map((c) => [late ? map[c] : early[c], current[map[c]]]),
+    );
+    assert.equal(Object.keys(current).length, 3);
+    assert(Object.values(prior.edits[previous]).every(Boolean));
+    delete prior.edits.NavKhat;
     assert(Object.keys(prior.edits[previous]).length > 0);
     await page.reload();
-    await id('family').selectOption('Anor');
     await id('file').setInputFiles({
       name: 'Previous.json',
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(prior)),
     });
-    await page.waitForFunction(() => document.getElementById('family').value === 'NavJovid');
+    await page.waitForFunction(() => document.getElementById('family').value === 'NavKhat');
     const renamed = JSON.parse(await readFile(await download(id('save')), 'utf8'));
-    assert.equal(renamed.family, 'NavJovid');
+    assert.equal(renamed.family, 'NavKhat');
     assert.equal(renamed.letter, 'a');
-    assert.deepEqual(renamed.edits.NavJovid, current);
+    assert.deepEqual(renamed.edits.NavKhat, current);
     assert(!Object.hasOwn(renamed.edits, previous));
   }
-  // A saved project from the two-family version has no Davr or NavJovid entry.
-  const legacy = JSON.parse(await readFile(project, 'utf8'));
-  delete legacy.edits.Davr;
-  delete legacy.edits.NavJovid;
-  await page.reload();
-  await id('file').setInputFiles({
-    name: 'Legacy.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(legacy)),
-  });
-  await page.waitForFunction(() => document.getElementById('selectedLetter').textContent === 'ӯ');
-  const upgraded = JSON.parse(await readFile(await download(id('save')), 'utf8'));
-  assert.deepEqual(upgraded.edits, { ...legacy.edits, Davr: {}, NavJovid: {} });
   for (const width of [1440, 960, 620, 390, 320]) {
     await page.setViewportSize({ width, height: 660 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);

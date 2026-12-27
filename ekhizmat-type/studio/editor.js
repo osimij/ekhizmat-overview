@@ -19,7 +19,7 @@ const groups = [
 const alphabet = groups.map((g) => g[1]).join('');
 const defaults = () => Object.fromEntries(Object.keys(studies).map((name) => [name, {}]));
 let edits = defaults(),
-  family = 'NavJovid',
+  family = 'NavKhat',
   letter = 'a',
   weight = 570,
   selection = new Set(),
@@ -148,7 +148,6 @@ function fitExample() {
 function example() {
   if (custom) return;
   const samples = [
-    ...(family === 'Davr' ? ['Control every update', 'Davr', 'Давр', 'Хизматрасонӣ'] : []),
     'Тоҷикистон',
     'ҳуҷҷат',
     'Ҷаҳон',
@@ -183,8 +182,7 @@ function example() {
     'Профиль',
     'eKhizmat',
     'Dushanbe',
-    'Anor',
-    'Monday',
+    'NavKhat',
     'Application',
     'Digital',
     'Family',
@@ -1052,7 +1050,7 @@ function download(data, type, name) {
 function project() {
   return {
     format: 'eKhizmat Type Studio 1',
-    navJovidMap: 'release',
+    releaseMap: true,
     edits,
     family,
     letter,
@@ -1070,11 +1068,11 @@ $('save').onclick = () => {
 $('open').onclick = () => $('file').click();
 let pending;
 function loadProject(p) {
-  // Both earlier study names use the same glyph IDs. Keep custom drawings on import.
-  for (const previous of ['Pereval', 'Anor38']) {
-    if (p.family === previous) p.family = 'NavJovid';
-    if (p.edits && Object.hasOwn(p.edits, previous) && !Object.hasOwn(p.edits, 'NavJovid')) {
-      p.edits.NavJovid = p.edits[previous];
+  // The font had earlier names. Keep custom drawings on import.
+  for (const previous of ['NavJovid', 'Pereval', 'Anor38']) {
+    if (p.family === previous) p.family = 'NavKhat';
+    if (p.edits && Object.hasOwn(p.edits, previous) && !Object.hasOwn(p.edits, 'NavKhat')) {
+      p.edits.NavKhat = p.edits[previous];
     }
   }
   if (
@@ -1091,8 +1089,6 @@ function loadProject(p) {
     throw Error();
   const clean = defaults();
   for (const [name, s] of Object.entries(studies)) {
-    // Projects made before these families were added have no edits for them.
-    if (['Davr', 'NavJovid'].includes(name) && !Object.hasOwn(p.edits, name) && p.family !== name) continue;
     if (!p.edits[name] || typeof p.edits[name] !== 'object') throw Error();
     const allowed = new Set(
       [...alphabet]
@@ -1101,10 +1097,10 @@ function loadProject(p) {
         .map(String),
     );
     for (const [id, g] of Object.entries(p.edits[name])) {
-      // Earlier NavJovid projects used Anor's numbering. Match by character.
+      // The earliest projects numbered glyphs differently. Match by character.
       let key = id;
-      if (name === 'NavJovid' && !p.navJovidMap) {
-        const ch = [...alphabet].find((c) => String(studies.Anor.map[c]) === id);
+      if (!p.releaseMap && !p.navJovidMap) {
+        const ch = [...alphabet].find((c) => String(earlyIds[c]) === id);
         key = String(s.map[ch]);
       }
       if (!allowed.has(key) || !valid(g)) throw Error();
@@ -1167,7 +1163,7 @@ $('exportform').onsubmit = async (e) => {
     ps = name.replaceAll(' ', '');
   if (
     !/^[A-Za-z][A-Za-z0-9 ]{1,41}$/.test(name) ||
-    /^(Davr|DavrPoster|Monday38|Anor|NavJovid|Pereval|Onest|Manrope)$/i.test(ps)
+    /^(NavKhat|Onest|Manrope)$/i.test(ps)
   ) {
     field.setCustomValidity('Choose a distinct name starting with a Latin letter.');
     field.reportValidity();

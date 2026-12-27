@@ -1,3 +1,14 @@
+NavKhat • 22 December 2026
+
+The family is renamed from NavJovid to NavKhat. It is now one variable font.
+The static, CFF and reduced web editions are retired. Outlines, spacing and
+axes match the 18 December revision. Older entries keep the earlier name.
+
+Revision of 18 December 2026
+
+Lowercase Cyrillic я has a curved leg, a distinct notch below the bowl
+and a flat foot in all nine masters. Other glyphs and spacing are unchanged.
+
 NavJovid 1.00 • 16 December 2026
 
 First public release candidate. OpenType version 1.000.

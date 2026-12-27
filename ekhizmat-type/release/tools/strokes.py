@@ -7,6 +7,7 @@ letter and group by tangent. Dashes mean too few suitable samples. These are
 diagnostics for viewing a proof, not a prescription for identical strokes.
 """
 
+import sys
 from pathlib import Path
 import numpy as np
 from fontTools.ttLib import TTFont
@@ -101,7 +102,7 @@ def stats(f, d, w, chars):
 
 if __name__ == "__main__":
     f = TTFont(
-        Path(__file__).resolve().parents[1] / "fonts/variable/NavJovid[wdth,wght].ttf"
+        Path(sys.argv[1]) / "NavKhat.ttf"
     )
     alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZАБВГҒДЕЁЖЗИӢЙКҚЛМНОПРСТУӮФХҲЦЧҶШЩЪЫЬЭЮЯ"
     print("Width Weight Character Vertical Horizontal Diagonal Median")
@@ -117,7 +118,7 @@ if __name__ == "__main__":
 
             assert results["a"] == results["а"]
             assert results["И"] == results["Ӣ"] and results["и"] == results["ӣ"]
-            # Optical tolerances for NavJovid. Dense forms need some relief at heavy weights.
+            # Optical tolerances for NavKhat. Dense forms need some relief at heavy weights.
             for c, x, k, lo, hi in [
                 ("a", "n", 0, 0.94, 1.07),
                 ("a", "e", 1, 0.84, 1.04),

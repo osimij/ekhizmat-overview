@@ -1,15 +1,17 @@
-"""Check the actual shipped files, including decompressed WOFF variants."""
+"""Check NavKhat.ttf and NavKhat.woff2 in the given folder."""
 
 from io import BytesIO
 from pathlib import Path
 from unicodedata import normalize
+
+import sys
 
 import glyphsets
 import ots
 import uharfbuzz as hb
 from fontTools.ttLib import TTFont
 
-root = Path(__file__).resolve().parents[1] / "fonts"
+root = Path(sys.argv[1])
 styles = ["Light", "Regular", "Medium", "SemiBold", "Bold", "ExtraBold"]
 weights = dict(zip(styles, range(300, 801, 100)))
 alphabet = "АБВГҒДЕЁЖЗИӢЙКҚЛМНОПРСТУӮФХҲЦЧҶШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -18,7 +20,7 @@ sets = [
     set(glyphsets.unicodes_per_glyphset("GF_" + key))
     for key in ("Latin_Core", "Cyrillic_Core", "Cyrillic_Plus")
 ]
-reference = TTFont(root / "variable/NavJovid[wdth,wght].ttf")
+reference = TTFont(root / "NavKhat.ttf")
 cmap = set(reference.getBestCmap())
 assert len(cmap) == 784
 
@@ -42,7 +44,7 @@ def check(p):
     assert not res.returncode, (p, res.stderr)
     f = TTFont(p)
     n = f["name"]
-    assert n.getBestFamilyName() == "NavJovid" and n.getDebugName(5) == "Version 1.000"
+    assert n.getBestFamilyName() == "NavKhat" and n.getDebugName(5) == "Version 1.000"
     assert (
         "NavTech" in n.getDebugName(9)
         and "Open Font License" in n.getDebugName(13)
@@ -73,12 +75,9 @@ def check(p):
                 assert below[0][1][0] != below[1][1][0]
     chars = set(f.getBestCmap())
     assert set(map(ord, sample)) <= chars and sets[2] <= chars and sets[1] <= chars
-    if p.stem == "NavJovid-UI":
-        assert chars < cmap and len(chars) == 400
-    else:
-        assert chars == cmap and sets[0] <= chars
-    variable = p.stem in ("NavJovid[wdth,wght]", "NavJovid-UI")
-    assert variable == ("fvar" in f)
+    assert chars == cmap and sets[0] <= chars
+    variable = True
+    assert "fvar" in f
     if variable:
         assert "HVAR" in f
         assert [
@@ -95,7 +94,7 @@ def check(p):
         assert (
             weights[n.getBestSubFamilyName()]
             == f["OS/2"].usWeightClass
-            == weights[p.stem.removeprefix("NavJovid-")]
+            == weights[p.stem.removeprefix("NavKhat-")]
         )
     if "CFF " in f:
         assert (
@@ -124,7 +123,7 @@ def check(p):
                 ("ru", "вы́бор о́бласть а́вгуст Москва́"),
                 ("tg", "Ғғ Ӣӣ Ққ Ӯӯ Ҳҳ Ҷҷ Кӯҳи дӯстӣ"),
                 ("ru", "Душанбе, съёмка и подъём"),
-                ("en", "NavJovid Monday way"),
+                ("en", "NavKhat Monday way"),
                 ("tg", sample),
             ]:
                 result = shape(font, s, lang)
@@ -142,11 +141,8 @@ def check(p):
     print("Pass", p.relative_to(root))
 
 
-ref = hb.Font(hb.Face((root / "variable/NavJovid[wdth,wght].ttf").read_bytes()))
-files = sorted(
-    p for p in root.rglob("*") if p.suffix in [".ttf", ".otf", ".woff", ".woff2"]
-)
-assert len(files) == 29
+ref = hb.Font(hb.Face((root / "NavKhat.ttf").read_bytes()))
+files = [root / "NavKhat.ttf", root / "NavKhat.woff2"]
 for p in files:
     check(p)
 print(len(files), "files passed")

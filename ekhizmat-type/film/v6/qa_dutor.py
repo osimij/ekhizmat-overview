@@ -1,0 +1,9 @@
+"""Is the dutor on the beat, in one tuning, and free of clicks? Measured on the solo render."""
+import numpy as np, soundfile as sf, json
+from scipy import signal as sg
+y, SR = sf.read('build/dutor_solo.wav'); m = y.mean(1); hop = 64; _, T, Z = sg.stft(m, SR, nperseg=512, noverlap=512 - hop); M = np.log1p(200 * np.abs(Z)); fl = np.maximum(0, np.diff(M[3:110], axis=1)).sum(0); fl = (fl - np.median(fl)) / fl.std(); pk, _ = sg.find_peaks(fl, height=1.0, distance=int(.07 * SR / hop)); t = T[pk]
+for a, b in ((0, 4), (4, 8), (8, 12), (12, 17), (17.5, 19.5), (19.5, 22.5), (22.5, 23.5), (23.5, 26.5), (26.5, 29.5), (29.5, 34.5), (34.5, 39), (39, 43.5), (43.5, 46.5), (46.5, 50)): s = t[(t >= a - .02) & (t < b)]; d = (s * 6 - np.round(s * 6)) / 6 * 1000; print(f'{a}-{b}s: {len(s)} strokes, off the grid by median {np.median(d):+.0f} ms, spread {np.percentile(np.abs(d), 80):.0f} ms, worst {np.abs(d).max():.0f} ms')
+bars = [min(t, key=lambda q: abs(q - b)) - b for b in [*range(4, 17), *np.arange(19.5, 34), *range(39, 44), 44.5, 45.5]]; print('bar lines (ms)', [round(1000 * b) for b in bars])
+hf = sg.sosfiltfilt(sg.butter(4, 9000, 'hp', fs=SR, output='sos'), m); e = np.abs(hf); c = np.where(e > 12 * np.sqrt(sg.fftconvolve(hf ** 2, np.ones(4801) / 4801, 'same')) + 1e-4)[0]; print('clicks', sorted({round(i / SR, 2) for i in c}))
+f = lambda a, b: np.sqrt((m[int(a * SR):int(b * SR)] ** 2).mean()); print('level dB', [(a, round(20 * np.log10(f(a, a + 1)), 1)) for a in range(51)])
+n = 1 << 17; S = np.abs(np.fft.rfft(m[int(2 * SR):int(15 * SR)] * np.hanning(int(13 * SR)), n * 4)); fr = np.fft.rfftfreq(n * 4, 1 / SR); k, _ = sg.find_peaks(S, distance=60, height=S[(fr > 140)].max() * .1); k = [i for i in k if 140 < fr[i] < 900]; print([f"{fr[i]:.0f}Hz {'C C# D D# E F F# G G# A A# B'.split()[int(round(69+12*np.log2(fr[i]/440)))%12]}{(lambda q: (q-round(q))*100)(69+12*np.log2(fr[i]/440)):+.0f}" for i in sorted(k, key=lambda i: -S[i])[:14]])

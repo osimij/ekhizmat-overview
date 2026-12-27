@@ -1,0 +1,23 @@
+# shot seconds exposure
+open 3.5
+Q 2.0
+F 1.0
+J 1.0
+U 1.0
+H 0.75
+I 0.75 0.86
+row 2.0
+var1 2.5
+var2 1.5
+var3 2.0
+threads 1.5
+unfold 2.5
+weave 1.5
+silk1 1.5
+silk2 1.25
+phone1 1.75
+phone2 1.5
+phone3 3.0
+mac1 1.5
+mac2 2.5
+end 4.5

@@ -1,0 +1,7 @@
+build/
+out/
+node_modules/
+data/*.png
+data/screens/
+data/crafts/
+data/dutor/*.mp3

@@ -1,10 +1,10 @@
-# NavJovid film
+# First film
 
-A 67-second film that introduces NavJovid. Everything on screen is the font itself, interpolated from its nine master corners, so each letter can move through width and weight on its own.
+A 67-second film made before the font was renamed from NavJovid to NavKhat, so the old name is on screen. Everything on screen is the font itself, interpolated from its nine master corners, so each letter can move through width and weight on its own.
 
 | File | What it does |
 | --- | --- |
-| `font-data.py` | Reads the release variable font and writes `build/font.json` (needs `fonttools` and `uharfbuzz`) |
+| `font-data.py` | Reads `design-system/assets/fonts/NavKhat.woff2` and writes `build/font.json` (needs `fonttools` and `uharfbuzz`) |
 | `type.mjs`, `kit.mjs` | Glyph interpolation, line setting, easing, colours |
 | `scenes.mjs`, `wall.mjs` | The film, scene by scene. All copy lives here |
 | `score.py`, `master.sh` | The soundtrack, fully synthesised, and its loudness pass |
