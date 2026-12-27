@@ -1,0 +1,78 @@
+/* 64 life events, eight families of eight.
+   The portal has 12 of them today (life-data.js); the other 52 are a working draft
+   to be checked against the official list. `art` names a finished drawing in scenes.mjs.
+   `things` is the still life: what a person holds, signs, sits on or takes home. */
+export const FAMILIES = [
+  { tg:'Оила', en:'Family', events:[
+    { tg:'Тӯйро ба нақша мегирем', en:'Planning a wedding', art:'wedding', things:'Two rings on the folded dowry quilts' },
+    { tg:'Аз ҳам ҷудо мешавем', en:'Getting divorced', art:'divorce', things:'The same quilts shared into two stacks, one ring on each' },
+    { tg:'Ному насабамро иваз мекунам', en:'Changing my name', things:'Two name stamps and one ink pad' },
+    { tg:'Кӯдакро ба фарзандӣ мегирам', en:'Adopting a child', things:'A small chair pulled up beside a big one' },
+    { tg:'Васӣ мешавам', en:'Becoming a guardian', things:'A small coat hung next to a large one' },
+    { tg:'Ба оила кумак лозим аст', en:'My family needs support', things:'A sack of flour, a round loaf, a few coins' },
+    { tg:'Мерос мегирам', en:'Receiving an inheritance', things:'A carved chest, its key, a coral necklace' },
+    { tg:'Наздикам вафот кард', en:'Someone close has died', art:'loss', things:'One white tulip and a fallen petal' } ] },
+  { tg:'Кӯдак', en:'Children', events:[
+    { tg:'Фарзанд интизорам', en:'Expecting a baby', things:'Knitting on its needles, one tiny sock finished' },
+    { tg:'Фарзанддор шудам', en:'I just had a baby', art:'baby', things:'The гаҳвора with its cover over the bar' },
+    { tg:'Кӯдак ба кӯдакистон меравад', en:'Starting kindergarten', art:'kindergarten', things:'A ring pyramid and a letter block' },
+    { tg:'Кӯдак ба синфи якум меравад', en:'Starting school', art:'school', things:'The Алифбо and the first-day bell' },
+    { tg:'Мактабро иваз мекунем', en:'Changing schools', things:'A school bag between two coat hooks' },
+    { tg:'Кӯдакам нигоҳубини махсус дорад', en:'My child needs special care', things:'Small orthopaedic boots and a toy horse' },
+    { tg:'Аввалин шиноснома мегирам', en:'Getting a first passport', things:'A strip of photos and an unsigned passport' },
+    { tg:'Кӯдак ба хориҷа меравад', en:'My child is travelling abroad', things:'A small suitcase tagged with a parent’s consent' } ] },
+  { tg:'Таҳсил ва кор', en:'Study and work', events:[
+    { tg:'Ба донишгоҳ дохил мешавам', en:'Going to university', things:'A desk lamp on a stack of books' },
+    { tg:'Дипломамро эътироф мекунам', en:'Getting my diploma recognised', things:'A rolled diploma and two different seals' },
+    { tg:'Кор меҷӯям', en:'Looking for a job', art:'job', things:'An empty chair with a pass waiting on it' },
+    { tg:'Аз кор монда шудам', en:'I lost my job', things:'A cardboard box: mug, plant, desk photo' },
+    { tg:'Касби нав меомӯзам', en:'Learning a new trade', things:'A toolbox, a pencil, a folding rule' },
+    { tg:'Ба хизмати ҳарбӣ меравам', en:'Going into military service', things:'Laced boots and a kit bag' },
+    { tg:'Барои кор ба хориҷа меравам', en:'Going to work abroad', art:'abroad', things:'The mountains of home in a suitcase, a passport' },
+    { tg:'Ба нафақа мебароям', en:'Retiring', art:'retirement', things:'A full teapot and a тоқӣ taken off' } ] },
+  { tg:'Хона ва замин', en:'Home and land', events:[
+    { tg:'Манзил мехарам', en:'Buying a home', art:'home', things:'A door with the light already on, and its key' },
+    { tg:'Манзилро мефурӯшам', en:'Selling a home', things:'The same door closed, the key on a paper tag' },
+    { tg:'Хонаро ба иҷора медиҳам', en:'Renting out my home', things:'A key hook with two sets, one missing' },
+    { tg:'Хона месозам', en:'Building a house', things:'Bricks, a trowel, a plumb line' },
+    { tg:'Хонаро таъмир мекунам', en:'Renovating', things:'A stepladder, a paint tin, a roll of wallpaper' },
+    { tg:'Ба шаҳри нав мекӯчам', en:'Moving to a new city', art:'move', things:'A tied бӯғча, the rolled carpet, the window plant' },
+    { tg:'Қитъаи замин мегирам', en:'Getting a plot of land', things:'Four stakes, a string, a sapling' },
+    { tg:'Барқу обро пайваст мекунам', en:'Connecting power and water', things:'A tap and a lit bulb' } ] },
+  { tg:'Мошин ва роҳ', en:'Car and road', events:[
+    { tg:'Гувоҳномаи ронандагӣ мегирам', en:'Getting a driving licence', things:'A steering wheel and the new licence' },
+    { tg:'Автомобил мехарам', en:'Buying a car', art:'car', things:'The car with its number plate on' },
+    { tg:'Автомобилро мефурӯшам', en:'Selling a car', things:'The same car, its plate taken off and leaning on it' },
+    { tg:'Аз хориҷа мошин меорам', en:'Importing a car', things:'A car on a trailer and a customs seal' },
+    { tg:'Аз муоинаи техникӣ мегузарам', en:'Passing the inspection', things:'A wheel, a jack, a gauge' },
+    { tg:'Ҷарима гирифтам', en:'I got a fine', things:'A traffic light and a slip under a wiper' },
+    { tg:'Ба садама афтодам', en:'I had an accident', things:'A warning triangle and a cracked headlamp' },
+    { tg:'Мошинамро дуздиданд', en:'My car was stolen', things:'The key, and the car coming loose into threads' } ] },
+  { tg:'Саломатӣ', en:'Health and care', events:[
+    { tg:'Ба дармонгоҳ қайд мешавам', en:'Registering with a clinic', things:'A stethoscope on a health book' },
+    { tg:'Дар беморхона табобат мегирам', en:'Going into hospital', things:'Slippers, a thermometer, a cup of fruit' },
+    { tg:'Барои табобат ба хориҷа меравам', en:'Going abroad for treatment', things:'A pill case, a scan, a ticket' },
+    { tg:'Эмкунӣ мегирам', en:'Getting vaccinated', things:'A vial and a small round plaster' },
+    { tg:'Маъюбиро ба расмият медарорам', en:'Registering a disability', art:'mobility', things:'The chair, with a cloth kept on it' },
+    { tg:'Пиронсолро нигоҳубин мекунам', en:'Caring for an elderly person', things:'An armchair, a cane, a shawl' },
+    { tg:'Муддати дароз беморам', en:'On long sick leave', things:'A bedside lamp, a glass, a stack of read books' },
+    { tg:'Донори хун мешавам', en:'Becoming a blood donor', things:'A pomegranate and a glass of sweet tea' } ] },
+  { tg:'Тиҷорат ва хоҷагӣ', en:'Business and farm', events:[
+    { tg:'Тиҷорат мекушоям', en:'Starting a business', art:'biz', things:'A first stall: awning, bread, pomegranates' },
+    { tg:'Коргар қабул мекунам', en:'Hiring people', things:'Three aprons on three hooks' },
+    { tg:'Иҷозатнома мегирам', en:'Getting a licence', things:'A framed licence and a nail in the wall' },
+    { tg:'Хоҷагии деҳқонӣ мекушоям', en:'Starting a farm', art:'farm', things:'A crate of one’s own apricots' },
+    { tg:'Мол ба хориҷа мефиристам', en:'Exporting goods', things:'Crates of dried fruit, strapped and stamped' },
+    { tg:'Ҳунармандӣ мекунам', en:'Working as an artisan', things:'A shuttle and three cones of dyed thread' },
+    { tg:'Дар харидҳои давлатӣ иштирок мекунам', en:'Bidding for a state contract', things:'A sealed envelope and a set of weights' },
+    { tg:'Тиҷоратро мепӯшам', en:'Closing a business', things:'The same stall, its awning rolled up' } ] },
+  { tg:'Ҳуҷҷат ва ҳуқуқ', en:'Documents and rights', events:[
+    { tg:'Ҳуҷҷатҳоро гум кардам', en:'I lost my documents', art:'lost', things:'A passport coming loose from the weave' },
+    { tg:'Шиносномаро иваз мекунам', en:'Renewing a passport', things:'The old passport with its corner cut, the new one on top' },
+    { tg:'Ба сафар мебароям', en:'Travelling', things:'A folded map, sunglasses, a ticket' },
+    { tg:'Шаҳрвандӣ мегирам', en:'Becoming a citizen', things:'Bread, salt and a new passport' },
+    { tg:'Хориҷӣ ҳастам, дар Тоҷикистон зиндагӣ мекунам', en:'A foreigner living in Tajikistan', things:'A hat on a suitcase, a registration card' },
+    { tg:'Ба суд муроҷиат мекунам', en:'Going to court', things:'A thick tied folder and a glass of water' },
+    { tg:'Аз ҷиноят зарар дидам', en:'I was a victim of a crime', things:'A cut bag strap and a lit torch' },
+    { tg:'Аз офати табиӣ зарар дидам', en:'I was hit by a natural disaster', things:'A tent, a kettle, a folded blanket' } ] },
+];

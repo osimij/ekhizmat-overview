@@ -1,7 +1,8 @@
-/* The one printer behind every life-event card: one camera, one sun, flat inks, one soft-edged flat shadow.
+/* The one printer behind every life-event card: one camera, one sun, flat inks, one flat shadow. Every pixel gets
+   exactly one ink, never a mix of two, so shapes.py can turn the picture into SVG shapes.
    A card's own GLSL (cards/<id>.mjs) is put in at the CARD line below. Do not tune this file for one card: it would change all of them.
    Guide: docs/life-events-card-design-guide.md */
-uniform vec2 res; uniform int frame; uniform vec3 pal[48];
+uniform vec2 res; uniform int frame; uniform float jitter; uniform vec3 pal[48];
 uniform vec3 aim; uniform float yaw, pitch, span, lift; uniform vec3 sun;
 out vec4 o;
 uint seed;
@@ -71,9 +72,8 @@ const int P = 6;                                   /* the place's inks follow th
 float shadow(vec3 a, vec3 d){ float t = .02; for (int i = 0; i < 120; i++){ vec3 p = a + d * t; float m = min(thing(p).x - .085, place(p).x); if (m < .002) return 1.; t += m * .8; if (t > 9.) break; } return 0.; }
 void main(){
   seed = uint(gl_FragCoord.x) * 1973u + uint(gl_FragCoord.y) * 9277u + uint(frame) * 26699u + 1u; rnd(); rnd();
-  vec2 u = (gl_FragCoord.xy + vec2(rnd(), rnd()) - .5) / res.x - vec2(.5, 0.), pp = u * 380.;
-  vec2 w = vec2(n2(u * 9. + 4.), n2(u * 9. + 19.)) - .5, z = vec2(n2(pp * .9), n2(pp * .9 + 40.)) - .5;
-  float g = n2(pp * .55) * .5 + n2(pp * 1.3) * .5 - .5, h, id; vec2 v = u + w * .004 + z * .0012, uv = vec2(v.x, v.y - lift) * span;
+  vec2 u = (gl_FragCoord.xy + (vec2(rnd(), rnd()) - .5) * jitter) / res.x - vec2(.5, 0.);
+  vec2 w = vec2(n2(u * 9. + 4.), n2(u * 9. + 19.)) - .5; float g = 0., h, id; vec2 v = u + w * .004, uv = vec2(v.x, v.y - lift) * span;
   float y = radians(yaw), q = radians(pitch); vec3 back = vec3(sin(y) * cos(q), sin(q), cos(y) * cos(q)), right = vec3(cos(y), 0., -sin(y)), up = cross(back, right);
   vec3 ro = aim + right * uv.x + up * uv.y + back * 9., rd = -back, c; float t = march(ro, rd, 24., id);
   if (t < 0. || id > 5.5){
@@ -83,9 +83,9 @@ void main(){
     o = vec4(c, 1.); return; }
   vec3 p = ro + rd * t, n = normal(p), gn = n; int i = int(paint(p, gn, id)) * 3; vec3 lit = pal[i], mid = pal[i + 1], deep = mix(mid, pal[i + 2], .62);
   float m0 = relief(p, gn, id), e = .02; vec3 ta, tb; frame3(gn, ta, tb); float dip = max(max(relief(p + ta * e, gn, id), relief(p - ta * e, gn, id)), max(relief(p + tb * e, gn, id), relief(p - tb * e, gn, id))) - m0;
-  float f = dot(n, normalize(vec3(-.55, 1., .35))), a = smoothstep(-.03, .03, f - .5 + g * .16), b = smoothstep(-.03, .03, f - .02 + g * .2);
+  float f = dot(n, normalize(vec3(-.55, 1., .35))), a = step(.5, f), b = step(.02, f);
   if (distance(lit, mid) < .004) a = 1., b = 1.;                /* one ink from every side */
-  c = mix(deep, mix(mid, lit, a), b); c = mix(c, deep, .34 * smoothstep(.009, .014, dip));
-  float s = march(p + gn * .01, normalize(gn + vec3(-.3, .5, .3)), .34, h); if (s > 0.) c = mix(c, deep, smoothstep(-.05, .05, .16 - s + g * .16));
-  float L = lamp(p, gn); c = mix(c, pal[GLOW * 3], step(.35, L + g * .3) * step(.02, L)); o = vec4(c, 1.);
+  c = mix(deep, mix(mid, lit, a), b); c = mix(c, deep, .34 * step(.0115, dip));
+  float s = march(p + gn * .01, normalize(gn + vec3(-.3, .5, .3)), .34, h); if (s > 0.) c = mix(c, deep, step(s, .16));
+  float L = lamp(p, gn); c = mix(c, pal[GLOW * 3], step(.35, L)); o = vec4(c, 1.);
 }

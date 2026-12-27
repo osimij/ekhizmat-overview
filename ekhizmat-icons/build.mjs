@@ -3,7 +3,7 @@
      sprite.svg             <symbol id="i-<name>"> — the same ids as design-system/assets/icons.svg,
                             so an icon is adopted by pointing its <use> at this file
      v2/svg, v2/sprite.svg  the same for pack 2, the two-tone set (icons2.mjs)
-     v3/svg, v3/sprite.svg  the same for pack 3, the sculpted gouache set (icons3.mjs)
+     v3/svg, v3/sprite.svg  the same for pack 3, the sculpted gouache set (icons3.mjs, catalogue.mjs)
      v4, v5                 category-only packs, Offset and Soft (categories.mjs)
      index.html             the specimen page, all five packs
    and writes the shared pictograms
@@ -19,9 +19,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ICONS, C, seal, star8, rhomb, bar, four } from './icons.mjs';
 import { ICONS2 } from './icons2.mjs';
-import { ICONS3, PALETTE3, START_ICONS } from './icons3.mjs';
+import { ICONS3 as PACK3, PALETTE3, START_ICONS } from './icons3.mjs';
+import { CATALOGUE } from './catalogue.mjs';
 import { OFFSET, PALETTE4, SOFT } from './categories.mjs';
 
+const ICONS3 = { ...PACK3, ...CATALOGUE };
 const here = dirname(fileURLToPath(import.meta.url));
 /* --icon-key is the lighter tone; without it the light pieces take a paler mix of currentColor,
    so an icon in one colour (a nav item, a badge) still has its two tones */
@@ -39,6 +41,8 @@ const APP = sets.get(APP_FLAG);
 if (!APP) throw new Error('Unknown icon pack ' + APP_FLAG);
 const names = Object.keys(ICONS);
 const categories = names.filter(n => n.startsWith('cat-'));
+/* Icons chosen from a study (catalogue.mjs) are drawn for pack 3 only, so every app pack takes them from there. */
+const added = Object.keys(ICONS3).filter(n => !names.includes(n));
 
 /* ---------- pack 1 & 2 colour (OKLCH uniform-lightness ramp) ---------- */
 const HUES = { rose: [.17, 10], terra: [.13, 45], amber: [.14, 75], olive: [.11, 115], green: [.14, 152], teal: [.10, 190], cyan: [.12, 225],
@@ -71,7 +75,7 @@ const PACKS = [
   ['v5', SOFT, PALETTE3.light, 'eKhizmat category icons, pack 5 (Soft)'],
 ];
 for (const [dir, set, pal, what] of PACKS) {
-  const subjects = set === OFFSET || set === SOFT ? categories : names;
+  const subjects = set === OFFSET || set === SOFT ? categories : set === ICONS3 ? [...names, ...added] : names;
   if (subjects.some(n => !set[n]?.svg)) throw new Error(`Incomplete icon set: ${what}`);
   await mkdir(join(here, dir, 'svg'), { recursive: true });
   for (const n of subjects) {
@@ -112,12 +116,15 @@ function drawLayers(name, layers) {
   return Object.entries(layers).map(([part, paths]) =>
     `<g class="ic" id="i-${name}-${part}">${paintLayer(paths)}</g>`).join('');
 }
-for (const n of names) {
+for (const n of [...names, ...added]) {
   const re = new RegExp(`<symbol id="i-${n}"[\\s\\S]*?</symbol>`);
-  if (!re.test(sprite)) throw new Error(`icons.svg has no symbol i-${n}`);
+  if (!re.test(sprite)) {
+    if (!added.includes(n)) throw new Error(`icons.svg has no symbol i-${n}`);
+    sprite = sprite.replace(/^<\/svg>/m, `  <symbol id="i-${n}"></symbol>\n</svg>`);
+  }
   // A card can address the same paths separately. Packs without layers
   // keep their original symbol and render as a single static icon.
-  const { svg, layers } = APP[n];
+  const { svg, layers } = APP[n] ?? ICONS3[n];
   let drawing = `<g class="ic">${svg}</g>`;
   if (layers) {
     drawing = drawLayers(n, layers);

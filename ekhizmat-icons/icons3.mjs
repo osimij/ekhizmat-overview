@@ -23,7 +23,7 @@ export const PALETTE3 = {
     navy:   ['#28529e', '#a2c7f6'], // Passport pairs match the Offset cover and its 78% back sheet on each panel.
     green:  ['#3daa4a', '#94d090'], // reference dining green
     coral:  ['#fa5d4e', '#fcb5aa'], // reference percent coral
-    rose:   ['#e36586', '#f7b4c6'], // warm tender rose
+    rose:   ['#eb566e', '#f9b3be'], // the middle of the user's pink-to-red heart, one flat colour
     indigo: ['#5f6ec4', '#afb8ec'], // storybook periwinkle ink
     amber:  ['#e5921c', '#f9d386'], // sunny marigold gold
     violet: ['#8a65be', '#cbb8e9'], // soft judicial amethyst
@@ -37,13 +37,15 @@ export const PALETTE3 = {
     emerald:['#2c854e', '#8ec9a4'], // deep treasury emerald green
     olive:  ['#6da147', '#b4d799'], // fresh laurel sage
     gray:   ['#7c838e', '#c1c6cf'], // warm pebble neutral
+    umber:  ['#96694c', '#dcbfa6'], // bare earth
+    toffee: ['#b06c35', '#f0cda9'], // a cow's coat and cream
   },
   dark: {
     blue:   ['#84b4ee', '#4a71a3'],
     navy:   ['#86aeff', '#355080'],
     green:  ['#74d680', '#3d8247'],
     coral:  ['#ff887c', '#b8534a'],
-    rose:   ['#f78fa9', '#a85068'],
+    rose:   ['#ff7d90', '#a84a5a'],
     indigo: ['#94a1f4', '#5763ad'],
     amber:  ['#f7c062', '#ad7a28'],
     violet: ['#bb9ceb', '#70559e'],
@@ -57,6 +59,8 @@ export const PALETTE3 = {
     emerald:['#63ca88', '#25663e'],
     olive:  ['#9dcf7a', '#5b853e'],
     gray:   ['#acb3bd', '#6d737e'],
+    umber:  ['#d0a488', '#7c5a44'],
+    toffee: ['#e5a877', '#86552f'],
   },
 };
 
@@ -149,6 +153,9 @@ const star5 = (cx, cy, rOut, rIn) => {
 const B = (...d) => `<path class="b" d="${d.join('')}"/>`;
 const K = (...d) => `<path class="k" d="${d.join('')}"/>`;
 const W = (...d) => `<path class="w" d="${d.join('')}"/>`;
+
+/* One toolbox for every new icon: shapes.mjs re-exports these with a few more. */
+export { f, C, E, R, R4, pill, waveSeal, star8Soft, star5, B, K, W };
 
 /* The gallery and downloads still get one flat drawing. The app sprite also
    exposes its parts for animation, in this same paint order. */
