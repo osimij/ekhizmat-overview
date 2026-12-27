@@ -11,7 +11,7 @@ It covers the picture. Where the cards stand on the site, their text sizes and s
 1. **One real thing in a quiet place.** A cradle by a window. A suitcase ready to go. No people, no story, no symbols.
 2. **One pastel for the whole place.** The floor, the wall and the hills are close steps of one of the site's six pastels.
 3. **A few soft colours for the thing.** Six inks at most, two or three of them doing most of the work.
-4. **Simple solid shapes, flat inks.** You see the angle and the volume, but it is a printed picture, not a 3D render.
+4. **Simple solid shapes, flat inks.** You see the angle and the volume, but it is a printed picture, not a 3D render. On the site it is an SVG: plain shapes, one colour each.
 5. **The top is empty.** That is where the words go.
 
 If a new card needs a sentence to explain it, choose another thing.
@@ -98,7 +98,7 @@ These are the same for every card. They are what makes 64 pictures one set.
 | Light | One sun, from the upper left and in front. |
 | Tones | Three per ink: tops are light, sides are the ink itself, what turns away is deep. No gradient between them. |
 | Shadow | One flat shape on the floor, falling to the right, in a darker step of the card's colour. |
-| Edges | Slightly rounded, slightly uneven, as if printed. The printer does this. |
+| Edges | Slightly rounded, clean and sharp at any size. |
 
 **Detail.** Draw the parts that say what the thing is, then stop. A tractor needs its big and small wheels, the cab and the exhaust pipe; it does not need lights inside the cab. A line for a seam, a plank or a quilted square is welcome when it follows the form. A useful limit: if a detail is not visible on a card 170 px wide, it must at least not disturb there.
 
@@ -130,11 +130,15 @@ If the thing has a light of its own (a lamp, a doorway, a screen, a tent with so
 
 | File in `apps/citizen/assets/life-scenes/` | What | Where |
 | --- | --- | --- |
-| `<id>.webp`, `<id>-dark.webp` | the thing in its place, 840 × 1120 | the card: the home row, the full list, «other situations» |
-| `<id>-page.webp`, `<id>-page-dark.webp` | the thing and its shadow on the card's flat colour, cut to its height | the head of the guide page |
+| `<id>.svg`, `<id>-dark.svg` | the thing in its place, 3:4 | the card: the home row, the full list, «other situations» |
+| `<id>-page.svg`, `<id>-page-dark.svg` | the thing and its shadow with nothing behind them, cut to its height; the page's own colour shows through | the head of the guide page |
 | `sky.json` | the flat colour at the top of each card | the background of the card and of the page's head |
 
 You draw once. The commands below make all of them. Never edit these files by hand.
+
+**Why SVG, and how.** Until 2026-12-27 these were WebP pictures. As SVG they look the same, stay sharp at any size, weigh about half and can be opened in Figma. Nobody draws the SVG: `render.mjs` gives every pixel exactly one ink, and `pack.py` follows the borders between the inks and writes them down as curves. This only works while the inks are flat, which is one more reason never to add a gradient, a blur or a texture.
+
+A usual card has 30 to 150 shapes and travels as 2 to 8 KB; the most detailed one, the lottery drum, has 260 and 12 KB. `pack.py` prints both numbers. If a new card goes over 150 shapes, take away detail that nobody sees at 170 px.
 
 ## 9. What was tried and rejected
 
@@ -155,7 +159,7 @@ The owner of the product has already said no to these. Do not bring them back.
 
 ## 10. Making a new card
 
-Everything is in [`ekhizmat-icons/life-cards/`](../ekhizmat-icons/life-cards/). You need Node, Google Chrome and Python with Pillow. Run the commands in that folder.
+Everything is in [`ekhizmat-icons/life-cards/`](../ekhizmat-icons/life-cards/). You need Node, Google Chrome and Python with Pillow, NumPy and SciPy. Run the commands in that folder.
 
 **1. Write one line.** The event, then the thing: «Getting letters at a new address: the postbox by the gate, one letter just put in». It becomes the comment on top of the card. If the line is hard to write, the idea is not ready.
 
@@ -208,11 +212,12 @@ The picture is in `draft/`. Expect five to ten rounds.
 | --- | --- |
 | Speckles on a flat face | It is tilted to the edge between two tones. Tilt it less than 10° or more than 28°. |
 | Ragged or missing parts | The distance is stretched. Multiply it by .8 (or .6 after a strong bend). |
+| A tiny part is gone in the finished SVG | Patches and slivers under 2 to 3 px on a card 840 px wide join their neighbour: at card size they would be a row of dots. Make the part bigger or leave it out. |
 | Two parts melt together | Give them different inks, or let one stand out by .03 or more. |
 | The thing is too high or cut at the foot | Raise `span` to make it smaller, change `lift` to move it. |
 | A GLSL error | `render.mjs` prints the line. |
 
-**5. Finish.** Both themes, all sizes, into the app:
+**5. Finish.** Both themes, card and page, as SVG into the app:
 
 ```bash
 node render.mjs <id> && python3 pack.py <id>
@@ -245,7 +250,7 @@ python3 sheet.py sheet.png out 8 && python3 sheet.py sheet-night.png out 8 --dar
 - [ ] No people, words, badges or protected emblems.
 - [ ] One pastel, six inks at most, and it looks as quiet as its neighbours.
 - [ ] The outline is unlike any other card at 170 px wide.
-- [ ] Nothing speckled, cut or floating at full size.
+- [ ] Nothing speckled, cut or floating at full size, and `pack.py` counts no more than about 150 shapes.
 - [ ] The night picture is readable, and only a real light glows.
 - [ ] `node check.mjs` says «all in order».
 

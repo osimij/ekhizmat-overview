@@ -1,3 +1,4 @@
+import { wallet } from './wallet.js';
 import { applyPreferences, getLang, getTheme, setLang, toggleTheme } from '/design-system/js/preferences.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -85,8 +86,9 @@ function renderCopy() {
     const iconName=element.dataset.statusIcon;
     setStatusIcon(element,tone,statusCopy(key),iconName);
   });
-  $('.concept-open').href = `/mobile/?mode=app&theme=${getTheme()}&lang=${language}`;
+  updatePreviewLink();
   document.title = language === 'tg' ? 'eKhizmat Mobile — консепсияи интерактивӣ' : 'eKhizmat Mobile — интерактивная концепция';
+  wallet.reset(language);
   renderServices();
   updateThemeControl();
 }
@@ -96,9 +98,18 @@ function updateThemeControl() {
   themeSwitch.setAttribute('aria-checked', String(getTheme() === 'dark'));
 }
 
+$('#screen-wallet').addEventListener('finishchange', updatePreviewLink);
+
+function updatePreviewLink() {
+  const screen = currentScreen === 'wallet' ? '&screen=wallet' : '';
+  const finish = wallet.finish ? '&finish=' + wallet.finish : '';
+  $('.concept-open').href = `/mobile/?mode=app&theme=${getTheme()}&lang=${language}${screen}${finish}`;
+}
+
 function navigate(name, { focusSearch = false } = {}) {
   const target = $(`#screen-${name}`);
   if (!target) return;
+  if (currentScreen === 'wallet') wallet.reset(language);
   if (name !== currentScreen) previousScreen = currentScreen;
   $$('.m-screen').forEach(screen => { screen.hidden = screen !== target; screen.classList.remove('is-entering'); });
   target.hidden = false;
@@ -106,9 +117,10 @@ function navigate(name, { focusSearch = false } = {}) {
     requestAnimationFrame(() => target.classList.add('is-entering'));
   }
   currentScreen = name;
+  updatePreviewLink();
   const isDetail = name === 'application-detail' || name === 'service-flow';
   $('.bottom-nav').hidden = isDetail;
-  $$('.bottom-nav [data-nav]').forEach(button => button.toggleAttribute('aria-current', button.dataset.nav === name));
+  $$('.bottom-nav [data-nav]').forEach(button => button.dataset.nav === name ? button.setAttribute('aria-current','page') : button.removeAttribute('aria-current'));
   $$('[data-preview-screen]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.previewScreen === name)));
   $('.mobile-scroll').scrollTop = 0;
   if (focusSearch) setTimeout(() => $('#serviceSearch').focus(), 0);
@@ -255,38 +267,6 @@ function submitFlow() {
   }
 }
 
-function showQr() {
-  lastFocused = document.activeElement;
-  $('#qrModal').hidden = false;
-  $('#qrModal [data-close-qr]').focus({ preventScroll: true });
-}
-
-function closeQr() {
-  $('#qrModal').hidden = true;
-  lastFocused?.focus?.({ preventScroll: true });
-}
-
-function buildQr() {
-  const svg = $('#qrGraphic');
-  const ns = 'http://www.w3.org/2000/svg';
-  const modules = new Set();
-  const finder = (x, y) => {
-    for (let row = 0; row < 7; row += 1) for (let col = 0; col < 7; col += 1) {
-      if (row === 0 || row === 6 || col === 0 || col === 6 || (row >= 2 && row <= 4 && col >= 2 && col <= 4)) modules.add(`${x + col},${y + row}`);
-    }
-  };
-  finder(1, 1); finder(21, 1); finder(1, 21);
-  for (let y = 1; y < 28; y += 1) for (let x = 1; x < 28; x += 1) {
-    if (((x * 7 + y * 11 + x * y) % 9 < 3) && !((x < 9 && y < 9) || (x > 19 && y < 9) || (x < 9 && y > 19))) modules.add(`${x},${y}`);
-  }
-  modules.forEach(value => {
-    const [x, y] = value.split(',').map(Number);
-    const rect = document.createElementNS(ns, 'rect');
-    rect.setAttribute('x', x); rect.setAttribute('y', y); rect.setAttribute('width', 1); rect.setAttribute('height', 1); rect.setAttribute('fill', 'currentColor');
-    svg.append(rect);
-  });
-}
-
 document.addEventListener('click', event => {
   const nav = event.target.closest('[data-nav]');
   if (nav) { closeSheets({ restoreFocus: false }); navigate(nav.dataset.nav); return; }
@@ -305,8 +285,7 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-back]')) { navigate(previousScreen === 'application-detail' || previousScreen === 'service-flow' ? 'home' : previousScreen); return; }
   if (event.target.closest('[data-close-flow]')) { navigate('services'); return; }
   if (event.target.closest('[data-flow-next]')) { advanceFlow(); return; }
-  if (event.target.closest('[data-show-qr]') || event.target.closest('[data-document]')) { showQr(); return; }
-  if (event.target.closest('[data-close-qr]')) { closeQr(); return; }
+
   const toastButton = event.target.closest('[data-toast-copy]');
   if (toastButton) showToast(toastText[language][toastButton.dataset.toastCopy] || toastButton.dataset.toastCopy);
 });
@@ -347,7 +326,7 @@ $('#themeToggle').addEventListener('click', () => { toggleTheme(); renderCopy();
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  if (!$('#qrModal').hidden) closeQr();
+  if (currentScreen === 'wallet') wallet.back();
   else if ($$('.bottom-sheet:not([hidden])').length) closeSheets();
   else if (currentScreen === 'application-detail' || currentScreen === 'service-flow') navigate(previousScreen);
 });
@@ -355,6 +334,5 @@ document.addEventListener('keydown', event => {
 if (!['tg', 'ru'].includes(getLang())) setLang('ru');
 if (new URLSearchParams(location.search).get('mode') === 'app') document.body.classList.add('is-app-mode');
 applyPreferences();
-buildQr();
 renderCopy();
-navigate('home');
+navigate(new URLSearchParams(location.search).get('screen') === 'wallet' ? 'wallet' : 'home');

@@ -7,7 +7,7 @@
   <title>eKhizmat Mobile — интерактивная концепция</title>
   <script>try{const q=new URLSearchParams(location.search),t=q.get('theme')||localStorage.getItem('ekh.preferences.theme');if(t==='dark')document.documentElement.dataset.theme='dark'}catch{}</script>
   <link rel="icon" href="/design-system/assets/logo.svg" type="image/svg+xml">
-  <link rel="preload" href="/design-system/assets/fonts/NavJovid-UI.woff2?v=1.00" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/design-system/assets/fonts/NavKhat.woff2?v=1.00" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="https://use.hugeicons.com/font/icons.css">
   <link rel="stylesheet" href="/design-system/global.css">
   <link rel="stylesheet" href="/apps/mobile/app.css">
@@ -169,29 +169,11 @@
 
             <section class="m-screen" id="screen-wallet" data-screen="wallet" aria-labelledby="walletTitle" hidden>
               <header class="screen-header">
-                <div><h2 id="walletTitle" data-copy="documents">Документы</h2></div>
-                <button class="round-button" type="button" data-show-qr="identity" aria-label="Показать QR-код"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-qr"></use></svg></button>
+                <h2 id="walletTitle" data-copy="documents">Документы</h2>
+                <button class="round-button" type="button" data-toast-copy="documentRequest" aria-label="Добавить документ"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-plus"></use></svg></button>
               </header>
-              <div class="security-note"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-shield"></use></svg><span data-copy="walletSecurity">Данные защищены. QR-код действует только 10 минут.</span></div>
-              <div class="document-stack">
-                <button class="document-card document-card--passport" type="button" data-document="passport">
-                  <span class="document-pattern" aria-hidden="true"><svg><use href="/design-system/assets/icons.svg#i-girih-tile"></use></svg></span>
-                  <span class="document-mark"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-logo"></use></svg><span>eKhizmat</span></span>
-                  <span class="document-kind" data-copy="citizenPassport">Паспорт гражданина</span>
-                  <strong>Фируза Раҳимова</strong>
-                  <span class="document-number">A 04290133</span>
-                  <span class="document-foot"><span data-copy="validUntil">Действителен до 14.10.2026</span><span class="verified"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-check"></use></svg><span data-copy="verified">Проверен</span></span></span>
-                </button>
-                <button class="document-card document-card--tax" type="button" data-document="tax">
-                  <span class="document-pattern" aria-hidden="true"><svg><use href="/design-system/assets/icons.svg#i-girih-tile"></use></svg></span>
-                  <span class="document-mark"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-logo"></use></svg><span>eKhizmat</span></span>
-                  <span class="document-kind" data-copy="taxNumber">Идентификационный номер</span>
-                  <strong>Фируза Раҳимова</strong>
-                  <span class="document-number">6404 1893 0021</span>
-                  <span class="document-foot"><span data-copy="unlimited">Бессрочно</span><span class="verified"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-check"></use></svg><span data-copy="verified">Проверен</span></span></span>
-                </button>
-              </div>
-              <button class="add-document" type="button" data-toast-copy="documentRequest"><span><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-plus"></use></svg></span><span><strong data-copy="addDocument">Добавить документ</strong><small data-copy="fromRegistry">Из государственного реестра</small></span><svg class="chevron" aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-r"></use></svg></button>
+              <div class="document-stack"></div>
+              <div class="wallet-detail" hidden></div>
             </section>
 
             <section class="m-screen" id="screen-profile" data-screen="profile" aria-labelledby="profileTitle" hidden>
@@ -313,9 +295,9 @@
             <button class="modal-close" type="button" data-close-qr aria-label="Закрыть"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-x"></use></svg></button>
             <span class="modal-icon"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-shield"></use></svg></span>
             <h2 id="qrTitle" data-copy="shareDocument">Показать документ</h2>
-            <p data-copy="qrIntro">Проверяющий увидит только этот документ. Код обновится через 10 минут.</p>
-            <div class="qr-code" aria-label="Демонстрационный QR-код"><svg id="qrGraphic" viewBox="0 0 29 29" shape-rendering="crispEdges"></svg></div>
-            <strong class="qr-timer">09:58</strong>
+            <p id="qrExplanation"></p>
+            <div class="qr-code"><svg aria-hidden="true" id="qrGraphic" viewBox="0 0 29 29" shape-rendering="crispEdges"></svg></div>
+            <strong class="qr-timer"></strong>
             <button class="secondary-button" type="button" data-close-qr data-copy="done">Готово</button>
           </section>
 

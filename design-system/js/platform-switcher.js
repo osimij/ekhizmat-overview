@@ -2,10 +2,10 @@ import { getLang, getMode } from './preferences.js';
 import { bindMenu } from './menu.js';
 
 const platforms = [
-  { id: 'citizen', href: '/citizen/', icon: 'user-add', tg: 'Портали шаҳрванд', ru: 'Портал гражданина', detailTg: 'Хизматҳои рақамӣ', detailRu: 'Цифровые услуги', tone: 't-blue' },
-  { id: 'tson', href: '/tson/', icon: 'building', tg: 'Оператори ЦОН', ru: 'Оператор ЦОН', detailTg: 'Қабули шаҳрванд', detailRu: 'Приём граждан', tone: 't-teal' },
-  { id: 'ministry', href: '/ministry/', icon: 'inbox', tg: 'Мутахассиси идора', ru: 'Специалист ведомства', detailTg: 'Баррасии аризаҳо', detailRu: 'Рассмотрение заявлений', tone: 't-violet' },
-  { id: 'admin', href: '/admin/', icon: 'gear', tg: 'Маъмури хизмат', ru: 'Администратор услуг', detailTg: 'Сохтан ва нашр', detailRu: 'Создание и публикация', tone: 't-amber' },
+  { id: 'citizen', href: '/citizen/', icon: 'user-add', tg: 'Портали шаҳрванд', ru: 'Портал гражданина', en: 'Citizen portal', detailTg: 'Хизматҳои рақамӣ', detailRu: 'Цифровые услуги', detailEn: 'Digital services', tone: 't-blue' },
+  { id: 'tson', href: '/tson/', icon: 'building', tg: 'Оператори ЦОН', ru: 'Оператор ЦОН', en: 'Service centre operator', detailTg: 'Қабули шаҳрванд', detailRu: 'Приём граждан', detailEn: 'Receiving citizens', tone: 't-teal' },
+  { id: 'ministry', href: '/ministry/', icon: 'inbox', tg: 'Мутахассиси идора', ru: 'Специалист ведомства', en: 'Agency specialist', detailTg: 'Баррасии аризаҳо', detailRu: 'Рассмотрение заявлений', detailEn: 'Reviewing applications', tone: 't-violet' },
+  { id: 'admin', href: '/admin/', icon: 'gear', tg: 'Маъмури хизмат', ru: 'Администратор услуг', en: 'Service administrator', detailTg: 'Сохтан ва нашр', detailRu: 'Создание и публикация', detailEn: 'Building and publishing', tone: 't-amber' },
 ];
 
 function linkWithContext(href) {
@@ -41,11 +41,12 @@ export function createPlatformSwitcher(current) {
      the button/menu text is re-derived from whichever language event fires last,
      not just this module's own getLang() snapshot. */
   function render(lang) {
-    lang = lang === 'ru' ? 'ru' : 'tg';
-    const label = lang === 'ru' ? 'Платформы' : 'Платформаҳо';
+    if (!['ru', 'en'].includes(lang)) lang = 'tg';
+    const say = (tg, ru, en) => ({ tg, ru, en })[lang];
+    const label = say('Платформаҳо', 'Платформы', 'Platforms');
     button.setAttribute('aria-label', label);
     button.title = label;
-    menu.innerHTML = `<a href="/" role="menuitem"><span class="ekh-platforms__tile t-slate"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-logo"></use></svg></span><span><strong>${lang === 'ru' ? 'Все платформы' : 'Ҳамаи платформаҳо'}</strong><small>eKhizmat</small></span></a>${platforms.map(item => `<a href="${linkWithContext(item.href)}" role="menuitem"${current === item.id ? ' aria-current="page"' : ''}><span class="ekh-platforms__tile ${item.tone}"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-${item.icon}"></use></svg></span><span><strong>${item[lang]}</strong><small>${lang === 'ru' ? item.detailRu : item.detailTg}</small></span></a>`).join('')}`;
+    menu.innerHTML = `<a href="/" role="menuitem"><span class="ekh-platforms__tile t-slate"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-logo"></use></svg></span><span><strong>${say('Ҳамаи платформаҳо', 'Все платформы', 'All platforms')}</strong><small>eKhizmat</small></span></a>${platforms.map(item => `<a href="${linkWithContext(item.href)}" role="menuitem"${current === item.id ? ' aria-current="page"' : ''}><span class="ekh-platforms__tile ${item.tone}"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-${item.icon}"></use></svg></span><span><strong>${item[lang]}</strong><small>${say(item.detailTg, item.detailRu, item.detailEn)}</small></span></a>`).join('')}`;
   }
   render(getLang());
   window.addEventListener('ekh:preferences', event => render(event.detail?.lang));

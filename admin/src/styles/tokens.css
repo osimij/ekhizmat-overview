@@ -87,7 +87,7 @@
   --t-cyan-bg: #e0f2fa;   --t-cyan-fg: #0e7099;
   --t-olive-bg: #eff1dc;  --t-olive-fg: #6a7616;
 
-  /* Codes, keys, markup, JSON. Set ~1px smaller than the NavJovid text beside it. */
+  /* Codes, keys, markup, JSON. Set ~1px smaller than the NavKhat text beside it. */
   --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 

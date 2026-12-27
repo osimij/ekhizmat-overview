@@ -134,9 +134,9 @@ test('a situation page lists its steps in order, each service opening its overvi
   });
   expect(edges.crumb).toBe(edges.title);
   // the head stands on the card's colour and carries the situation's own picture
-  await expect(page.locator('.life-hero__art--day')).toHaveAttribute('src', /wedding-page[^/]*\.webp/);
+  await expect(page.locator('.life-hero__art--day')).toHaveAttribute('src', /wedding-page[^/]*\.svg/);
   await expect(page.locator('.life-hero__art--night')).toBeHidden();
-  await expect(page.locator('.life-band')).toHaveCSS('background-color', 'rgb(252, 231, 236)');
+  await expect(page.locator('.life-band')).toHaveCSS('background-color', 'rgb(252, 231, 235)');
 
   // numbered steps, a step without an online service says what happens in person
   const steps = page.locator('.life-step:not(.life-rest)');
@@ -238,7 +238,7 @@ test('every situation has its own picture, by day and by night, for the card and
     }));
     return { id: card.hash.split('/')[2], src: card.querySelector('img').src, sizes, ground: getComputedStyle(card).backgroundColor };
   })));
-  expect(cards.filter(({ sizes }) => sizes.join() !== '840x1120,840x1120').map(({ id }) => id)).toEqual([]);
+  expect(cards.filter(({ sizes }) => sizes.join() !== '1200x1600,1200x1600').map(({ id }) => id)).toEqual([]);
   expect(new Set(cards.map(({ src }) => src)).size).toBe(64);
   // the six pastels of the guide, and no colour twice in a row
   expect(new Set(cards.map(({ ground }) => ground)).size).toBe(6);
@@ -255,7 +255,7 @@ test('every situation has its own picture, by day and by night, for the card and
         const picture = new Image();
         picture.src = src;
         await picture.decode().catch(() => {});
-        return picture.naturalWidth === 640;
+        return picture.naturalWidth === 1200;
       }));
       if (loaded.join() !== 'true,true') out.push(id);
     }

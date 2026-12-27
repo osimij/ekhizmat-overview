@@ -7,20 +7,20 @@ This folder is the single source of truth for shared eKhizmat visuals and intera
 Every platform uses the same styles and app shell.
 
 ```html
-<link rel="preload" href="/design-system/assets/fonts/NavJovid-UI.woff2?v=1.00" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/design-system/assets/fonts/NavKhat.woff2?v=1.00" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/design-system/global.css">
 <script type="module" src="/design-system/js/app-shell.js"></script>
 ```
 
-The citizen portal links `/design-system/portal.css`, which only imports `global.css`: a separate entry keeps the shared styles ahead of the portal's own in the production build. The React admin imports `tokens/font.css`, `tokens/type-scale.css` and the other shared tokens from its own `styles/index.css`. Every page preloads the bundled NavJovid UI variable font for Tajik, Russian and English. When the font changes, bump `?v=` in `tokens/font.css` and in every preload together, and distribute `assets/fonts/NavJovid-OFL.txt` with the font. App CSS belongs under `apps/<platform>/` and should contain platform layout or genuinely platform-specific presentation only.
+The citizen portal links `/design-system/portal.css`, which only imports `global.css`: a separate entry keeps the shared styles ahead of the portal's own in the production build. The React admin imports `tokens/font.css`, `tokens/type-scale.css` and the other shared tokens from its own `styles/index.css`. Every page preloads the bundled NavKhat UI variable font for Tajik, Russian and English. When the font changes, bump `?v=` in `tokens/font.css` and in every preload together, and distribute `assets/fonts/NavKhat-OFL.txt` with the font. App CSS belongs under `apps/<platform>/` and should contain platform layout or genuinely platform-specific presentation only.
 
 The live catalogue is at `/design-system/styleguide.html`. Open it with `?dev=1` from the launcher materials area.
 
 ## Foundations
 
 - `tokens/color.css` — light/dark surfaces, text, action, state, category, and preview colors.
-- `tokens/font.css` — NavJovid, the one typeface, and `--font`.
-- `tokens/type-scale.css` — shared sizes, weights and tracking. `tokens/type.css` loads both. The [NavJovid samples](styleguide.html#font-weights) show Regular 400, Semi Medium 500, Medium 530 and SemiBold 600. Use `--weight-regular`, `--weight-semimedium`, `--weight-medium` and `--weight-semibold` in CSS. Admin maps its Tailwind weights to these same values.
+- `tokens/font.css` — NavKhat, the one typeface, and `--font`.
+- `tokens/type-scale.css` — shared sizes, weights and tracking. `tokens/type.css` loads both. The [NavKhat samples](styleguide.html#font-weights) show Regular 400, Semi Medium 500, Medium 530 and SemiBold 600. Use `--weight-regular`, `--weight-semimedium`, `--weight-medium` and `--weight-semibold` in CSS. Admin maps its Tailwind weights to these same values.
 - `tokens/space.css` — the 4-pixel spacing scale.
 - `tokens/shape.css` — approved radii and control sizes.
 - `tokens/motion.css` — timing, easing, and reduced-motion behavior.

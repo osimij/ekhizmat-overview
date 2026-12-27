@@ -1,0 +1,57 @@
+.study-column{display:grid;gap:var(--home-gap);min-width:0;align-content:start}
+#feedSect .wcard__foot{visibility:hidden}
+#feedSect .wslot:not(button){display:none}
+#feedSect .fy-wallet{grid-template-rows:auto;flex:initial}
+#feedSect .fy-wallet:not(:has(button.wslot:not([hidden]))){grid-template-columns:repeat(3,minmax(0,1fr))}
+#feedSect .fy-app:has(.is-done){display:none}
+[data-study=b] .fy-grid{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.study-column > .fy-card{grid-column:1}
+[data-study=b] #feedSect .fy-pass{grid-column:1;display:grid;grid-template-columns:1fr auto;column-gap:var(--s-4)}
+[data-study=b] .fy-pass .fy-meta{grid-column:1/-1}
+[data-study=b] .fy-pass .fy-acts{grid-column:2;grid-row:2/4;align-self:center;padding-top:0}
+
+[data-study=c] .fy-fan{display:none}
+[data-study=c] #fyBirth:not([hidden]){display:block}
+[data-study=c] #payCard{grid-column:1/-1}
+@media(min-width:561px){
+  [data-study=c] #feedSect .fy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-study=c] #feedSect .fy-grid > :is(#fyBirth,.fy-pass,.fy-card--half){grid-column:auto}
+  [data-study=c] #payCard:not([hidden]){display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--s-3)}
+  [data-study=c] #payCard .fy-meta{grid-column:1/-1}
+  [data-study=c] #payCard .fy-acts{margin:0;padding:0}
+  [data-study=c] #feedSect .fy-grid:has(#fyBirth[hidden]) > .fy-pass{grid-column:1/-1}
+}
+@media(max-width:1080px){
+  [data-study=c] #feedSect .fy-grid > .fy-card--half{grid-column:1/-1}
+}
+@media(max-width:1120px){
+  [data-study=b] .fy-grid{grid-template-columns:minmax(0,1fr)}
+  [data-study=b] .study-column{display:contents}
+  [data-study=b] #feedSect .fy-card{grid-column:1}
+  [data-study=b] #payCard{order:-1}
+}
+@media(max-width:740px){
+  [data-study=b] #feedSect .fy-pass{display:flex}
+  [data-study=b] .fy-pass .fy-acts{padding-top:var(--s-4)}
+  #feedSect .fy-card--feature{display:flex}
+  #feedSect .fy-fan{display:none}
+  #feedSect .sect-h{flex-wrap:wrap;gap:var(--s-2)}
+}
+
+[data-study=b] #fyBirth .fy-fan{display:none}
+[data-study=b] #fyBirth:not([hidden]){display:block}
+[data-study=b] #feedSect .study-column:first-child{gap:0}
+[data-study=b] #feedSect .study-column:first-child .fy-card{
+  border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;
+  padding-inline:0;padding-block:var(--s-6);background:transparent
+}
+[data-study=b] #feedSect .study-column:first-child .fy-card:last-child{border-bottom:0}
+[data-study=b] #feedSect .fy-title{margin-top:var(--s-2)}
+@media(min-width:1121px){
+  [data-study=b] .fy-copy{display:grid;grid-template-columns:1fr auto;column-gap:var(--s-4)}
+  [data-study=b] .fy-copy .fy-meta{grid-column:1/-1}
+  [data-study=b] .fy-copy .fy-acts{grid-column:2;grid-row:2/4;align-self:center;padding-top:0;margin:0}
+  [data-study=b] .fy-grid{gap:var(--s-10)}
+  [data-study=b] #feedSect .fy-pass .fy-acts{margin-top:0}
+  [data-study=b] #feedSect .study-column:first-child .fy-card:first-child{padding-top:var(--s-2)}
+}

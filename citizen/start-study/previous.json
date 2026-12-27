@@ -1,0 +1,50 @@
+{
+  "tg": {
+    "start.p": "Онҳоро як бор гузаред, ва хизматҳо, аризаҳо ва ҳуҷҷатҳо ҳамеша дар даст мешаванд: бе навбат ва бе рафтуомад ба идораҳо.",
+    "start.1.tab": "Вуруд бо телефон",
+    "start.1.t": "Бо рақами телефон ворид шавед",
+    "start.1.p": "Рақам ва рамзи SMS-ро ворид кунед. Бори аввал ҳисоб худкор сохта мешавад, бақайдгирии алоҳида лозим нест.",
+    "start.2.tab": "Тасдиқи шахсият",
+    "start.2.t": "Шахсияти худро тасдиқ кунед",
+    "start.2.p": "Бо шиноснома дар ҳар маркази хизматрасонӣ ё онлайн бо ID‑корт. Баъд портал медонад, ки ин шумоед, ва аризаҳоро худаш пур мекунад.",
+    "start.3.tab": "Кабинети шахсӣ",
+    "start.3.t": "Ҳама чиз дар як кабинет",
+    "start.3.p": "Ҳуҷҷатҳо дар ҳамён, аризаҳо бо қадамҳои фаҳмо, пардохтҳо ва ҷавобҳои идораҳо, аз телефон ё компютер.",
+    "start.ui.code": "Рамз ба +992 90 ••• •• 67 меояд",
+    "start.ui.name": "Фируза Раҳимова",
+    "start.ui.ok": "Шахсият тасдиқ шуд",
+    "start.ui.how": "бо ID‑корт · 12 январи 2025"
+  },
+  "ru": {
+    "start.p": "Пройдите их один раз, и услуги, заявления и документы всегда будут под рукой: без очередей и лишних визитов в ведомства.",
+    "start.1.tab": "Вход по телефону",
+    "start.1.t": "Войдите по номеру телефона",
+    "start.1.p": "Введите номер и код из SMS. При первом входе аккаунт создаётся сам, отдельная регистрация не нужна.",
+    "start.2.tab": "Подтверждение личности",
+    "start.2.t": "Подтвердите личность",
+    "start.2.p": "С паспортом в любом центре обслуживания или онлайн по ID‑карте. После этого портал знает, что это вы, и сам заполняет заявления.",
+    "start.3.tab": "Личный кабинет",
+    "start.3.t": "Всё в одном кабинете",
+    "start.3.p": "Документы в кошельке, заявления с понятными шагами, платежи и ответы ведомств, с телефона или компьютера.",
+    "start.ui.code": "Код придёт на +992 90 ••• •• 67",
+    "start.ui.name": "Фируза Раҳимова",
+    "start.ui.ok": "Личность подтверждена",
+    "start.ui.how": "по ID‑карте · 12 января 2025"
+  },
+  "en": {
+    "start.p": "Do them once, and services, applications and documents are always at hand: no queues and no trips to offices.",
+    "start.1.tab": "Sign in by phone",
+    "start.1.t": "Sign in with your phone number",
+    "start.1.p": "Enter your number and the code from the SMS. Your account is created the first time you sign in, with nothing else to register.",
+    "start.2.tab": "Identity check",
+    "start.2.t": "Confirm your identity",
+    "start.2.p": "With your passport at any service centre, or online with your ID card. After that the portal knows it's you and fills in applications for you.",
+    "start.3.tab": "Personal cabinet",
+    "start.3.t": "Everything in one place",
+    "start.3.p": "Documents in your wallet, applications with clear steps, payments and replies from agencies, on your phone or computer.",
+    "start.ui.code": "We'll text a code to +992 90 ••• •• 67",
+    "start.ui.name": "Firuza Rahimova",
+    "start.ui.ok": "Identity confirmed",
+    "start.ui.how": "with ID card · 12 January 2025"
+  }
+}

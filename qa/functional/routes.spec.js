@@ -198,7 +198,7 @@ test('citizen category tiles fill an aligned 3×4 grid, the last one opening all
   expect(tiles.some(({ titleOverflows }) => titleOverflows)).toBe(false);
 });
 
-test('every platform renders in NavJovid from one local file', async ({ page }) => {
+test('every platform renders in NavKhat from one local file', async ({ page }) => {
   const fonts = [];
   page.on('request', request => {
     if (request.resourceType() === 'font') fonts.push(new URL(request.url()));
@@ -207,10 +207,10 @@ test('every platform renders in NavJovid from one local file', async ({ page }) 
   for (const route of platforms) {
     fonts.length = 0;
     await page.goto(`${route}?present=1&theme=light&lang=tg`, { waitUntil: 'networkidle' });
-    await expect(page.locator('body')).toHaveCSS('font-family', /^"?NavJovid"?[, ]/);
+    await expect(page.locator('body')).toHaveCSS('font-family', /^"?NavKhat"?[, ]/);
     const faces = await page.evaluate(async () => {
       await document.fonts.ready;
-      return [...document.fonts].filter(face => face.family.replace(/["']/g, '') === 'NavJovid').map(face => face.status);
+      return [...document.fonts].filter(face => face.family.replace(/["']/g, '') === 'NavKhat').map(face => face.status);
     });
     expect(faces, route).toEqual(['loaded']);
     const weights = await page.evaluate(() => {
@@ -220,7 +220,7 @@ test('every platform renders in NavJovid from one local file', async ({ page }) 
     });
     expect(weights, route).toEqual(['400', '500', '530', '600']);
     // the preload and the @font-face name the same file, so it is fetched once
-    expect(fonts.filter(url => /NavJovid/.test(url.pathname)), route).toHaveLength(1);
+    expect(fonts.filter(url => /NavKhat/.test(url.pathname)), route).toHaveLength(1);
     expect(fonts.filter(url => /inter|google/i.test(url.href)).map(String), route).toEqual([]);
   }
 });
@@ -236,15 +236,15 @@ test('the portal serves one local variable font for Tajik, Russian and English',
   const faces = await page.evaluate(async () => {
     const text = 'Ғғ Ӣӣ Ққ Ӯӯ Ҳҳ Ҷҷ Душанбе Москва English';
     await document.fonts.ready;
-    const loaded = await document.fonts.load('600 16px NavJovid', text);
+    const loaded = await document.fonts.load('600 16px NavKhat', text);
     return loaded.map(face => [face.family, face.weight, face.status]);
   });
-  expect(faces).toEqual([['NavJovid', '300 800', 'loaded']]);
+  expect(faces).toEqual([['NavKhat', '300 800', 'loaded']]);
   expect(fonts).toHaveLength(1);
   expect(fonts[0].origin).toBe(new URL(page.url()).origin);
-  expect(fonts[0].pathname).toMatch(/NavJovid-UI.*\.woff2$/);
+  expect(fonts[0].pathname).toMatch(/NavKhat.*\.woff2$/);
   for (const selector of ['#heroTitle', '#searchInput', '#loginBtn']) {
-    await expect(page.locator(selector)).toHaveCSS('font-family', /^"?NavJovid"?[, ]/);
+    await expect(page.locator(selector)).toHaveCSS('font-family', /^"?NavKhat"?[, ]/);
   }
 });
 

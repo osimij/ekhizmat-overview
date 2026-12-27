@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 136">
+  <defs>
+    <linearGradient id="paper" x2=".2" y2="1"><stop stop-color="#bfc7d1"/><stop offset="1" stop-color="#f6f7f9"/></linearGradient>
+    <radialGradient id="face"><stop stop-color="#fff7ed"/><stop offset="1" stop-color="#d5bfb4"/></radialGradient>
+  </defs>
+  <path fill="url(#paper)" d="M0 0H110V136H0Z"/>
+  <path fill="#282931" d="M18 109C24 78 7 20 44 12Q54 8 62 12C103 12 84 75 94 109Z"/>
+  <path fill="#c5afa5" d="M42 78H68V98L85 107 55 136 25 107 42 98Z"/>
+  <path fill="#a48f87" d="M42 87L68 82V94L57 103 42 97Z"/>
+  <path fill="url(#face)" d="M28 48Q29 19 55 19Q81 19 82 48L79 71Q76 82 62 91Q55 95 48 91Q34 82 31 71Z"/>
+  <path fill="#26262e" d="M26 61Q36 49 39 32Q63 29 64 22Q72 43 83 51L85 33 65 14 36 18 24 41Z"/>
+  <g id="eye">
+    <path fill="#403335" d="M33 51Q38 45 50 50L49 53Q41 49 33 51Z"/>
+    <path fill="#fff" d="M35 57Q42 52 49 58Q42 62 35 57Z"/>
+    <circle cx="42" cy="57.5" r="3.3" fill="#362f30"/>
+    <circle cx="43" cy="56" r=".9" fill="#fff"/>
+    <path fill="#27252a" d="M33 55Q44 52 49 58Q42 54 36 58Z"/>
+  </g>
+  <use href="#eye" transform="translate(110) scale(-1 1)"/>
+  <path fill="none" stroke="#af8d80" d="M54 59L51 69Q55 72 59 69"/>
+  <path fill="#975e61" d="M45 77L52 75 55 76 58 75 65 77Q55 86 45 77Z"/>
+  <path fill="#fff" d="M47 77Q55 78 63 77Q55 80 47 77"/>
+  <path fill="#303645" d="M0 136Q1 111 22 108L40 99 55 117 70 99 88 108Q109 111 110 136Z"/>
+  <path fill="#fff" d="M40 95L55 116 70 95 77 104 64 127 55 117 46 127 33 104Z"/>
+</svg>

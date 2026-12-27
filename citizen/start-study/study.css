@@ -1,0 +1,186 @@
+:is(.study,.route) .start-n{
+  flex:none; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; corner-shape:round;
+  background:var(--action); color:var(--on-blue); font-size:var(--fs-13); font-weight:var(--weight-semibold); font-variant-numeric:tabular-nums
+}
+/* the product sheet rising from the (now panel) folder keeps a step above it */
+[data-theme="dark"] #scr-home .start-ui{background:var(--panel-hover)}
+.start-t{font-size:var(--fs-28); font-weight:var(--weight-semibold); line-height:1.2; text-wrap:balance}
+.start-p{max-width:30em; margin:var(--s-4) 0 0; color:var(--ink-2); font-size:var(--fs-16); line-height:1.55; text-wrap:pretty}
+.start-acts{display:flex; flex-wrap:wrap; align-items:center; gap:var(--s-3) var(--s-6); margin-top:var(--s-6)}
+@keyframes startRise{from{opacity:0; translate:0 24px}}
+
+/* the piece of the product: a sheet of the real interface, cropped by the folder's foot */
+.start-ui{
+  align-self:end; min-width:0; padding:var(--s-8); background:var(--panel); border-radius:var(--r-xl) var(--r-xl) 0 0;
+  box-shadow:var(--shadow-1);
+}
+.start-ui p{margin:0}
+.start-ui__t{font-size:var(--fs-20); font-weight:var(--weight-semibold)}
+.start-ui__sub{margin-top:var(--s-1) !important; color:var(--ink-2); font-size:var(--fs-14)}
+.start-ui__phone{
+  display:flex; align-items:center; gap:var(--s-3); max-width:420px; height:56px; margin-top:var(--s-6) !important; padding:0 var(--s-5);
+  border:1.5px solid var(--blue); border-radius:var(--r-pill); corner-shape:round; font-size:var(--fs-18); font-variant-numeric:tabular-nums;
+}
+.start-ui__phone span{color:var(--ink-2)}
+.start-ui__code{display:grid; grid-template-columns:repeat(6, minmax(0, 52px)); gap:var(--s-2); margin-top:var(--s-4) !important}
+.start-ui__code i{display:grid; place-items:center; height:52px; border-radius:var(--r-m); background:var(--field-on-panel); font-style:normal; font-size:var(--fs-20); font-weight:var(--weight-medium); font-variant-numeric:tabular-nums}
+.start-ui__code i.is-caret{box-shadow:inset 0 0 0 1.5px var(--blue)}
+.start-ui__who{display:flex; align-items:center; gap:var(--s-4)}
+.start-ui__av{display:grid; place-items:center; flex:none; width:52px; height:52px; border-radius:50%; corner-shape:round; background:var(--blue-tint); color:var(--blue-ink); font-size:var(--fs-20); font-weight:var(--weight-semibold)}
+.start-ui__who b{display:block; font-size:var(--fs-18); font-weight:var(--weight-semibold)}
+.start-ui__who small,.start-ui__ok small{display:block; color:var(--ink-2); font-size:var(--fs-14)}
+.start-ui__ok{
+  display:flex; align-items:center; gap:var(--s-3); margin-top:var(--s-6) !important; padding:var(--s-4) var(--s-5);
+  border-radius:var(--r-m); background:var(--green-tint);
+}
+.start-ui__ok svg{flex:none; width:22px; height:22px; color:var(--green)}
+.start-ui__ok b{font-size:var(--fs-15); font-weight:var(--weight-medium)}
+.start-ui__rows{margin:var(--s-4) 0 0}
+.start-ui__rows div{display:flex; justify-content:space-between; gap:var(--s-4); padding:var(--s-3) 0; border-top:1px solid var(--line-in); font-size:var(--fs-14)}
+.start-ui__rows dt{color:var(--ink-2)}
+.start-ui__rows dd{margin:0; font-weight:var(--weight-medium); font-variant-numeric:tabular-nums}
+.start-ui__wallet{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s-2)}
+.start-ui__wallet .wcard{min-width:0}
+.start-ui__app{margin-top:var(--s-5); padding:var(--s-4) var(--s-5); border-radius:var(--r-m); background:var(--field-on-panel)}
+.start-ui__app b{display:block; font-size:var(--fs-15); font-weight:var(--weight-medium)}
+.start-ui__app small{color:var(--ink-2); font-size:var(--fs-13)}
+
+@media (max-width:560px){
+  .start-t{font-size:var(--fs-24)}
+  .start-ui{padding:var(--s-5)}
+  .start-ui__wallet{grid-template-columns:repeat(2, minmax(0, 1fr))}
+  .start-ui__wallet .wcard:nth-child(3){display:none} /* two cards say «wallet» on a phone */
+  .start-ui__app{padding:var(--s-4)}
+}
+.study .start-n{background:var(--field);color:var(--ink-2)}
+/* The study runs inside the real homepage. Only the comparison view hides its neighbours. */
+.isolated :is(.hdr,footer,#scr-home > .hero,#scr-home > .wrap > :not(#startSect)){display:none!important}
+.isolated #scr-home{display:grid;align-content:center;min-height:100dvh;background:var(--panel)}
+[data-theme=dark] .isolated #scr-home{background:var(--hero)}
+.isolated #startSect{padding-block:var(--s-10)}
+.study{--space:clamp(24px,5vw,88px);--sky:url('/apps/citizen/assets/home-hero-desktop@2x.webp')}
+[data-theme=dark] .study{--sky:url('/apps/citizen/assets/home-hero-desktop-dark@2x.webp')}
+.study ol{padding:0;margin:0;list-style:none}
+.study small{font-size:var(--fs-14);color:var(--ink-2);line-height:1.4}
+.study b,.study li h3{font-size:var(--fs-18);line-height:1.3;font-weight:var(--weight-medium)}
+.study button:not(.btn){text-align:left;color:var(--ink)}
+.study button:is([aria-expanded=true],[aria-pressed=true]) .start-n,.B .start-n:first-child,.D li:first-child .start-n{background:var(--blue);color:var(--on-blue)}
+.study button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.study .start-p{margin-top:var(--s-2)}
+.study .start-acts{margin-top:var(--s-5)}
+.study.A,.study.D,.spread{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space);align-items:center}
+.study .guide{padding-block:var(--s-5)}
+.study .guide .start-title{margin-bottom:var(--s-6)}
+.fold{border-top:1px solid var(--line-in)}
+.fold:last-child{border-bottom:1px solid var(--line-in)}
+.fold > button{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s-1) var(--s-4);width:100%;align-items:center;padding:var(--s-5) 0}
+.fold > button svg{grid-area:1/3/3/4;color:var(--ink-2);transition:rotate var(--t-fast) var(--ease)}
+.fold > button[aria-expanded=true] svg{rotate:180deg}
+.fold > button[aria-expanded=true]{cursor:default}
+.fold > div{padding:0 var(--s-5) var(--s-6) 44px}
+.fold .start-p{margin-top:0}
+.scene{position:relative;isolation:isolate;display:grid;place-items:center;min-width:0;overflow:hidden;border-radius:var(--r-xl);background:linear-gradient(165deg,var(--hero-top),var(--home-tint) 65%,var(--panel))}
+.A .scene{align-self:stretch;min-height:490px}
+.A .scene:before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sky) 94% 80%/340% auto no-repeat;mask-image:linear-gradient(transparent 15%,var(--ink) 70%)}
+.scene .start-ui{align-self:center;width:min(76%,394px);border-radius:var(--r-xl);box-shadow:var(--shadow-layer);padding:var(--s-6)}
+.scene .start-ui:not([hidden]){animation:startRise var(--t-draw) var(--ease-out) both}
+.scene .start-ui__code{margin-top:var(--s-6)!important}
+.scene .start-ui__code i{height:auto;aspect-ratio:1}
+.scene .start-ui__wallet{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scene .start-ui .start-ui__wallet .wcard:last-child{display:none}
+.message{display:flex;align-items:center;gap:var(--s-3);background:var(--panel);box-shadow:var(--shadow-layer);padding:var(--s-4);border-radius:var(--r-l);margin:var(--s-6) 0 calc(-1 * var(--s-16));translate:22% 0}
+.message svg{width:32px;height:32px;color:var(--blue-ink)}
+.message b,.message p{font-size:var(--fs-14)}
+.message p{color:var(--ink-2)}
+.message strong{font-weight:var(--weight-semibold);color:var(--ink)}
+.A .start-ui:has(.message){margin-bottom:var(--s-12)}
+/* A continuous route, with no carousel or hidden instructions. */
+.intro,.line{display:flex;align-items:center;gap:var(--s-4)}
+.intro{justify-content:space-between}
+.B ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space);margin-top:var(--s-8)}
+.drawing{width:100%;height:clamp(124px,15vw,202px);display:block;margin-bottom:var(--s-6)}
+.line{gap:var(--s-3);margin-bottom:var(--s-4)}
+.line:after{content:"";flex:1;height:1px;background:var(--line-in);margin-right:calc(12px - var(--space))}
+.B li:last-child .line:after{margin-right:0}
+.B li h3{font-size:var(--fs-20);font-weight:var(--weight-semibold)}
+.B .start-how{display:inline-block;margin-top:var(--s-4)}
+/* The full-width view keeps step selection independent of the call to action. */
+.C .start-title{text-align:center}
+.rail{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:960px;margin:var(--s-5) auto var(--s-6)}
+.rail button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--s-1) var(--s-3);padding:var(--s-4);border-bottom:2px solid var(--line-in)}
+.rail button[aria-pressed=true]{border-color:var(--blue)}
+.rail b{font-size:var(--fs-16)}
+.spread{border-radius:var(--r-xl);background:var(--home-tint);gap:0;overflow:hidden}
+.words{display:grid;padding:var(--s-10) 0 var(--s-10) var(--space)}
+.words>div{grid-area:1/1;align-self:center}
+.words>div[hidden]{display:block;visibility:hidden}
+.words .start-p{margin-top:var(--s-4)}
+.spread .scene{align-self:stretch;min-height:360px;border-radius:0;background:transparent}
+.ornament{position:absolute;width:112%;height:auto;aspect-ratio:1;z-index:-1;color:var(--blue-ink);opacity:.09;rotate:12deg}
+.spread .start-ui:has(.message){margin-bottom:var(--s-12)}
+/* Show the outcome first. The three cards come from the citizen wallet. */
+.study.D{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.D .scene{align-self:stretch;min-height:400px;container-type:inline-size;background:radial-gradient(ellipse at 50% 85%,var(--hero-top),var(--home-tint) 78%)}
+.D .start-ui__wallet{display:grid;grid-template-columns:1fr;width:52%}
+.D .scene .wcard{display:flex;grid-area:1/1;border-radius:var(--r-l);box-shadow:var(--shadow-layer);padding:4cqw}
+.D .wcard:first-child{z-index:3;translate:0 24%;rotate:-4deg}
+.D .wcard:nth-child(2){z-index:2;translate:24% -14%;rotate:14deg}
+.D .wcard:last-child{translate:-28% -31%;rotate:-16deg}
+.D .wcard__kind{font-size:clamp(12px,3cqw,18px)}
+.D li{display:flex;align-items:flex-start;gap:var(--s-4);margin-top:var(--s-5)}
+.D li h3{display:inline;margin-right:var(--s-3)}
+.D li .start-n{flex:none}
+.D .start-acts{margin-left:44px}
+@media(hover:hover){
+  .study button:not(.btn):hover b{color:var(--blue-ink)}
+}
+@media(max-width:1020px){
+ .study{--space:var(--s-8)}
+ .scene .start-ui{width:84%;padding:var(--s-5)}
+ .message{translate:12% 0}
+ .rail button{padding-inline:var(--s-2)}
+ .D li small{display:block}
+}
+@media(max-width:800px){
+ .study.A,.study.D,.spread,.B ol{grid-template-columns:1fr}
+ .study .guide{padding:0}
+ .A .scene,.spread .scene{min-height:330px}
+ .D .scene{min-height:0;aspect-ratio:1.65}
+ .D .start-ui__wallet{width:44%}
+ .B li{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:var(--s-2)}
+ .drawing{grid-area:1/2/3/3;width:clamp(92px,26vw,155px);height:auto;aspect-ratio:1;margin:0}
+ .B .line{margin:0}
+ .line:after{display:none}
+ .B li p,.B li a{grid-column:1/-1}
+ .B .intro{align-items:flex-start}
+ .words{padding:var(--s-6) var(--s-6) 0}
+
+ .rail button{display:flex;flex-direction:column;text-align:center!important}
+ .rail small{display:none}
+ .rail b{font-size:var(--fs-14);overflow-wrap:anywhere}
+ .fold > div{padding-right:0}
+ .study .start-acts{gap:var(--s-4)}
+ .scene .start-ui{padding:var(--s-4)}
+ .message{padding:var(--s-3);translate:8% 0}
+}
+@media(max-width:500px){
+ .study .start-title{font-size:var(--fs-20)}
+ .rail button{padding-inline:var(--s-1)}
+ .rail b{font-size:var(--fs-13)}
+ .scene .start-ui{width:90%}
+ .message{translate:4% 0}
+ .message svg{width:24px;height:24px}
+ .study .start-t{font-size:var(--fs-24)}
+ .scene .start-ui__rows div{font-size:var(--fs-12)}
+ .scene .start-ui__app{padding:var(--s-2)}
+ .D .scene{aspect-ratio:1.35}
+ .D .start-ui__wallet{width:55%}
+}
+/* Keep the white sign-in label readable on light backgrounds. */
+[data-theme=light] .study{
+  --action:var(--blue-ink);
+  --action-hover:color-mix(in srgb,var(--blue-ink) 90%,var(--ink));
+  --action-press:color-mix(in srgb,var(--blue-ink) 80%,var(--ink));
+}
+[data-theme=light] .study .start-n{--blue:var(--blue-ink)}
+body.preview-start #startSect{display:block}

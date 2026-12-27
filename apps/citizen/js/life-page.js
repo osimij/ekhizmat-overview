@@ -18,11 +18,11 @@ const icon = (name, cls) => `<svg${cls ? ` class="${cls}"` : ""} aria-hidden="tr
 const picture = ([day, night], cls, size = "") => [[day, "day"], [night, "night"]].map(([src, time]) =>
   `<img class="${cls} ${cls}--${time}" src="${src}"${size} alt="" loading="lazy" decoding="async">`).join("");
 const scene = id => picture([
-  new URL(`../assets/life-scenes/${id}.webp`, import.meta.url).href,
-  new URL(`../assets/life-scenes/${id}-dark.webp`, import.meta.url).href], "life-scene__art", ` width="840" height="1120"`);
+  new URL(`../assets/life-scenes/${id}.svg`, import.meta.url).href,
+  new URL(`../assets/life-scenes/${id}-dark.svg`, import.meta.url).href], "life-scene__art", ` width="1200" height="1600"`);
 const thing = id => picture([
-  new URL(`../assets/life-scenes/${id}-page.webp`, import.meta.url).href,
-  new URL(`../assets/life-scenes/${id}-page-dark.webp`, import.meta.url).href], "life-hero__art");
+  new URL(`../assets/life-scenes/${id}-page.svg`, import.meta.url).href,
+  new URL(`../assets/life-scenes/${id}-page-dark.svg`, import.meta.url).href], "life-hero__art");
 /* the card's own colour, by day and by night */
 const ground = id => `--day:${SKY[id]}; --night:${SKY[id + "-dark"]}`;
 

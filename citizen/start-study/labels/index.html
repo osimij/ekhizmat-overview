@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eKhizmat · Подписи к трём шагам</title>
+<link rel="stylesheet" href="/design-system/portal.css">
+<style>
+body{display:flex;flex-direction:column;height:100dvh;background:var(--panel)}
+nav{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:var(--s-1);padding:var(--s-2);border-bottom:1px solid var(--line-in)}
+nav button{min-height:44px;min-width:44px;padding:0 var(--s-3);border-radius:var(--r-btn);font-size:var(--fs-14);font-weight:var(--weight-medium);color:var(--ink-2)}
+nav button:disabled{opacity:.5;cursor:default}
+nav button:enabled:hover{background:var(--hover)}
+nav button[aria-pressed=true]{color:var(--blue-ink);background:var(--blue-tint)}
+#replay{margin-left:var(--s-6)}
+iframe{width:100%;flex:1;border:0;min-height:0}
+@media(max-width:1060px){nav span{display:none}}
+@media(max-width:720px){
+ nav{gap:0;padding:var(--s-1)}
+ nav button{padding:0 var(--s-2)}
+ nav::after{content:"";width:100%;order:1}
+ nav button[id]{order:2}
+ #replay{margin:0}
+}
+</style>
+<nav aria-label="Подписи к шагам">
+<button data-look="A">A<span> · Капсула</span></button>
+<button data-look="C">C<span> · Контур</span></button>
+<button data-look="D">D<span> · Индекс</span></button>
+<button id="replay">Повторить</button>
+<button id="context">На главной</button>
+<button id="lang" aria-label="Сменить язык">RU</button>
+<button id="theme" aria-label="Сменить тему"></button>
+</nav>
+<iframe title="eKhizmat"></iframe>
+<script type="module" src="./labels.js"></script>
+</html>

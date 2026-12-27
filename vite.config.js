@@ -44,8 +44,8 @@ function copyStableRuntimeFiles() {
 
       mkdirSync(resolve(assetTarget, 'fonts'), { recursive: true });
       copyFileSync(
-        resolve(import.meta.dirname, 'design-system/assets/fonts/NavJovid-OFL.txt'),
-        resolve(assetTarget, 'fonts/NavJovid-OFL.txt'),
+        resolve(import.meta.dirname, 'design-system/assets/fonts/NavKhat-OFL.txt'),
+        resolve(assetTarget, 'fonts/NavKhat-OFL.txt'),
       );
 
       const docsTarget = resolve(import.meta.dirname, 'dist/docs');

@@ -108,7 +108,7 @@
   --ic-navy: #28529e; --ic-navy-2: #a2c7f6;
   --ic-green: #3daa4a; --ic-green-2: #94d090;
   --ic-coral: #fa5d4e; --ic-coral-2: #fcb5aa;
-  --ic-rose: #e36586; --ic-rose-2: #f7b4c6;
+  --ic-rose: #eb566e; --ic-rose-2: #f9b3be;
   --ic-indigo: #5f6ec4; --ic-indigo-2: #afb8ec;
   --ic-amber: #e5921c; --ic-amber-2: #f9d386;
   --ic-violet: #8a65be; --ic-violet-2: #cbb8e9;
@@ -127,6 +127,33 @@
   --icon-paper: #ffffff; /* a pictogram's small details */
 
   --qr-paper: #ffffff;
+  /* Mobile wallet artwork keeps its printed colours in both themes. */
+  --pass-id: #041939;
+  --pass-id-light: #0064b4;
+  --pass-travel: #032827;
+  --pass-travel-light: #00947d;
+  --pass-drive: #211748;
+  --pass-drive-light: #5f55b4;
+  --pass-military: #4b0618;
+  --pass-military-light: #dc2334;
+  --pass-tax: #122132;
+  --pass-tax-light: #496c80;
+  --pass-id-satin: #76cafa;
+  --pass-id-bloom: #b9b3ff;
+  --pass-travel-satin: #72daba;
+  --pass-travel-bloom: #a2dff3;
+  --pass-drive-satin: #baa2ff;
+  --pass-drive-bloom: #ffb7cc;
+  --pass-military-satin: #ffb293;
+  --pass-military-bloom: #ffb3bb;
+  --pass-tax-satin: #b6c1cf;
+  --pass-tax-bloom: #f3dbc0;
+  --pass-foil: #f6d698;
+  --pass-silver: #e0e4ea;
+  --pass-ice: #9eeaff;
+  --flag-red: #cc0000;
+  --flag-green: #006600;
+  --flag-gold: #f8c300;
   --doc-paper: #ffffff;
   --doc-ink: #1b1d20;
   --doc-ink-2: #5c6065;
@@ -234,7 +261,7 @@
   --ic-navy: #86aeff; --ic-navy-2: #355080;
   --ic-green: #74d680; --ic-green-2: #3d8247;
   --ic-coral: #ff887c; --ic-coral-2: #b8534a;
-  --ic-rose: #f78fa9; --ic-rose-2: #a85068;
+  --ic-rose: #ff7d90; --ic-rose-2: #a84a5a;
   --ic-indigo: #94a1f4; --ic-indigo-2: #5763ad;
   --ic-amber: #f7c062; --ic-amber-2: #ad7a28;
   --ic-violet: #bb9ceb; --ic-violet-2: #70559e;

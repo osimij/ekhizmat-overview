@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eKhizmat · Три шага</title>
+<link rel="preload" href="/design-system/assets/fonts/NavKhat.woff2?v=1.00" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/design-system/portal.css">
+<style>
+body{display:flex;flex-direction:column;height:100dvh;background:var(--panel)}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:var(--s-2);padding:var(--s-2);border-bottom:1px solid var(--line-in)}
+nav button{min-height:44px;padding:0 var(--s-4);border-radius:var(--r-btn);font-size:var(--fs-14);font-weight:var(--weight-medium);color:var(--ink-2)}
+nav button:disabled{opacity:.45;cursor:default}
+nav button:enabled:hover{background:var(--hover)}
+nav button[aria-pressed=true]{color:var(--blue-ink);background:var(--blue-tint)}
+iframe{width:100%;flex:1;border:0;min-height:0}
+@media(max-width:1190px){nav button{padding:0 var(--s-3)}nav span{display:none}}
+@media(max-width:640px){
+ nav{gap:0;padding:var(--s-1)}
+ nav button{padding:0 var(--s-2);min-width:44px}
+ #context{margin-left:var(--s-1)}
+}
+@media(max-width:515px){nav::after{content:"";width:100%;order:1}nav button[id]{order:2}}
+</style>
+<nav aria-label="Варианты">
+<button data-view="all">Все</button>
+<button data-view="B">B<span> · Основа</span></button>
+<button data-view="B1">B1<span> · Путь</span></button>
+<button data-view="B2">B2<span> · Сюжеты</span></button>
+<button data-view="B3">B3<span> · Линия</span></button>
+<button data-view="B4">B4<span> · Список</span></button>
+<button data-view="B5">B5<span> · Панно</span></button>
+<button id="context">На главной</button>
+<button id="lang" aria-label="Сменить язык">RU</button>
+<button id="theme" aria-label="Сменить тему"></button>
+</nav>
+<iframe title="eKhizmat"></iframe>
+<script type="module" src="../study.js"></script>
+</html>

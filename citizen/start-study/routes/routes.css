@@ -1,0 +1,137 @@
+/* All five variations retain the same ordered list, reading order and CTA. */
+.route{--gap:clamp(32px,4vw,64px);--art-size:140px}
+.route-intro,.route-buttons,.route-stop{display:flex;align-items:center;gap:var(--s-6)}
+.route-intro{justify-content:space-between;margin-bottom:var(--s-8)}
+.route-buttons{flex-wrap:wrap;gap:var(--s-3) var(--s-5)}
+.route ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.route li{
+  --moment-ink:color-mix(in srgb,var(--moment-hue) 75%,var(--ink));
+  --icon-paper:var(--panel);
+  --moment-accent:var(--ic-sky-2);--moment-hue:var(--h-sky-fg);--tint:var(--h-sky-bg);
+  --body:var(--ic-sky);--icon-key:var(--ic-sky-2);
+  position:relative;min-width:0
+}
+.route li:nth-child(2){
+  --moment-accent:var(--ic-indigo-2);--moment-hue:var(--h-indigo-fg);--tint:var(--h-indigo-bg);
+  --body:var(--ic-navy);--icon-key:var(--ic-navy-2)
+}
+.route li:last-child{
+  --moment-accent:var(--ic-green-2);--moment-hue:var(--h-green-fg);--tint:var(--h-green-bg);
+  --body:var(--ic-teal);--icon-key:var(--ic-teal-2)
+}
+.route .route-object{
+  position:static;display:block;flex:none;width:var(--art-size);height:var(--art-size);
+  color:var(--body);pointer-events:none
+}
+.route-picture{position:relative;display:flex;justify-content:center;align-items:center}
+.route-stop{gap:var(--s-3);margin:var(--s-4) 0 var(--s-3)}
+.route-stop .start-n{flex:none;color:var(--on-blue);background:var(--blue)}
+.route li h3{font-size:var(--fs-20);font-weight:var(--weight-semibold);text-wrap:balance}
+.route li p{margin:var(--s-2) 0 0;font-size:var(--fs-16);line-height:1.5;color:var(--ink-2);text-wrap:pretty}
+.route li .start-how{display:inline-block;margin-top:var(--s-3)}
+/* 1. Keep the eye on the route from the phone through to the documents. */
+.B1{--art-size:clamp(108px,11vw,156px)}
+.B1 li,.B5 li{text-align:center}
+.B1 .route-stop,.B5 .route-stop{justify-content:center}
+.B1 .route-stop .start-n,.B2 .route-stop .start-n{background:var(--moment-ink);color:var(--panel)}
+.B1 li p,.B5 li p{max-width:33ch;margin-inline:auto;text-wrap:balance}
+.route-trail{
+  position:absolute;left:calc(50% + var(--art-size) * .58);top:32%;
+  width:calc(100% + var(--gap) - 1.16 * var(--art-size));height:36%;
+  color:color-mix(in srgb,var(--moment-hue) 60%,var(--panel))
+}
+.B1 li:nth-child(2) .route-trail{scale:1 -1;top:38%}
+/* 2. Art occupies the top of each column with the same wash as life events. */
+.B2{--gap:var(--s-5);--art-size:clamp(128px,12vw,174px)}
+.B2 .route-picture{
+  background:linear-gradient(117deg,color-mix(in srgb,var(--panel) 32%,transparent),transparent 68%,color-mix(in srgb,var(--moment-accent) 32%,transparent)),var(--tint);
+  border-radius:var(--r-xl);justify-content:flex-end;align-items:flex-end;
+  padding:var(--s-8) var(--s-5) var(--s-2);margin-bottom:var(--s-5)
+}
+.B2 .route-stop{position:absolute;top:var(--s-5);left:var(--s-5);margin:0}
+.B2 .route-stop small{color:var(--moment-ink);font-weight:var(--weight-medium)}
+.B2 li p{max-width:36ch;padding-right:var(--s-3)}
+/* 4. The action stays beside a vertical sequence on wider screens. */
+.B4{--art-size:56px;display:grid;grid-template-columns:4fr 7fr;gap:var(--gap);align-items:start;padding-block:var(--s-3)}
+.B4 .route-intro{display:block;margin:0}
+.B4 .start-title{font-size:var(--fs-28);max-width:18ch}
+.B4 .route-buttons{margin-top:var(--s-6)}
+.B4 ol{grid-template-columns:1fr;gap:var(--s-6)}
+.B4 li{display:grid;grid-template-columns:auto 1fr auto;column-gap:var(--s-5);align-items:center}
+.B4 .route-picture{grid-area:1/1/4/2;align-self:start}
+.B4 .route-stop{display:contents}
+.B4 .start-n{display:none}
+.B4 small{grid-area:1/3}
+.B4 h3{grid-area:1/2}
+.B4 li p,.B4 li .start-how{grid-column:2/-1;justify-self:start}
+.B4 li:not(:last-child){padding-bottom:var(--s-6);border-bottom:1px solid var(--line-in)}
+/* 5. One continuous wash. The call to action follows the entire story. */
+.B5{
+  --art-size:124px;--gap:var(--s-8);padding:var(--s-10) var(--s-8);border-radius:var(--r-xl);
+  background:linear-gradient(105deg,var(--h-sky-bg),var(--h-indigo-bg) 50%,var(--h-green-bg))
+}
+.B5 .route-intro,.B5 .route-buttons{justify-content:center;text-align:center}
+.B5 .route-intro{margin-bottom:var(--s-5)}
+.B5 .route-buttons{margin-top:var(--s-8)}
+.B5 .route-stop{margin-block:var(--s-2) var(--s-3)}
+.B5 .start-n{background:var(--panel);color:var(--moment-ink)}
+@media(max-width:1120px){
+ .route li h3{font-size:var(--fs-18)}
+ .route li p{font-size:var(--fs-15)}
+ .B2{--art-size:120px}
+ .B2 .route-picture{padding-top:var(--s-12)}
+ .B4{grid-template-columns:3fr 6fr}
+ .B4 li{column-gap:var(--s-3)}
+ .B5{padding:var(--s-8) var(--s-5)}
+}
+@media(max-width:850px){
+ .route{--art-size:104px;--gap:var(--s-6)}
+ .route ol,.route.B4{grid-template-columns:1fr}
+ .route li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;text-align:left;column-gap:var(--s-4)}
+ .route .route-picture{grid-area:1/1/5/2}
+ .route-trail{display:none}
+ .route .route-stop{position:static;justify-content:flex-start;gap:var(--s-2);margin:0 0 var(--s-2)}
+ .route li p,.route li h3,.route li .start-how,.route li small{grid-column:2;max-width:none;padding-right:0;justify-self:start;text-wrap:pretty}
+ .route li p{margin-inline:0}
+ .route-intro{flex-wrap:wrap;gap:var(--s-4);margin-bottom:var(--s-6)}
+ .B2 .route-picture{align-self:stretch;align-items:center;margin:0;padding:var(--s-2)}
+ .B4{--art-size:52px}
+ .B4 .route-buttons{margin-top:var(--s-4)}
+ .B4 li small{grid-row:1;margin-bottom:var(--s-1)}
+ .B4 li h3{grid-row:2}
+ .B5{background:linear-gradient(164deg,var(--h-sky-bg),var(--h-indigo-bg) 50%,var(--h-green-bg))}
+}
+@media(max-width:540px){
+ .route{--art-size:80px}
+ .route li{column-gap:var(--s-3)}
+ .route li .start-n{width:24px;height:24px}
+ .route .route-buttons{gap:var(--s-3) var(--s-4)}
+ .B1 li,.B5 li{grid-template-columns:minmax(0,1fr) auto}
+ .B1 li .route-picture,.B5 li .route-picture{grid-area:1/2/3/3}
+ .B1 li h3,.B5 li h3{grid-area:2/1;align-self:start}
+ .B1 li p,.B5 li p{grid-column:1/-1}
+ .B1 .route-stop,.B5 .route-stop{margin:0}
+ .B2{--art-size:76px}
+ .B2 .route-picture{align-self:start;padding:var(--s-2);border-radius:var(--r-l)}
+ .B4{--art-size:44px}
+ .B5{padding:var(--s-6) var(--s-4)}
+}
+.route-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5)}
+.route-choice{position:relative;background:var(--panel);border-radius:var(--r-xl);padding:var(--s-6)}
+.route-choice>button{display:block;font-weight:var(--weight-semibold);font-size:var(--fs-16);margin-bottom:var(--s-5);color:var(--blue-ink)}
+.route-choice>button::after{content:"";position:absolute;inset:0;z-index:1;border-radius:var(--r-xl);box-shadow:inset 0 0 0 1px var(--line-in)}
+.route-choice>button:is(:hover,:focus-visible)::after{box-shadow:inset 0 0 0 2px var(--blue)}
+.route-choice>[inert]{zoom:var(--route-zoom,1)}
+@media(max-width:1120px){.route-gallery{grid-template-columns:1fr}}
+@media(max-width:850px){
+ .route-choice{padding:var(--s-4)}
+ .route-choice>button{margin-bottom:var(--s-6)}
+}
+@media(max-width:540px){
+ .B1,.B5{--art-size:68px}
+}
+@media(min-width:851px){
+ .B2 ol{row-gap:0}
+ .B2 li{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0}
+ .B2 li .start-how{justify-self:start}
+}
