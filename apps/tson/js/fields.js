@@ -142,7 +142,8 @@ export function maskedField({ label, kind, value = '', help, name }) {
 }
 
 /* ---------- поле поиска профиля (§6/S2) ----------
-   Одно на выбранный способ — телефон, паспорт или ИНН. Геометрия общая:
+   Одно на выбранный способ — паспорт или ИНН; тем же полем набирают телефон
+   на первом шаге регистрации. Геометрия общая:
    поле без рамки и кнопка поиска внутри обёртки, кольцо фокуса — на обёртке
    (§6, приём `.cp-search`), поэтому неизменяемый «+992» стоит внутри поля
    рядом с номером, а не снаружи и не в значении. Видимой подписи нет: поле
@@ -151,9 +152,9 @@ export function maskedField({ label, kind, value = '', help, name }) {
 
    `read` — общий с «сервером» разбор (mock/data.js, LOOKUP): поле
    форматирует набранное ровно так, как его поймёт реестр. */
-export function lookupField({ label, placeholder, prefix = '', read, numeric = false, action }) {
+export function lookupField({ label, placeholder, prefix = '', read, numeric = false, action, name = 'lookup' }) {
   const input = h('input', {
-    class: 'field__input', name: 'lookup', type: 'text',
+    class: 'field__input', name, type: 'text',
     autocomplete: 'off', spellcheck: 'false', placeholder,
     inputmode: numeric ? 'numeric' : 'text',
     autocapitalize: numeric ? null : 'characters',

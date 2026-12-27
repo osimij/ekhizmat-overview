@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eKhizmat · Все состояния АРМ</title>
+<!-- Страница разработчика: в сборку не входит (vite.config.js), список берёт из
+     apps/tson/js/states.js. -->
+<script>try{var q=new URLSearchParams(location.search).get("theme");var s=localStorage.getItem("ekh.preferences.theme");var t=(q==="dark"||q==="light")?q:(s==="dark"||s==="light")?s:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="icon" href="/design-system/assets/logo.svg" type="image/svg+xml">
+<link rel="preload" href="/design-system/assets/fonts/NavJovid-UI.woff2?v=1.00" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/design-system/global.css">
+<link rel="stylesheet" href="./board.css">
+</head>
+<body>
+
+<header class="bar">
+  <h1 class="bar__title">Все состояния АРМ</h1>
+  <div class="bar__filters">
+    <label class="ekh-filter" for="kind">
+      <span class="ekh-filter__label"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-filter"/></svg>Вид</span>
+      <span class="ekh-filter__field"><select id="kind"></select><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-d"/></svg></span>
+    </label>
+    <label class="ekh-filter" for="lang">
+      <span class="ekh-filter__label"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-globe"/></svg>Язык</span>
+      <span class="ekh-filter__field"><select id="lang"><option value="ru">Русский</option><option value="tg" lang="tg">Тоҷикӣ</option></select><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-d"/></svg></span>
+    </label>
+    <label class="ekh-filter" for="theme">
+      <span class="ekh-filter__label"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-sun"/></svg>Тема</span>
+      <span class="ekh-filter__field"><select id="theme"><option value="light">Светлая</option><option value="dark">Тёмная</option></select><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-d"/></svg></span>
+    </label>
+  </div>
+</header>
+
+<div class="page">
+  <nav class="groups" id="groups" aria-label="Экраны"></nav>
+  <main class="board" id="board"></main>
+</div>
+
+<dialog class="view" id="view" aria-labelledby="view-title">
+  <header class="view__head">
+    <div class="view__name">
+      <h2 class="view__title" id="view-title"></h2>
+      <p class="view__place" id="view-place"></p>
+    </div>
+    <a class="btn btn--secondary btn--s" id="view-open" target="_blank">Открыть с демо-панелью</a>
+    <button class="btn btn--secondary btn--icon" type="button" data-step="-1" aria-label="Предыдущее состояние"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-l"/></svg></button>
+    <button class="btn btn--secondary btn--icon" type="button" data-step="1" aria-label="Следующее состояние"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-chev-r"/></svg></button>
+    <button class="btn btn--ghost btn--icon" type="button" id="view-close" aria-label="Закрыть"><svg aria-hidden="true"><use href="/design-system/assets/icons.svg#i-x"/></svg></button>
+  </header>
+  <div class="view__stage" id="stage"></div>
+</dialog>
+
+<!-- Здесь экраны проходят свой путь к состоянию, прежде чем лечь в карточку. -->
+<div class="workshop" id="workshop" aria-hidden="true" inert></div>
+
+<script type="module" src="./board.js"></script>
+</body>
+</html>

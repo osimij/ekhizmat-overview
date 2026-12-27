@@ -17,6 +17,11 @@ import { consent } from './mock/api.js';
 import { countdown } from './clock.js';
 import { SCOPES, citizenSlice } from './mock/data.js';
 
+/* Один значок на раздел данных: в запросе согласия и до него, на услуге. */
+export const SCOPE_ICON = {
+  profile: 'user', documents: 'doc', address: 'pin', family: 'users', vehicles: 'cat-transport', income: 'wallet',
+};
+
 /* requestScope('family', 'Справка о составе семьи') → Promise<boolean>
    true — гражданин подтвердил, скоуп уже в session.scopes и в «сервере». */
 export function requestScope(scope, serviceName = null) {

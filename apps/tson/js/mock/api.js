@@ -24,6 +24,7 @@ import {
   QUEUE_TICKETS, QUEUE_ZONE_BY_LETTER, WINDOW_ZONES, QUEUE_NORM_MIN, QUEUE_RECALLS,
   QUEUE_KIOSK, VISIT_RESULTS,
 } from './data.js';
+import { passportArt } from '../passport-art.js';
 
 const LATENCY = [300, 900];
 const delay = (ms) => new Promise(r =>
@@ -316,12 +317,12 @@ export const identify = {
   async lookup({ kind, value } = {}) {
     await delay();
     net();
-    const read = LOOKUP[kind];
-    const q = read ? read(value) : null;
-    if (!q?.complete) throw new ApiError('BAD_LOOKUP', 'Телефон — 9 цифр, паспорт — A 12 345 678');
+    const find = { passport: REGISTRY.byDoc, inn: REGISTRY.byInn }[kind];
+    const q = find ? LOOKUP[kind](value) : null;
+    if (!q?.complete) throw new ApiError('BAD_LOOKUP', 'ИНН — 9 цифр, паспорт — A 12 345 678');
     if (sim.faults.registry) throw new ApiError('LOOKUP_DOWN', 'Реестр не отвечает', { status: 503 });
 
-    target = { phone: REGISTRY.byPhone, passport: REGISTRY.byDoc, inn: REGISTRY.byInn }[kind](q.value);
+    target = find.call(REGISTRY, q.value);
     if (!target) return { found: false, kind };
     if (sim.faults.imzo) {
       target = null;
@@ -498,12 +499,16 @@ const OCR_SOURCE = {
   address:    { value: 'г. Душанбе, р-н Фирдавси, ул. Борбад, 7, кв. 33', c: 0.69 },
 };
 
+/* Один проход каретки сканера. Столько же идёт луч на экране (app.css,
+   scan-beam): настоящий сканер быстрее не снимает. */
+const SCAN_PASS = 1450;
+
 export const enroll = {
   /* Разворот паспорта. Отдельно от docs.scan(): там страница А4 документа
      заявления, здесь разворот 125×88 с MRZ — и оператор обязан видеть
      разницу, иначе не поймёт, что именно кладёт в сканер. */
   async scan(page = 1) {
-    await delay(600);
+    await delay(SCAN_PASS);
     net();
     if (sim.faults.scanner) throw new ApiError('NO_SCANNER', 'Сканер не отвечает');
     return { id: rnd(), page, url: passportPng(page), blurry: sim.faults.blurry };
@@ -635,7 +640,7 @@ export const enroll = {
      как сканер и OCR (§11.5), а не ждёт демо-панели. Отказ — тумблер §7
      «лицо не распознано». */
   async faceMatch() {
-    await delay(1600);
+    await delay(2800);
     net();
     if (sim.faults.face) {
       throw new ApiError('FACE_MISMATCH', 'Лицо не совпало с фото в паспорте', { status: 422 });
@@ -856,9 +861,9 @@ export const application = {
    S7 · Сканер (§6/S7)
    ============================================================ */
 export const docs = {
-  /* §6/S7 — «мок-захват (600ms «шторка» + появление страницы)». */
+  /* §6/S7 — мок-захват: один проход луча (1200ms), затем страница. */
   async scan(page = 1) {
-    await delay(600);
+    await delay(1200);
     net();
     if (sim.faults.scanner) throw new ApiError('NO_SCANNER', 'Сканер не отвечает');
 
@@ -1428,52 +1433,22 @@ function pagePng(n) {
    рамки штампов. Именно с неё берётся адрес, и пустая она означает, что
    адресу в форме взяться неоткуда. */
 function passportPng(page = 1) {
-  const paper = docToken('--doc-paper', 'white');
-  const ink = docToken('--doc-ink', 'black');
-
-  const bar = (x, y, w, h, o, r = 1) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" `
-    + `fill="${ink}" fill-opacity="${o}"/>`;
-
-  const box = (x, y, w, h, o) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="none" `
-    + `stroke="${ink}" stroke-opacity="${o}" stroke-width="0.6"/>`;
-
-  const mrz = (y, text) =>
-    `<text x="8" y="${y}" font-size="4.4" letter-spacing="0.5"`
-    + ` fill="${ink}" fill-opacity="0.42">${text}</text>`;
-
-  const body = page === 1
-    ? [
-        box(10, 12, 34, 44, 0.22),                        // окно фотографии
-        bar(16, 50, 22, 2, 0.1),
-        bar(52, 12, 40, 3.5, 0.16),                       // ТОҶИКИСТОН
-        bar(52, 22, 74, 2.6, 0.1), bar(52, 28, 52, 2.6, 0.1),
-        bar(52, 36, 62, 2.6, 0.1), bar(52, 42, 40, 2.6, 0.1),
-        bar(52, 50, 70, 2.6, 0.1),
-        bar(134, 12, 46, 3.5, 0.14),                      // правая страница
-        bar(134, 22, 84, 2.6, 0.1), bar(134, 28, 60, 2.6, 0.1),
-        bar(134, 36, 76, 2.6, 0.1), bar(134, 42, 48, 2.6, 0.1),
-        box(196, 12, 40, 26, 0.18),                       // герб / голограмма
-        mrz(72, 'P&lt;TJKNAZARZODA&lt;&lt;GULNORA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;'),
-        mrz(80, 'B45678901&lt;5TJK9611033F3106194&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;06'),
-      ]
-    : [
-        bar(10, 12, 52, 3.2, 0.16),                       // «Қайди суроға»
-        box(10, 22, 108, 30, 0.2), bar(16, 30, 78, 2.4, 0.1), bar(16, 36, 62, 2.4, 0.1),
-        box(96, 26, 24, 22, 0.28),                        // штамп
-        box(130, 22, 108, 30, 0.2), bar(136, 30, 84, 2.4, 0.1), bar(136, 36, 54, 2.4, 0.1),
-        box(216, 26, 24, 22, 0.28),
-        bar(10, 62, 90, 2.4, 0.08), bar(130, 62, 72, 2.4, 0.08),
-      ];
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 88">
-    <rect width="250" height="88" rx="3" fill="${paper}"/>
-    <line x1="125" y1="4" x2="125" y2="84" stroke="${ink}" stroke-opacity="0.12" stroke-width="0.5"/>
-    ${body.join('')}
-  </svg>`;
+  const svg = passportArt(page, {
+    paper: docToken('--doc-paper', 'white'),
+    ink: docToken('--doc-ink', 'black'),
+    values: PASSPORT_PRINT,
+  });
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
+
+/* То, что напечатано в демо-паспорте. Поля рядом заполняет OCR_SOURCE — с
+   ошибками распознавания, — и оператор сверяет их ровно с этим. */
+const PASSPORT_PRINT = {
+  surname: 'НАЗАРЗОДА', given: 'ГУЛНОРА САИДОВНА', birth: '03.11.1996', sex: 'F',
+  place: 'КӮЛОБ, ХАТЛОН', number: 'B 45678901', issued: '19.06.2021', expires: '19.06.2031',
+  mrz: ['P<TJKNAZARZODA<<GULNORA<<<<<<<<<<<<<<<<<<<<<', 'B45678901<5TJK9611033F3106194<<<<<<<<<<<<<06'],
+  address: ['г. Душанбе, р-н Фирдавсӣ', 'ул. Борбад, 7, кв. 33', '19.06.2021'],
+};
 
 /* Минимальный валидный PDF (§11.3 — «фейковый PDF»). Base-14 Helvetica умеет
    только WinAnsi, поэтому заголовок транслитерируем: настоящий PDF со

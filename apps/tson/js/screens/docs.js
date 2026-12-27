@@ -48,7 +48,7 @@ export function renderDocs(host) {
     icon('card', { size: 20 }), t('docs.scan'));
 
   const fileInput = h('input', {
-    type: 'file', class: 'sr-only', accept: 'application/pdf,image/jpeg,image/png',
+    type: 'file', hidden: true, accept: 'application/pdf,image/jpeg,image/png',
     onChange: e => upload(e.target.files[0]),
   });
 
@@ -327,7 +327,7 @@ export function renderDocs(host) {
   async function scan() {
     setLoading(scanBtn, true);
     const id = activeDoc;
-    stageEl.classList.add('is-scanning');     // «шторка» 600ms (§6/S7)
+    stageEl.classList.add('is-scanning');     // луч по листу (§6/S7)
     try {
       const page = await api.scan(pages(activeDoc).length + 1);
       if (dead) return;

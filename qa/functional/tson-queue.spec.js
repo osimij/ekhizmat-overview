@@ -89,26 +89,27 @@ test('TSON queue: a called ticket carries the reception from the queue to its re
   await expect(queue.locator('[role="list"]')).toBeVisible();
   await expect(queue.locator('[role="option"]')).toHaveCount(0);
 
-  // «Начать приём» (F2) belongs to this ticket: it rides in the visit bar from
+  // «Начать приём» (F2) belongs to this ticket: it rides in the top bar from
   // identification through consent…
   await page.keyboard.press('F2');
   await expect(page).toHaveURL(/#\/identify/);
   const bar = page.locator('#sessionbar');
-  await expect(bar).toHaveClass(/sessionbar--pre/);
-  await expect(bar.locator('.sessionbar__no')).toHaveText('Талон A028');
-  await expect(bar.locator('.sessionbar__svc')).toHaveText('Замена паспорта');
+  const ticket = page.locator('.topbar__ticket');
+  await expect(bar).toBeHidden();
+  await expect(ticket.locator('.topbar__no')).toHaveText('Талон A028');
+  await expect(ticket.locator('.topbar__svc')).toHaveText('Замена паспорта');
   await openDemo(page);
   const demo = page.locator('.demo');
   await demo.getByRole('button', { name: 'Идентифицирован (push)', exact: true }).click();
   await expect(page).toHaveURL(/#\/consent/);
-  await expect(bar.locator('.sessionbar__no')).toHaveText('Талон A028');
-  await demo.getByRole('button', { name: 'Согласие: подтвердить', exact: true }).click();
+  await expect(ticket.locator('.topbar__no')).toHaveText('Талон A028');
+  await demo.getByRole('button', { name: 'Подтвердить согласие', exact: true }).click();
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
   // …into the session, beside the masked citizen.
   await expect(page).toHaveURL(/#\/session\/catalog/);
-  await expect(bar).not.toHaveClass(/sessionbar--pre/);
-  await expect(bar.locator('.sessionbar__no')).toHaveText('Талон A028');
+  await expect(bar).toBeVisible();
+  await expect(ticket.locator('.topbar__no')).toHaveText('Талон A028');
   await expect(bar.locator('.sessionbar__who')).toBeVisible();
 
   // Finishing asks for the result; «Заявление принято» needs a registered application.
@@ -189,7 +190,7 @@ test('TSON queue: no-show, transfer, an unavailable transfer and the queue state
   // Queue states come from the server: unavailable (with retry), loading, empty.
   await openDemo(page);
   const demo = page.locator('.demo');
-  await demo.getByRole('button', { name: 'Очередь недоступна' }).click();
+  await demo.getByRole('link', { name: 'Сервис очереди не отвечает' }).click();
   await expect(queue.locator('.s-queue__state')).toContainText('Очередь не загрузилась');
   await expect(queue.getByRole('button', { name: 'Повторить запрос' })).toBeVisible();
   await expect(queue.locator('.s-queue__state')).toHaveCSS('row-gap', '4px');
@@ -197,14 +198,14 @@ test('TSON queue: no-show, transfer, an unavailable transfer and the queue state
   await expect(retry).toHaveCSS('width', '290px');
   await expect(retry).toHaveCSS('height', '44px');
   await expect(retry).toHaveCSS('font-weight', '600');
-  await demo.getByRole('button', { name: 'Очередь грузится' }).click();
+  await demo.getByRole('link', { name: 'Очередь загружается' }).click();
   await expect(queue.locator('.s-queue__row--skel')).toHaveCount(6);
-  await demo.getByRole('button', { name: 'Пустая очередь' }).click();
+  await demo.getByRole('link', { name: 'Очередь пуста' }).click();
   await expect(queue.locator('.s-queue__state')).toContainText('Очередь пуста');
   await expect(queue.locator('.s-queue__now')).toHaveText('');
   // The called ticket stays with its window — the person is still at the desk.
   await expect(win.locator('.s-window__no')).toHaveText('C009');
-  await demo.getByRole('button', { name: 'Обычная очередь' }).click();
+  await demo.getByRole('link', { name: 'Очередь и окно' }).click();
   await expect(queue.locator('[role="list"] .s-queue__row').first()).toBeVisible();
 });
 
@@ -247,16 +248,16 @@ test('TSON queue: the head of center counts the same queue the operator works', 
 test('TSON shift: first visit, no applications and no matches are different states', async ({ page }) => {
   await signIn(page);
   await openDemo(page);
-  const scenario = name => page.locator('.demo').getByRole('button', { name, exact: true }).click();
-  await scenario('Без приёмов');
-  await scenario('Пустая очередь');
+  const demo = page.locator('.demo');
+  await demo.getByRole('link', { name: 'Приёмов ещё не было', exact: true }).click();
+  await demo.getByRole('link', { name: 'Очередь пуста', exact: true }).click();
   await expect(page.getByText('Приёмов пока не было')).toBeVisible();
   await expect(page.locator('.s-idle__kpi')).toHaveCount(0);
   await expect(page.locator('.s-queue__state')).toContainText('Очередь пуста');
   await expect(page.locator('[data-action=call]')).toHaveCount(0);
-  await scenario('Новый талон');
-  await scenario('Без заявлений');
-  await scenario('Закрыть');
+  await demo.getByRole('button', { name: 'Новый талон', exact: true }).click();
+  await demo.getByRole('link', { name: 'Приёмы были, заявлений нет', exact: true }).click();
+  await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(page.locator('.s-idle__kpi').first()).toBeVisible();
   await expect(page.locator('.s-idle__recent')).toContainText('Заявлений пока нет');
   await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-top', '24px');
@@ -270,11 +271,11 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   test.setTimeout(75000);
   await signIn(page);
   const click = selector => page.locator(selector).click();
-  const grant = async () => {
+  const grant = async request => {
     await expect(page).toHaveURL(/#\/choose/);
     await expect(page.locator('.sessionbar__who')).toHaveCount(0);
-    await expect(page.locator('.sessionbar__no')).toHaveText('Талон A028');
-    await click('.s-catalog__ticket .btn');
+    await expect(page.locator('.topbar__no')).toHaveText('Талон A028');
+    await click(request);
     await expect(page.locator('.s-consent__head [role=timer]')).toBeVisible();
     await expect(page.locator('.s-consent__scopes li')).toHaveCount(3);
     await expect(page.locator('.s-consent__note')).toContainText('на время приёма');
@@ -298,11 +299,16 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   }));
   expect(edges[0]).toEqual(edges[1]);
   await page.locator('.otp__cell').first().pressSequentially('123456');
-  const search = page.locator('.s-catalog input').first();
-  await search.fill('паспорт');
-  await expect(page.locator('.srv-row').first()).toBeVisible();
-  await search.clear();
-  await grant();
+  // The citizen chose the service at the kiosk: after sign-in it stands alone.
+  const service = page.locator('.s-service');
+  await expect(service.getByRole('heading', { level: 1 })).toHaveText('Замена паспорта');
+  await expect(service.locator('.s-service__list li')).toHaveText([
+    'Прежний паспорт', 'Фотография 3.5×4.5',
+    'Профиль (ФИО, дата рождения, телефон)', 'Документы, удостоверяющие личность', 'Адрес регистрации',
+  ]);
+  await expect(service.locator('.btn')).toHaveText(['Запросить согласие', 'Отменить приём']);
+  await expect(page.locator('.s-catalog')).toHaveCount(0);
+  await grant('.s-service .btn--primary');
   const name = page.locator('.s-form [name=full]');
   await expect(name).toHaveValue(/\S/);
   const profile = page.locator('.s-data--compact');
@@ -349,9 +355,72 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   await click('.s-result__body .btn--ghost');
   await expect(page.locator('.doc-thumb')).toBeVisible();
   await click('.s-result__foot .btn--ghost');
-  await grant();
+  // «Another service» is a deliberate change, so the full catalogue opens.
+  const search = page.locator('.s-catalog input').first();
+  await search.fill('паспорт');
+  await expect(page.locator('.srv-row').first()).toBeVisible();
+  await search.clear();
+  await grant('.s-catalog__ticket .btn');
   await click('.s-form__prior');
   await click('.s-result__actions .btn--primary');
   await page.keyboard.press('F9');
   await expect(page.locator('.s-finish-dialog')).toContainText('Результат выдан');
+});
+
+test('TSON shift: IMZO registration starts from the home and needs no ticket', async ({ page }) => {
+  test.setTimeout(60000);
+  await signIn(page);
+  const register = page.locator('.s-idle__head').getByRole('button', { name: 'Зарегистрировать в IMZO' });
+  const gate = page.locator('.s-enroll__gate:visible');
+  const confirmPhone = async phone => {
+    await gate.getByLabel('Номер телефона').fill(phone);
+    await gate.getByRole('button', { name: 'Отправить код' }).click();
+    await gate.locator('.otp__cell').first().pressSequentially('123456');
+  };
+
+  // No visit is open, so nothing on the way speaks of one.
+  await register.click();
+  await expect(page).toHaveURL(/#\/enroll/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Регистрация в IMZO');
+  await expect(page.locator('.topbar__no')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Отменить приём' })).toHaveCount(0);
+
+  // A number that already owns a profile ends here, not in someone's reception.
+  await confirmPhone('901234567');
+  await expect(gate.locator('.s-enroll__note')).toContainText('уже есть профиль в IMZO');
+  await gate.getByRole('button', { name: 'На главную' }).click();
+  await expect(page).toHaveURL(/#\/idle/);
+
+  await register.click();
+  await confirmPhone('905550001');
+  const scan = page.getByRole('button', { name: 'Сканировать разворот' });
+  await scan.click();
+  await expect(page.locator('[name="full"]')).not.toHaveValue('');
+  await page.locator('.s-enroll__page').nth(1).click();
+  await scan.click();
+  await expect(page.locator('[name="address"]')).not.toHaveValue('');
+  await page.locator('.s-enroll__foot .btn--primary').click();
+  const submit = gate.getByRole('button', { name: 'Зарегистрировать' });
+  await expect(submit).toBeEnabled({ timeout: 5000 });
+  await submit.click();
+  const dialog = page.locator('.s-enroll-confirm');
+  await dialog.locator('.check__input').check();
+  await dialog.locator('.btn--primary').click();
+
+  // Back on the shift with the result said once; the queue is where it was.
+  await expect(page).toHaveURL(/#\/idle/);
+  await expect(page.locator('.ekh-toast')).toContainText('Гражданин зарегистрирован');
+  await expect(page.locator('.topbar__no')).toHaveCount(0);
+  await expect(page.locator('[data-action=call]')).toBeEnabled();
+});
+
+test('TSON service step: an unavailable ticket service leads to the catalogue', async ({ page }) => {
+  await page.goto('/tson/?state=choose-off&lang=ru&theme=light');
+  const service = page.locator('.s-service');
+  await expect(service.locator('.banner--warn')).toContainText('Сервис ведомства не отвечает');
+  await expect(service.getByRole('button', { name: 'Запросить согласие' })).toHaveCount(0);
+  await service.getByRole('button', { name: 'Выбрать другую услугу' }).click();
+  await expect(page.locator('.s-catalog__cats')).toBeVisible();
+  await expect(page.locator('.s-catalog__ticket')).toHaveCount(0);
+  await expect(service).toHaveCount(0);
 });

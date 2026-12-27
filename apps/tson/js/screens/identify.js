@@ -2,9 +2,12 @@
    S2 · Идентификация гражданина · #/identify  (§6/S2)
 
    Приём начинается с одного вопроса реестру: есть ли у человека профиль.
-   Два этапа: строка поиска и карточка результата.
+   Два этапа: строка поиска и ответ реестра. Ответ — заголовок экрана
+   («Профиль найден» / «Профиля нет»), под ним то, что искали, и «Изменить».
+   В карточке остаётся только следующий шаг, а «гость» и «отменить» стоят под
+   ней той же строкой, что и на поиске.
 
-   1. Поиск. Под переключателем «Телефон | Паспорт | ИНН» — поле с кнопкой поиска.
+   1. Поиск. Под переключателем «Паспорт | ИНН» — поле с кнопкой поиска.
       Оператор не спрашивает гражданина «у вас есть аккаунт?»: люди этого не
       помнят, и раньше ответ выяснялся только после SMS-кода, когда обещание
       «сейчас войдём» уже было дано вслух. Теперь развилку решает реестр, и
@@ -31,7 +34,9 @@
    из await на запрос, а событием — за гражданина играет демо-панель (§11.5).
    Отсюда identify.wait().
    ============================================================ */
-import { h, mount, icon, scene, makeTablist, facescanFrame, mmss } from '../ui.js';
+import { h, mount, icon, scene, makeTablist, mmss } from '../ui.js';
+import { faceScan } from '../face-scan.js';
+import { loadFace } from '../face-model.js';
 import { t, errText } from '../i18n.js';
 import { dispatch, getState } from '../store.js';
 import { identify } from '../mock/api.js';
@@ -49,25 +54,26 @@ const METHODS = [
   { id: 'otp',  key: 'identify.otp' },
 ];
 
-/* Чем искать. Телефон первым: его гражданин знает наизусть, паспорт нужно
-   достать. Поле у каждого своё — с неизменяемым +992 и цифрами у телефона,
-   с буквой серии и цифрами у паспорта. */
+/* Чем искать — документом, который лежит перед оператором. Телефон в этом
+   ряду не стоит: номер меняют и отдают родственникам, профиль по нему
+   находился бы чужой. Он понадобится дальше — как способ входа (SMS) и как
+   первый шаг регистрации. У паспорта поле ждёт букву серии и цифры. */
 const LOOKUP_BY = {
-  phone:    { prefix: '+992', numeric: true },
-  passport: { prefix: '', numeric: false },
-  inn:      { prefix: '', numeric: true },
+  passport: { numeric: false },
+  inn:      { numeric: true },
 };
 
 const REGISTRATION = ['phone', 'passport', 'face'];
 
 export function renderIdentify(host) {
+  loadFace();                // заранее: к сверке лица рисунок уже здесь
   let dead = false;
   let found = null;          // ответ поиска: { kind, sentTo, face } — без ПД
   let query = '';            // что искали, как это видно оператору
-  let by = 'phone';          // выбранный способ поиска
-  // Набранное — у каждого способа своё: переключился на паспорт и обратно —
-  // номер на месте. «Изменить» возвращает к тому же значению.
-  const drafts = { phone: '', passport: '', inn: '' };
+  let by = 'passport';       // выбранный способ поиска
+  // Набранное — у каждого способа своё: переключился на ИНН и обратно —
+  // паспорт на месте. «Изменить» возвращает к тому же значению.
+  const drafts = { passport: '', inn: '' };
   let method = null;
   let lastMethod = 'qr';
   let stop = () => {};       // таймеры и ожидания текущего метода
@@ -81,24 +87,27 @@ export function renderIdentify(host) {
   let seg = null;
   let tabs = null;
 
-  // Карточка меняет содержимое целиком, поэтому объявление о результате
-  // поиска живёт вне её: узел, вставленный вместе с текстом, скринридер не
+  // Экран меняет содержимое целиком, поэтому объявление о результате поиска
+  // живёт вне его: узел, вставленный вместе с текстом, скринридер не
   // читает, а изменение текста в живой области — читает (§9).
   const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
   const card = h('div', { class: 's-identify__card' });
-  const heading = h('h1', { class: 'page-title' }, t('identify.title'));
+  const heading = h('h1', { class: 'page-title' }, t('identify.searchTitle'));
   const cancel = h('div', { class: 'row center s-identify__foot' },
     h('button', { class: 'btn btn--ghost', type: 'button', onClick: () => dispatch('CANCEL') },
       t('common.cancelVisit')));
-  const page = h('div', { class: 'canvas s-gate s-identify' }, card, live);
-  mount(host, page);
+  const page = h('div', { class: 'canvas s-gate s-identify' }, card);
+  mount(host, page, live);
 
-  // При ответе реестра возвращаем компактную карточку и отдельную отмену.
-  function resultLayout() {
+  /* Ответ реестра: заголовок, карточка, тихая строка под ней. Гость — только
+     когда профиля нет: найденный профиль — уже не повод обслуживать анонимно. */
+  function resultLayout(state) {
     card.className = 'panel s-identify__card';
-    heading.textContent = t('identify.title');
-    page.prepend(heading);
-    page.append(cancel);
+    mount(page,
+      summary(state),
+      card,
+      h('div', { class: 's-identify__links' }, state === 'missing' ? guestRow() : null, cancel));
+    live.textContent = t(`identify.${state}`);
   }
 
   // 1/2/3 — переключение способа (§11.6). Только когда профиль найден:
@@ -169,7 +178,7 @@ export function renderIdentify(host) {
         try {
           const r = await identify.lookup({ kind: by, value: q.value });
           if (dead || look !== submitted || look.parsed().value !== q.value) return;
-          query = by === 'phone' ? `+992 ${q.display}` : q.display;
+          query = q.display;
           if (r.needsImzo) {
             mount(banner, h('p', { class: 'banner banner--warn', role: 'alert' }, t('desk.imzoRequired')));
           } else if (r.found) drawFound(r);
@@ -183,7 +192,8 @@ export function renderIdentify(host) {
     }, choice, slot, banner);
 
     card.className = 's-identify__card s-identify__search';
-    heading.textContent = t('identify.searchTitle');
+    live.textContent = '';
+    mount(page, card);
     mount(card,
       h('header', { class: 's-identify__heading' }, scene('account-profile'), heading),
       getState().identify?.registered
@@ -224,38 +234,35 @@ export function renderIdentify(host) {
     }
   }
 
-  /* Итог поиска — одна строка над способами: что нашли и по чему искали.
+  /* Итог поиска — заголовок экрана: что ответил реестр и по чему искали.
      «Изменить» возвращает на поиск с тем же значением: опечатка в одной цифре
      не должна стоить оператору всего номера заново. */
   function summary(state) {
-    const ok = state === 'found';
-    return h('div', { class: `s-identify__result s-identify__result--${state}` },
-      icon(ok ? 'check' : 'user-add', { size: 20, cls: 's-identify__result-ic' }),
-      h('div', { class: 's-identify__result-text' },
-        h('span', { class: 's-identify__result-title' }, t(ok ? 'identify.found' : 'identify.missing')),
-        h('span', { class: 's-identify__result-sub' }, query)),
-      h('button', {
-        class: 'btn btn--ghost btn--s s-identify__change', type: 'button',
-        onClick: () => drawFind(by),
-      }, t('identify.change')));
+    return h('header', { class: `s-identify__result s-identify__result--${state}` },
+      h('h1', { class: 'page-title s-identify__result-title' }, t(`identify.${state}`)),
+      h('div', { class: 's-identify__query' },
+        h('span', { class: 's-identify__result-sub' }, query),
+        h('button', {
+          class: 'btn btn--ghost btn--s s-identify__change', type: 'button',
+          onClick: () => drawFind(by),
+        }, t('identify.change'))));
   }
 
   /* ============================================================
      Ступень 2а · профиль есть → способ входа
      ============================================================ */
   function drawFound(r) {
-    resultLayout();
+    resultLayout('found');
     found = r;
-    live.textContent = t('identify.found');
     methods = h('div', { class: 's-identify__methods' });
-    mount(card, summary('found'), methods);
+    mount(card, methods);
     drawMethods('qr');
     seg?.querySelector('[aria-selected="true"]')?.focus();
   }
 
   function drawMethods(id) {
     if (!seg || !methods.contains(seg)) {
-      seg = h('div', { class: 'seg', role: 'tablist', 'aria-label': t('identify.method') },
+      seg = h('div', { class: 'seg s-identify__types', role: 'tablist', 'aria-label': t('identify.method') },
         ...METHODS.map((m, i) => h('button', {
           class: 'seg__item', role: 'tab', type: 'button', id: `identify-tab-${m.id}`,
           'aria-selected': 'false', 'aria-controls': 'identify-panel',
@@ -263,7 +270,7 @@ export function renderIdentify(host) {
           onClick: () => select(m.id),
         }, t(m.key))));
       banner = h('div', { class: 's-identify__banner' });
-      body = h('div', { class: 's-identify__body', role: 'tabpanel', id: 'identify-panel' });
+      body = h('div', { class: 's-identify__body', role: 'tabpanel', id: 'identify-panel', tabindex: '-1' });
 
       mount(methods,
         seg, banner, body,
@@ -271,8 +278,11 @@ export function renderIdentify(host) {
         // который заведомо не сработает, хуже, чем не предлагать (§6).
         found.face
           ? h('div', { class: 's-identify__alt' },
-              h('button', { class: 'btn btn--ghost btn--s', type: 'button', onClick: drawFace },
-                t('identify.noPhone')))
+              h('span', { id: 'identify-no-phone' }, t('identify.noPhone')),
+              h('button', {
+                class: 'btn btn--ghost btn--s', type: 'button',
+                'aria-describedby': 'identify-no-phone', onClick: drawFace,
+              }, t('identify.checkFace')))
           : null);
 
       /* role="tab" обещает скринридеру стрелки, Home и End — обещание
@@ -303,9 +313,20 @@ export function renderIdentify(host) {
     stop = { qr: mountQr, push: mountPush, otp: mountOtp }[id]() || (() => {});
   }
 
+  /* Все три способа — одна композиция на одной оси: рисунок, что происходит,
+     одна строка для разговора с гражданином и действие. Высота у них общая
+     (app.css), поэтому карточка не прыгает при смене вкладки. */
+  function pane({ art, title, lead }, ...content) {
+    mount(body, art,
+      h('div', { class: 's-identify__ask' },
+        h('h2', { class: 's-identify__ask-title' }, title),
+        h('p', { class: 's-identify__lead' }, lead)),
+      ...content);
+  }
+
   /* ---------- QR-код (§6/S2) ----------
-     Код появляется сразу, без кнопки: QR — это уже ожидание, и скрипт
-     разговора нужен тут же. Код живёт две минуты и обновляется сам: «код
+     Код появляется сразу, без кнопки: QR — это уже ожидание, и слова для
+     гражданина нужны тут же. Код живёт две минуты и обновляется сам: «код
      истёк, нажмите обновить» заставляло оператора следить за таймером,
      пока гражданин ищет приложение. */
   function mountQr() {
@@ -315,9 +336,7 @@ export function renderIdentify(host) {
     const code = h('div', { class: 'qr__code' });
     const caption = h('span', { class: 'qr__caption' }, t('common.loading'));
 
-    mount(body,
-      h('div', { class: 'qr qr--embed' }, code, caption),
-      coach('identify.qrStep1', 'identify.qrStep2'));
+    pane({ art: code, title: t('identify.qrTitle'), lead: t('identify.qrLead') }, caption);
 
     issue();
     (async () => { const res = await identify.wait('qr'); if (alive) done(res); })();
@@ -349,12 +368,10 @@ export function renderIdentify(host) {
     let alive = true;
     let stopResend = () => {};
 
-    const lead = h('p', { class: 's-identify__lead' }, t('identify.pushLead'));
-    const send = h('button', { class: 'btn btn--primary', type: 'button', onClick: go },
+    const send = h('button', { class: 'btn btn--primary btn--l', type: 'button', onClick: go },
       t('identify.pushSend'));
-    const status = h('div', { class: 's-identify__status' });
 
-    mount(body, lead, send, status);
+    pane({ art: scene('account-notifications'), title: t('identify.pushTitle'), lead: t('identify.pushLead') }, send);
 
     async function go() {
       banner.replaceChildren();
@@ -369,9 +386,6 @@ export function renderIdentify(host) {
     }
 
     function waiting(r) {
-      lead.hidden = true;
-      send.hidden = true;
-
       const resend = h('button', { class: 'btn btn--ghost btn--s', type: 'button' });
       const arm = ms => {
         stopResend();
@@ -386,12 +400,11 @@ export function renderIdentify(host) {
       });
       arm(r.resendAfterMs);
 
-      mount(status,
-        h('div', { class: 'row g-3 s-identify__waiting' },
-          icon('bell', { size: 20 }),
-          h('span', { class: 'small' }, t('identify.pushWaiting'))),
-        h('div', { class: 'row center' }, resend),
-        coach('identify.pushStep1', 'identify.pushStep2'));
+      const bell = scene('account-notifications');
+      bell.classList.add('is-waiting');
+      pane({ art: bell, title: t('identify.pushWaiting'), lead: t('identify.pushConfirm') }, resend);
+      live.textContent = t('identify.pushWaiting');
+      body.focus();          // нажатой кнопки больше нет — фокус остаётся в панели
 
       (async () => { const res = await identify.wait('push'); if (alive) done(res); })();
     }
@@ -407,12 +420,12 @@ export function renderIdentify(host) {
     let alive = true;
     let stopResend = () => {};
 
-    const lead = h('p', { class: 's-identify__lead' }, t('identify.otpLead', { to: found.sentTo }));
-    const send = h('button', { class: 'btn btn--primary', type: 'button', onClick: go },
+    const send = h('button', { class: 'btn btn--primary btn--l', type: 'button', onClick: go },
       t('identify.smsSend'));
-    const codeBox = h('div', { class: 'stack g-4 s-identify__code', hidden: true });
 
-    mount(body, lead, send, codeBox);
+    pane({
+      art: scene('account-messages'), title: t('identify.smsTitle'), lead: t('identify.otpLead', { to: found.sentTo }),
+    }, send);
 
     async function go() {
       banner.replaceChildren();
@@ -427,12 +440,9 @@ export function renderIdentify(host) {
     }
 
     function askCode(r) {
-      lead.hidden = true;
-      send.hidden = true;
-
       const cells = otpInput(code => confirm(code));
       const confirmBtn = h('button', {
-        class: 'btn btn--primary s-identify__confirm', type: 'button',
+        class: 'btn btn--primary btn--l', type: 'button',
         onClick: () => confirm(cells.value()),
       }, t('identify.otpConfirm'));
       const err = h('span', { class: 'field__error', role: 'alert', hidden: true });
@@ -447,12 +457,8 @@ export function renderIdentify(host) {
       });
       arm();
 
-      mount(codeBox,
-        h('span', { class: 'label' }, t('identify.otpSentTo', { to: r.sentTo })),
-        cells.el, err, confirmBtn,
-        h('div', { class: 'row center' }, resend));
-
-      codeBox.hidden = false;
+      pane({ title: t('enroll.codeTitle'), lead: t('identify.otpSentTo', { to: r.sentTo }) },
+        h('div', { class: 's-identify__code' }, cells.el, err, confirmBtn, resend));
       cells.focus();
 
       async function confirm(code) {
@@ -478,16 +484,15 @@ export function renderIdentify(host) {
      Запасной путь: лицо сверяется 1:1 с профилем, который нашёл поиск. Лицо
      у профиля есть, потому что регистрация в ЦОН снимает его третьим шагом
      (§6/S2b), — схема приёма замыкается: что собрали при регистрации, тем и
-     входят без телефона. Плитка неподвижна (§3 live-scan): это частая
-     проверка у окна, а не съёмка. */
+     входят без телефона. Та же сверка, что и там (face-scan.js, §3 live-scan). */
   function drawFace() {
     halt();
     method = 'face';
     let alive = true;
 
-    const frame = facescanFrame({ showStroke: false });
+    const ring = faceScan();
     const caption = h('span', { class: 'facescan__caption' }, t('common.loading'));
-    const tile = h('div', { class: 'facescan facescan--embed' }, frame, caption);
+    const tile = h('div', { class: 'facescan facescan--embed' }, ring.el, caption);
     banner = h('div', { class: 's-identify__banner' });
 
     mount(methods,
@@ -505,9 +510,17 @@ export function renderIdentify(host) {
         await identify.face();
         if (!alive) return;
         tile.classList.add('facescan--scanning');
+        ring.set('scanning');
         caption.textContent = t('identify.faceScan');
         done(await identify.wait('face'));
-      } catch (e) { if (alive) fail(e); }
+      } catch (e) {
+        if (!alive) return;
+        tile.classList.remove('facescan--scanning');
+        tile.classList.add('facescan--error');
+        ring.set('error');
+        caption.hidden = true;             // что случилось, говорит баннер: ожидания больше нет
+        fail(e);
+      }
     })();
 
     stop = () => { alive = false; };
@@ -517,49 +530,35 @@ export function renderIdentify(host) {
      Ступень 2б · профиля нет → регистрация (§6/S2b)
      ============================================================ */
   function drawMissing(r) {
-    resultLayout();
+    resultLayout('missing');
     found = null;
-    live.textContent = t('identify.missing');
 
     if (r.kind === 'inn') {
-      const passport = h('button', { class: 'btn btn--primary', onClick: () => drawFind('passport') }, t('identify.searchPassport'));
-      mount(card, summary('missing'), h('div', { class: 's-identify__enroll' },
-        h('p', { class: 's-identify__lead' }, t('desk.checkId')), passport));
+      const passport = h('button', { class: 'btn btn--primary', type: 'button', onClick: () => drawFind('passport') }, t('identify.searchPassport'));
+      mount(card,
+        h('p', { class: 's-identify__lead' }, t('desk.checkId')),
+        passport);
       passport.focus();
       return;
     }
 
-    // Номер из поиска переезжает в регистрацию: первый её шаг — подтвердить
-    // именно его кодом, и набирать его второй раз незачем. Паспорт не
-    // переезжает: его серию даст скан, а не набранная руками строка.
-    const phone = r.kind === 'phone' ? LOOKUP.phone(drafts.phone).value : '';
+    // Паспорт из поиска в регистрацию не переезжает: его серию даст скан, а
+    // не набранная руками строка.
     const start = h('button', {
       class: 'btn btn--primary', type: 'button',
-      onClick: () => dispatch('NOT_REGISTERED', { phone }),
+      onClick: () => dispatch('NOT_REGISTERED'),
     }, t('identify.enrollStart'));
 
     mount(card,
-      summary('missing'),
-      h('div', { class: 's-identify__enroll' },
-        h('p', { class: 's-identify__lead' }, t('identify.enrollLead')),
-        h('ol', { class: 's-identify__plan' },
-          ...REGISTRATION.map(k => h('li', {},
-            h('span', { class: 's-identify__plan-title' }, t(`enroll.step.${k}`)),
-            h('span', { class: 's-identify__plan-hint' }, t(`identify.plan.${k}`))))),
-        start,
-        // Искали по телефону и не нашли — человек мог зарегистрироваться с
-        // другим номером. Это ловится поиском по паспорту за секунду, а не
-        // дублем ИНН на втором шаге регистрации.
-        r.kind === 'phone'
-          ? h('p', { class: 's-identify__hint' },
-              h('span', {}, t('identify.otherNumber')),
-              h('button', {
-                class: 'btn btn--ghost btn--s', type: 'button',
-                onClick: () => drawFind('passport'),
-              }, t('identify.searchPassport')))
-          : null),
-      demoFoundRow(),
-      guestRow());
+      h('div', { class: 's-identify__intro' },
+        h('h2', { class: 'h2--card' }, t('enroll.title')),
+        h('p', { class: 's-identify__lead' }, t('identify.enrollLead'))),
+      h('ol', { class: 's-identify__plan' },
+        ...REGISTRATION.map(k => h('li', {},
+          h('span', { class: 's-identify__plan-title' }, t(`enroll.step.${k}`)),
+          h('span', { class: 's-identify__plan-hint' }, t(`identify.plan.${k}`))))),
+      start,
+      demoFoundRow());
     start.focus();
   }
 
@@ -568,20 +567,22 @@ export function renderIdentify(host) {
      набранным значением — показать вход зарегистрированного можно, не зная
      демо-номера. Подписана «Демо», чтобы не читаться рабочим действием. */
   function demoFoundRow() {
+    const note = h('div', { class: 's-identify__banner' });
     const btn = h('button', {
       class: 'btn btn--ghost btn--s', type: 'button',
       onClick: async () => {
         setLoading(btn, true);
+        note.replaceChildren();
         try {
           const r = await identify.assumeFound(by);
           if (!dead) drawFound(r);
         } catch (err) {
-          if (!dead) { setLoading(btn, false); mount(card, summary('missing'), errorBanner(err)); }
+          if (!dead) { setLoading(btn, false); mount(note, errorBanner(err)); }
         }
       },
     }, t('identify.demoFound'));
-    return h('div', { class: 's-identify__demo' },
-      h('span', { class: 'demo-data-badge' }, t('identify.demoBadge')), btn);
+    return h('div', { class: 's-identify__demo' }, note,
+      h('div', { class: 'demo-row' }, h('span', {}, t('identify.demoBadge')), btn));
   }
 
   /* ============================================================
@@ -593,9 +594,8 @@ export function renderIdentify(host) {
     identify.abort();          // прошлый способ больше никого не ждёт
   }
 
-  // Гостевой вход — тихая строка внутри карточки, не вторая панель (§10.6).
-  // Он нужен до поиска и когда профиля нет; найденный профиль — уже не повод
-  // обслуживать человека анонимно.
+  // Гостевой вход — тихая ссылка рядом с отменой, не вторая панель (§10.6):
+  // на поиске и на «профиля нет» она стоит на одном и том же месте.
   function guestRow() {
     return h('div', { class: 'guest-identify' },
       h('button', { class: 'btn btn--ghost btn--s', type: 'button', onClick: () => dispatch('GUEST') },
@@ -629,14 +629,4 @@ function errorBanner(e, ...actions) {
     icon('info'),
     h('span', { class: 'banner__text' }, errText(e)),
     ...actions);
-}
-
-/* Скрипт разговора — только в состоянии ожидания. Нумерован, потому что
-   оператор читает его вслух гражданину; без панели и без крупных точек,
-   которые на вкладках читались как второй мастер. */
-function coach(...keys) {
-  return h('div', { class: 's-identify__coach' },
-    h('p', { class: 'label' }, t('identify.coach')),
-    h('ol', { class: 's-identify__steps' },
-      ...keys.map(k => h('li', {}, t(k)))));
 }

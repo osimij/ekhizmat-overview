@@ -539,14 +539,17 @@ test('TSON MFA reaches the shift dashboard and exposes operational start', async
   await expect(identify.locator('.s-gate__lead')).toHaveCount(0);
   // Reception starts with one question to the registry, not with a method:
   // the operator picks what to search by; no method or script exists yet.
-  await expect(identify.getByRole('tab', { name: 'Телефон' })).toHaveAttribute('aria-selected', 'true');
-  await expect(identify.getByRole('tab', { name: 'QR-код' })).toHaveCount(0);
+  // The search takes a document: a phone number changes hands, a passport does not.
+  await expect(identify.getByRole('tab')).toHaveText(['Паспорт', 'ИНН']);
+  await expect(identify.getByRole('tab', { name: 'Паспорт' })).toHaveAttribute('aria-selected', 'true');
   await expect(identify.locator('.s-identify__steps')).toHaveCount(0);
-  const lookup = identify.getByLabel('Номер телефона');
+  const lookup = identify.getByLabel('Серия и номер паспорта');
   await expect(lookup).toBeFocused();
-  await lookup.fill('901234567');
-  await expect(lookup).toHaveValue('90 123 45 67');
-  await expect(identify.locator('.field__prefix')).toHaveText('+992');
+  await lookup.fill('A12345678');
+  await expect(lookup).toHaveValue('A 12 345 678');
+  // The ticket rides in the header, not on a row of its own.
+  await expect(page.locator('.topbar__no')).toHaveText('Талон A028');
+  await expect(page.locator('#sessionbar')).toBeHidden();
   // Keep the action inside the search field, clear of the typed value.
   const lookupBlock = await identify.evaluate((element) => {
     const seg = element.querySelector('.s-identify__form .seg').getBoundingClientRect();
@@ -574,21 +577,22 @@ test('TSON MFA reaches the shift dashboard and exposes operational start', async
       titleSize: getComputedStyle(title).fontSize,
       titleWeight: getComputedStyle(title).fontWeight,
       cardWidth: Math.round(card.getBoundingClientRect().width),
-      bodyDisplay: getComputedStyle(body).display,
       nestedPanels: body.querySelectorAll('.panel').length,
     };
   });
   expect(identifyLayout.titleSize).toBe('28px');
   expect(identifyLayout.titleWeight).toBe('600');
   expect(identifyLayout.cardWidth).toBe(560);
-  expect(identifyLayout.bodyDisplay).toBe('flex');
   expect(identifyLayout.nestedPanels).toBe(0);
 
-  // QR is the first method and needs no button: the code and the script are
-  // the waiting state.
+  // QR is the first method and needs no button: the code and the words for the
+  // citizen are the waiting state.
   await expect(identify.getByRole('tab', { name: 'QR-код' })).toHaveAttribute('aria-selected', 'true');
   await expect(identify.locator('.qr__code svg')).toBeVisible();
-  await expect(identify.locator('.s-identify__steps li')).toHaveCount(2);
+  await expect(identify.locator('.s-identify__ask-title')).toHaveText('Попросите отсканировать код');
+  await expect(identify.locator('.s-identify__body .btn--primary')).toHaveCount(0);
+  const cardHeight = () => identify.locator('.s-identify__card').evaluate(el => el.offsetHeight);
+  const qrHeight = await cardHeight();
 
   // 3 switches to SMS — and stays in the workstation. The prototype's platform
   // shortcut listens to the same digits and used to win the race.
@@ -596,12 +600,13 @@ test('TSON MFA reaches the shift dashboard and exposes operational start', async
   await expect(page).toHaveURL(/\/tson\//);
   await expect(identify.getByRole('tab', { name: 'SMS' })).toHaveAttribute('aria-selected', 'true');
   await expect(identify.locator('.s-identify__lead')).toContainText('•••• 45 67');
+  // Switching the method never moves the card.
+  expect(await cardHeight()).toBe(qrHeight);
 
-  await identify.getByRole('button', { name: /Нет телефона с собой/ }).click();
+  await identify.getByRole('button', { name: 'Сверить лицо' }).click();
   const faceTile = identify.locator('.facescan--embed');
   await expect(faceTile).toBeVisible();
-  await expect(faceTile.locator('.facescan__stroke')).toHaveCount(0);
-  await expect(faceTile.locator('use')).toHaveAttribute('href', /#i-face$/);
+  await expect(faceTile.locator('.face-scan')).toBeVisible();
   await expect(faceTile).toHaveClass(/facescan--scanning/, { timeout: 5000 });
   await expect(identify.locator('.facescan__caption')).toContainText('сверяем с профилем');
 
@@ -717,7 +722,7 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   await expect(idleKpis).toHaveCount(5);
   await expect(idleKpis.locator('.kpi__label'))
     .toHaveText(['Визиты', 'Заявления', 'Консультации', 'Выдачи', 'Среднее время']);
-  for (const [index, iconName] of ['users', 'doc', 'chat', 'cat-cert', 'clock'].entries()) {
+  for (const [index, iconName] of ['users', 'doc', 'chat', 'doc-check', 'clock'].entries()) {
     await expect(idleKpis.nth(index).locator('.s-idle__kpi-icon use'))
       .toHaveAttribute('href', `/design-system/assets/icons.svg#i-${iconName}`);
   }
@@ -879,18 +884,18 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
     .toHaveAttribute('href', '/design-system/assets/icons.svg#i-x-strong');
   const scenario = async (name) => {
     await page.keyboard.press('`');
-    await page.locator('.demo').getByRole('button', { name, exact: true }).click();
+    await page.locator('.demo').getByRole('link', { name, exact: true }).click();
     await page.keyboard.press('`');
   };
   await scenario('Высокая очередь');
   await expect(page.locator('.banner--error')).toBeVisible();
-  await scenario('Пустой период');
+  await scenario('За период нет данных');
   await expect(page.locator('.dashboard-state')).toContainText('За выбранный период визитов нет');
   await scenario('Загрузка');
   await expect(page.locator('.dashboard .skel').first()).toBeVisible();
-  await scenario('Ошибка');
+  await scenario('Данные не обновились');
   await expect(page.locator('.dashboard-state')).toContainText('Не удалось обновить данные');
-  await scenario('Обычный');
+  await scenario('Сегодня');
   await page.getByRole('button', { name: /меню оператора/i }).click();
   await page.getByRole('menuitemradio', { name: /^Руководство/ }).click();
   await expect(page).toHaveURL(/#\/dashboard-leadership/);
@@ -1007,9 +1012,41 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   await page.getByRole('menuitemradio', { name: /^Оператор/ }).click();
   await startReception(page);
   await page.getByRole('button', { name: /Продолжить как гость/ }).click();
-  await expect(page.locator('.srv-row .audience-badge--guest')).toBeVisible();
   await expect(page.locator('.sessionbar .audience-badge--guest')).toBeVisible();
+  // The session row keeps the header's edges.
+  const edges = await page.evaluate(() => ['.topbar', '.sessionbar'].map((bar) =>
+    document.querySelector(bar).firstElementChild.getBoundingClientRect().left));
+  expect(edges[0]).toBe(edges[1]);
+  // One service is open to a guest, so there is nothing to search: the screen
+  // says why the ticket's own service is out of reach and offers that one.
+  const service = page.locator('.s-service');
+  await expect(service.locator('.banner')).toContainText('«Замена паспорта» нужен профиль');
+  await expect(page.locator('.s-catalog')).toHaveCount(0);
+  await service.getByRole('button', { name: 'Найти или создать профиль' }).click();
+  await expect(page).toHaveURL(/#\/identify/);
+  await expect(page.locator('.topbar__no')).toHaveText('Талон A028');
+  await page.getByRole('button', { name: /Продолжить как гость/ }).click();
+  await service.getByRole('button', { name: 'Начать оформление' }).click();
+  await expect(page.locator('.s-form__form')).toBeVisible();
 });
+
+async function confirmPhone(gate, phone) {
+  await gate.getByLabel('Номер телефона').fill(phone);
+  await gate.getByRole('button', { name: 'Отправить код' }).click();
+  const cells = gate.locator('.otp__cell');
+  await expect(cells.first()).toBeVisible();
+  for (let index = 0; index < 6; index += 1) await cells.nth(index).fill(String(index + 2));
+}
+
+/* Both pages through the scanner: each one fills its own fields. */
+async function scanPassport(page) {
+  const scan = page.getByRole('button', { name: 'Сканировать разворот' });
+  await scan.click();
+  await expect(page.locator('[name="full"]')).not.toHaveValue('');
+  await page.getByRole('tab', { name: /Регистрация/ }).click();
+  await scan.click();
+  await expect(page.locator('[name="address"]')).not.toHaveValue('');
+}
 
 test('TSON demo: any unknown number can continue down the registered path', async ({ page }) => {
   await page.goto('/tson/?lang=ru&theme=light&dev=1');
@@ -1022,17 +1059,17 @@ test('TSON demo: any unknown number can continue down the registered path', asyn
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
   const identify = page.locator('.s-identify');
-  const lookup = identify.getByLabel('Номер телефона');
-  await lookup.fill('931112233');
+  const lookup = identify.getByLabel('Серия и номер паспорта');
+  await lookup.fill('A93240902');
   await lookup.press('Enter');
   await expect(identify.locator('.s-identify__result-title')).toHaveText('Профиля нет');
-  // The demo row is labelled as such, sits beside guest, not beside the primary.
-  await expect(identify.locator('.s-identify__demo .demo-data-badge')).toHaveText('Демо');
+  // The demo row is labelled as such and sits below the live actions.
+  await expect(identify.locator('.s-identify__demo .demo-row > span')).toHaveText('Демо');
   await identify.getByRole('button', { name: 'Продолжить как зарегистрированный' }).click();
 
   // Same found branch as a real hit — the typed value is kept, every method works.
   await expect(identify.locator('.s-identify__result-title')).toHaveText('Профиль найден');
-  await expect(identify.locator('.s-identify__result-sub')).toHaveText('+992 93 111 22 33');
+  await expect(identify.locator('.s-identify__result-sub')).toHaveText('A 93 240 902');
   await expect(identify.getByRole('tab')).toHaveText(['QR-код', 'IMZO', 'SMS']);
   await identify.getByRole('tab', { name: 'SMS' }).click();
   await identify.getByRole('button', { name: 'Отправить код' }).click();
@@ -1040,7 +1077,7 @@ test('TSON demo: any unknown number can continue down the registered path', asyn
   for (let index = 0; index < 6; index += 1) await cells.nth(index).fill(String(index + 2));
   await expect(page).toHaveURL(/#\/choose/);
   await expect(page.locator('.sessionbar__who')).toHaveCount(0);
-  await page.locator('.s-catalog__ticket .btn').click();
+  await page.locator('.s-service .btn--primary').click();
   await expect(page).toHaveURL(/#\/consent/);
 });
 
@@ -1053,34 +1090,21 @@ test('TSON identification asks the registry first and branches on the answer', a
   await demo.getByRole('button', { name: 'Привязка ок', exact: true }).click();
   await demo.getByRole('button', { name: 'Начать приём', exact: true }).click();
   // The face fault drives the registration's third step into its fallback.
+  await demo.locator('summary', { hasText: 'Сбои' }).click();
   await demo.getByRole('button', { name: 'Лицо не совпало', exact: true }).click();
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
   const identify = page.locator('.s-identify');
-  const lookup = identify.getByLabel('Номер телефона');
   const passport = identify.getByLabel('Серия и номер паспорта');
+  const inn = identify.getByRole('textbox', { name: 'ИНН гражданина' });
 
   // An incomplete value never reaches the registry.
-  await lookup.fill('90123');
+  await passport.fill('A123');
   await identify.getByRole('button', { name: 'Найти профиль' }).click();
-  await expect(identify.locator('.field__error')).toContainText('9 цифр');
+  await expect(identify.locator('.field__error')).toContainText('8 цифр');
 
-  // Unknown number: the card names the three registration steps before they start
-  // and offers the passport search — the person may be registered on another number.
-  await lookup.fill('905550001');
-  await lookup.press('Enter');
-  await expect(identify.locator('.s-identify__result-title')).toHaveText('Профиля нет');
-  await expect(identify.locator('.s-identify__plan-title')).toHaveText(['Телефон', 'Паспорт', 'Лицо']);
-  const planNumbers = await identify.locator('.s-identify__plan li').evaluateAll((items) =>
-    items.map((item) => getComputedStyle(item, '::before').content));
-  expect(planNumbers).toEqual(['counter(plan)', 'counter(plan)', 'counter(plan)']);
-  await identify.getByRole('button', { name: 'Искать по паспорту' }).click();
-
-  // «Search by passport» lands on the passport field, ready to type. A series
-  // without its letter is refused; typed on a Russian layout it still finds
-  // the profile.
-  await expect(identify.getByRole('tab', { name: 'Паспорт' })).toHaveAttribute('aria-selected', 'true');
-  await expect(passport).toBeFocused();
+  // A series without its letter is refused; typed on a Russian layout it still
+  // finds the profile.
   await passport.fill('12345678');
   await passport.press('Enter');
   await expect(identify.locator('.field__error')).toContainText('Буква серии');
@@ -1092,25 +1116,28 @@ test('TSON identification asks the registry first and branches on the answer', a
   await expect(identify.getByRole('tab')).toHaveText(['QR-код', 'IMZO', 'SMS']);
 
   // «Изменить» keeps what was typed — one wrong digit must not cost the whole
-  // value — and each search type keeps its own: the phone typed earlier is back.
+  // value — and each search type keeps its own.
   await identify.getByRole('button', { name: 'Изменить' }).click();
   await expect(passport).toHaveValue('A 12 345 678');
-  await identify.getByRole('tab', { name: 'Телефон' }).click();
-  await expect(lookup).toHaveValue('90 555 00 01');
-  await lookup.press('Enter');
+  await identify.getByRole('tab', { name: 'ИНН' }).click();
+  await inn.fill('555000111');
+  await identify.getByRole('tab', { name: 'Паспорт' }).click();
+  await expect(passport).toHaveValue('A 12 345 678');
+
+  // Unknown person: the card names the three registration steps before they start.
+  await passport.fill('A93240902');
+  await passport.press('Enter');
+  await expect(identify.locator('.s-identify__result-title')).toHaveText('Профиля нет');
+  await expect(identify.locator('.s-identify__plan-title')).toHaveText(['Телефон', 'Паспорт', 'Лицо']);
+  const planNumbers = await identify.locator('.s-identify__plan li').evaluateAll((items) =>
+    items.map((item) => getComputedStyle(item, '::before').content));
+  expect(planNumbers).toEqual(['counter(plan)', 'counter(plan)', 'counter(plan)']);
   await identify.getByRole('button', { name: 'Начать регистрацию' }).click();
   await expect(page).toHaveURL(/#\/enroll/);
 
-  const gate = page.locator('.s-enroll__gate:not([hidden])');
-  await gate.getByRole('button', { name: 'Отправить код' }).click();
-  const codeCells = gate.locator('.otp__cell');
-  await expect(codeCells.first()).toBeVisible();
-  for (let index = 0; index < 6; index += 1) await codeCells.nth(index).fill(String(index + 2));
-  const pages = page.locator('.s-enroll__page');
-  await pages.nth(0).click();
-  await expect(page.locator('[name="full"]')).not.toHaveValue('');
-  await pages.nth(1).click();
-  await expect(page.locator('[name="address"]')).not.toHaveValue('');
+  const gate = page.locator('.s-enroll__gate:visible');
+  await confirmPhone(gate, '905550001');
+  await scanPassport(page);
   await page.locator('.s-enroll__foot .btn--primary').click();
 
   // Face step: a mismatch offers a retry; only after the second one may the
@@ -1145,19 +1172,26 @@ test('TSON registration runs phone, passport, face and keeps its attestation abo
   await expect(page).toHaveURL(/#\/enroll/);
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
-  // Step 1 · phone. The number the lookup was made with arrives prefilled;
-  // only a confirmed code moves the stepper on.
+  // Step 1 · phone. An incomplete number is refused; only a confirmed code
+  // moves the stepper on.
   const stepper = page.locator('.s-enroll__stepper');
-  const gate = page.locator('.s-enroll__gate:not([hidden])');
+  const gate = page.locator('.s-enroll__gate:visible');
   await expect(stepper.locator('[aria-current="step"]')).toContainText('Телефон');
   await expect(page.locator('.s-enroll__foot')).toBeHidden();
-  await expect(gate.getByLabel('Номер телефона')).toHaveValue('+992 90 555 00 01');
+  await expect(gate.locator('.field__prefix')).toHaveText('+992');
+  await gate.getByLabel('Номер телефона').fill('90555');
   await gate.getByRole('button', { name: 'Отправить код' }).click();
-  const codeCells = gate.locator('.otp__cell');
-  await expect(codeCells.first()).toBeVisible();
-  for (let index = 0; index < 6; index += 1) await codeCells.nth(index).fill(String(index + 2));
+  await expect(gate.locator('.field__error')).toContainText('9 цифр');
+  await confirmPhone(gate, '905550001');
   await expect(stepper.locator('[aria-current="step"]')).toContainText('Паспорт');
   await expect(stepper.locator('.step--done')).toHaveCount(1);
+
+  // Step 2 · passport. Before the first scan there is only the scanner; the
+  // form with its action bar opens once there is something to check.
+  await expect(gate.locator('.scan-bed')).toBeVisible();
+  await expect(page.locator('[name="full"]')).toBeHidden();
+  await expect(page.locator('.s-enroll__foot')).toBeHidden();
+  await scanPassport(page);
 
   const actionBar = page.locator('.s-enroll__foot');
   await expect(actionBar).toBeVisible();
@@ -1187,12 +1221,6 @@ test('TSON registration runs phone, passport, face and keeps its attestation abo
   );
   expect(Math.abs(scrolledBottomGap)).toBeLessThanOrEqual(1);
   await screen.evaluate((element) => { element.scrollTop = 0; });
-
-  const pages = page.locator('.s-enroll__page');
-  await pages.nth(0).click();
-  await expect(page.locator('[name="full"]')).not.toHaveValue('');
-  await pages.nth(1).click();
-  await expect(page.locator('[name="address"]')).not.toHaveValue('');
 
   const warningBanner = page.locator('.s-enroll__banner .banner--warn');
   await expect(warningBanner).toBeVisible();
@@ -1229,12 +1257,15 @@ test('TSON registration runs phone, passport, face and keeps its attestation abo
       titleAlign: getComputedStyle(modal.querySelector('.modal__title')).textAlign,
       keyAlign: getComputedStyle(modal.querySelector('.def__key')).textAlign,
       valueAlign: getComputedStyle(modal.querySelector('.def__val')).textAlign,
+      scroll: modal.scrollHeight - modal.clientHeight,
       actions: Array.from(modal.querySelectorAll('.modal__foot .btn')).map((button) => {
         const rect = button.getBoundingClientRect();
         return { top: rect.top, height: rect.height, width: rect.width };
       }),
     };
   });
+  // Read aloud and signed in one look: nothing is under the fold at 1280 × 720.
+  expect(geometry.scroll).toBe(0);
   expect(geometry.labelWidth).toBeGreaterThan(200);
   expect(geometry.labelRight).toBeLessThanOrEqual(geometry.bodyRight + 1);
   expect(geometry.labelBottom).toBeLessThanOrEqual(geometry.footTop);

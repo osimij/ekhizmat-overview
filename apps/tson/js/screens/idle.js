@@ -7,18 +7,22 @@
    смены и номера заявлений. Паспорт и телефон появляются только у окна,
    после «Начать приём», и живут в сессии (§2.3).
 
-   Раскладка — рабочее место окна, а затем сводка смены:
+   Раскладка — итог смены строкой, затем рабочее место окна:
 
-     · «Очередь центра» и «Окно N» рядом. Это самое частое, что оператор
-       делает за день: выбрать талон, вызвать, начать приём, завершить,
-       вызвать следующего. Частота решает, что стоит первым (§2 шаг 1),
-       поэтому работа выше показателей.
      · Пять KPI — те же, что руководитель видит по окну в таблице «Окна и
-       операторы» (dashboard-center.js), и последние заявления.
+       операторы» (dashboard-center.js). Одна невысокая строка: её читают
+       взглядом, и работа под ней остаётся на первом экране.
+     · «Очередь центра» и «Окно N» рядом — выбрать талон, вызвать, начать
+       приём, завершить, вызвать следующего.
+     · Последние заявления и редкие инструменты.
 
    «Начать приём» больше не висит в шапке страницы само по себе: приём
    всегда начинается по конкретному вызванному талону, и кнопка живёт в
    панели окна рядом с ним (design-guide §3 «Workstation queue»).
+
+   «Зарегистрировать в IMZO» — в шапке, потому что это единственное действие
+   главной, которому талон не нужен: человек пришёл за профилем, а не за
+   услугой. Вторичная кнопка: главное действие экрана — вызвать талон.
 
    Какие кнопки есть у талона и почему какая-то недоступна, решает сервер
    очереди (mock/api.js → queue): экран рисует присланный набор.
@@ -63,12 +67,18 @@ export function renderIdle(host) {
   const queueNow = h('p', { class: 'small ink-2 s-queue__now' });
   const queueBody = h('div', { class: 'panel s-queue__body' });
   const windowPanel = h('section', { class: 'panel s-window', 'aria-labelledby': 's-window-title' });
-  const body = h('div', { class: 's-idle__body' }, skeletonStats());
+  const kpis = h('div', { class: 's-idle__body' }, skeletonKpis());
+  const recent = h('div', { class: 's-idle__body s-idle__main' }, skeletonRecent(), idleTools());
 
   mount(host,
     h('div', { class: 'canvas s-idle' },
       h('header', { class: 's-idle__head' },
-        h('h1', { class: 'page-title' }, t('desk.shift'))),
+        h('h1', { class: 'page-title' }, t('desk.shift')),
+        h('button', {
+          class: 'btn btn--secondary s-idle__register', type: 'button',
+          onClick: () => dispatch('REGISTER'),
+        }, icon('user-add', { size: 20 }), t('desk.register'))),
+      kpis,
       h('div', { class: 's-idle__work' },
         h('section', { class: 's-queue', 'aria-labelledby': 's-queue-title' },
           h('div', { class: 's-queue__head' },
@@ -78,7 +88,7 @@ export function renderIdle(host) {
             zonePicker),
           queueBody),
         windowPanel),
-      body));
+      recent));
 
   draw();
   loadQueue({ hard: true });
@@ -140,20 +150,27 @@ export function renderIdle(host) {
     const s = await shift.stats(win);
     if (dead || version !== statsSeq) return;
     if (!s.visits && !s.recent.length) {
-      mount(body, idleMain(null, h('section', { class: 'panel s-idle__blank', role: 'status' },
+      // Смена только началась: пять нулей ничего не говорят, а объяснение,
+      // почему их пока нет, стоит под работой, а не вместо неё.
+      kpis.hidden = true;
+      kpis.replaceChildren();
+      mount(recent, h('section', { class: 'panel s-idle__blank', role: 'status' },
         scene('account-appointment'),
         h('div', { class: 'stack g-1' }, h('h2', { class: 'h3' }, t('desk.noSessions')),
-          h('p', { class: 'small ink-2' }, t('desk.noSessionsHint'))))));
+          h('p', { class: 'small ink-2' }, t('desk.noSessionsHint')))),
+        idleTools());
       return;
     }
     const avg = fmtMinutes(s.avgMin);
-    mount(body, idleMain(
+    kpis.hidden = false;
+    mount(kpis,
       h('section', { class: 'dashboard-kpis s-idle__kpis', 'aria-label': t('idle.today') },
         kpi(String(s.visits), t('stats.visits'), 'users', 'blue'),
         kpi(String(s.applications), t('stats.applications'), 'doc', 'violet'),
         kpi(String(s.consultations), t('stats.consultations'), 'chat', 'teal'),
-        kpi(String(s.issued), t('stats.issued'), 'cat-cert', 'green'),
-        kpi(avg.value, t('stats.avg'), 'clock', 'amber', avg.unit)),
+        kpi(String(s.issued), t('stats.issued'), 'doc-check', 'green'),
+        kpi(avg.value, t('stats.avg'), 'clock', 'amber', avg.unit)));
+    mount(recent,
       recentPanel(
         s.recent.length
           ? recentList(s.recent.map(r =>
@@ -166,7 +183,8 @@ export function renderIdle(host) {
           : h('div', { class: 's-idle__blank', role: 'status' },
               scene('account-my-applications'),
               h('div', { class: 'stack g-1' }, h('p', {}, t('idle.noRecent')),
-                h('p', { class: 'small ink-2' }, t('desk.noCasesHint')))))));
+                h('p', { class: 'small ink-2' }, t('desk.noCasesHint'))))),
+      idleTools());
   }
 
   /* ---------- действия ---------- */
@@ -186,7 +204,6 @@ export function renderIdle(host) {
     // понадобится новый. Разрушающее — значит, с подтверждением (P5).
     if (a.id === 'noShow') {
       return confirmDanger({
-        className: 's-queue__absent',
         title: t('queue.noShow.title', { no: tk.no }),
         body: h('p', {}, t('queue.noShow.body')),
         confirmText: t('queue.act.noShow'),
@@ -481,13 +498,6 @@ function say(text) {
   if (live) live.textContent = text;
 }
 
-function idleMain(kpis, recent) {
-  return h('div', { class: 's-idle__main' },
-    kpis,
-    recent,
-    idleTools());
-}
-
 function recentPanel(content) {
   return h('section', { class: 'panel s-idle__recent' },
     h('h2', { class: 'h3 panel__title' }, t('idle.recent')),
@@ -511,7 +521,7 @@ function recentList(nodes) {
   return h('div', { class: 's-idle__recent-list' }, ...nodes);
 }
 
-/* §6/S1 — обе кнопки ведут в реальные экраны (Д-09). В ряд под KPI:
+/* §6/S1 — обе кнопки ведут в реальные экраны (Д-09). Последней строкой:
    редкие инструменты не конкурируют с работой окна. */
 function idleTools() {
   return h('div', { class: 'row g-2 s-idle__tools' },
@@ -579,11 +589,13 @@ function kpi(value, label, iconName, tone, unit = null) {
     icon(iconName, { cls: `s-idle__kpi-icon s-idle__kpi-icon--${tone}` }));
 }
 
-function skeletonStats() {
-  return idleMain(
-    h('div', { class: 'dashboard-kpis s-idle__kpis' },
-      ...Array.from({ length: 5 }, () => h('div', { class: 'skel skel--card' }))),
-    recentPanel(recentList(
-      Array.from({ length: 10 }, () =>
-        h('div', { class: 's-idle__recent-row' }, h('div', { class: 'skel skel--line' }))))));
+function skeletonKpis() {
+  return h('div', { class: 'dashboard-kpis s-idle__kpis' },
+    ...Array.from({ length: 5 }, () => h('div', { class: 'skel skel--card' })));
+}
+
+function skeletonRecent() {
+  return recentPanel(recentList(
+    Array.from({ length: 10 }, () =>
+      h('div', { class: 's-idle__recent-row' }, h('div', { class: 'skel skel--line' })))));
 }

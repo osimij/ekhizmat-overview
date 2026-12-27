@@ -45,7 +45,8 @@ test('TSON wipes citizen data from memory, DOM, storage and URL when a visit end
   await expect(demo).toBeVisible();
   await demo.getByRole('button', { name: 'Начать приём' }).click();
   await demo.getByRole('button', { name: 'Идентифицирован (push)' }).click();
-  await demo.getByRole('button', { name: 'Согласие: подтвердить' }).click();
+  await demo.getByRole('button', { name: 'Подтвердить согласие' }).click();
+  await demo.locator('summary', { hasText: 'Общее' }).click();
   await expect(demo.getByText('SESSION', { exact: true })).toBeVisible();
   await demo.getByRole('button', { name: 'Завершить приём' }).click();
   await expect(demo.getByText('IDLE', { exact: true })).toBeVisible();

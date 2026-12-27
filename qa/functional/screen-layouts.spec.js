@@ -588,6 +588,13 @@ test('Service result settings expose the delivery choices and document template 
   await expect(page.getByRole('link',{name:'Открыть шаблоны'})).toHaveAttribute('href','/admin/document-templates');
 });
 
+test('TSON catalogue drawer fits the workstation minimum', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/tson/?state=service&lang=ru&theme=light');
+  await expectLayerFits(page, page.locator('.drawer'));
+  await expect(page.locator('.s-drawer__cta')).toBeVisible();
+});
+
 test('TSON session catalog, citizen data, form, documents, and result remain readable', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/tson/?dev=1&lang=ru&theme=light');
@@ -683,13 +690,17 @@ test('TSON session catalog, citizen data, form, documents, and result remain rea
   expect(kpiCentered.valueFirst).toBe(true);
   expect(kpiCentered.centered).toBe(true);
 
+  // A027 is a family certificate: its service needs access beyond the base set.
+  await page.locator('.s-queue [role="option"]', { hasText: 'A027' }).click();
+  await page.locator('[data-action=call]').click();
+  await page.locator('[data-action=start]').click();
+  await expect(page.locator('.topbar__no')).toHaveText('Талон A027');
   await page.keyboard.press('`');
   const demo = page.locator('.demo');
   await expect(demo).toBeVisible();
-  await demo.getByRole('button', { name: 'Начать приём', exact: true }).click();
   await demo.getByRole('button', { name: 'Идентифицирован (push)', exact: true }).click();
-  await demo.getByRole('button', { name: 'Согласие: подтвердить', exact: true }).click();
-  await expect(page.locator('.s-catalog')).toBeVisible();
+  await demo.getByRole('button', { name: 'Подтвердить согласие', exact: true }).click();
+  await expect(page.locator('.s-service')).toBeVisible();
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expectPageFits(page);
 
@@ -697,11 +708,10 @@ test('TSON session catalog, citizen data, form, documents, and result remain rea
   await expect(page.locator('.s-data')).toBeVisible();
   await expectPageFits(page);
   await page.locator('.s-data__head .btn').click();
-  await expect(page.locator('.s-catalog')).toBeVisible();
+  await expect(page.locator('.s-service')).toBeVisible();
 
-  await page.locator('.s-catalog__freq').first().click();
-  await expectLayerFits(page, page.locator('.drawer'));
-  await page.locator('.s-drawer__cta').click();
+  // The ticket's service is the only one offered; the missing access is asked first.
+  await page.locator('.s-service .btn--primary').click();
   await expectLayerFits(page, page.locator('.ekh-dialog'));
   await page.locator('.s-scope__foot .btn--primary').click();
   await page.keyboard.press('`');

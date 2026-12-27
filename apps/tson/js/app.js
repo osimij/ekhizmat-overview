@@ -53,7 +53,15 @@ let teardown = () => {};
 let demo;
 let mounted = { route: null, locked: false };
 
+/* ?state=<id> открывает экран сразу в нужном состоянии (states.js). Пока к нему
+   не прикоснулись, это показ, а не смена: снимок рабочего места не читаем и не
+   пишем, простоя не считаем. Во фрейме страницы /tson/states/ показ не
+   кончается — у всех фреймов вкладки один sessionStorage. */
+const stateId = new URLSearchParams(location.search).get('state');
+let staged = !!stateId;
+
 function persistArm() {
+  if (staged) return;
   const st = getState();
   if (!st.operator || st.app === ST.AUTH || st.app === ST.SETUP) {
     if (st.app === ST.AUTH) clearArm();
@@ -77,14 +85,16 @@ function restoreArm() {
 }
 
 async function boot() {
-  bindHardReloadReset();
-  await initI18n();
-  await preloadTsons();
-  restoreArm();
-
+  // До первого await: кнопка демо-строки появляется раньше словаря, и нажатие
+  // на неё уходило бы в пустоту.
   demo = new URLSearchParams(location.search).get('dev') === '1'
     ? initDemo()
     : { redraw() {} };
+  bindHardReloadReset();
+  await initI18n();
+  await preloadTsons();
+  if (!staged) restoreArm();
+
   bindHotkeys();
   addEventListener('ekh:tson-role', () => renderTopbar(document.getElementById('topbar')));
   addEventListener('hashchange', persistArm);
@@ -93,7 +103,7 @@ async function boot() {
   translateStatic();
   // Сначала убираем старые слои, затем часы могут открыть уведомление об истечении.
   subscribe((st, event) => {
-    if (['LOCK', 'END_CONFIRMED', 'REVOKED', 'TTL_0', 'CHANGE_SERVICE', 'RESET', 'CANCEL'].includes(event)) clearLayers();
+    if (['LOCK', 'END_CONFIRMED', 'REVOKED', 'TTL_0', 'CHANGE_SERVICE', 'GUEST_LEAVE', 'RESET', 'CANCEL', 'REGISTERED'].includes(event)) clearLayers();
     if (st.app === ST.LOCKED && ['TTL_0', 'REVOKED'].includes(event)) {
       teardown();
       teardown = () => {};
@@ -133,6 +143,7 @@ async function boot() {
   renderTopbar(document.getElementById('topbar'));
   startRouter(renderRoute);
   persistArm();
+  demo.redraw();             // панель могли открыть, пока грузился словарь
 }
 
 /* ---------- рендер экрана по роуту ----------
@@ -239,6 +250,7 @@ function watchIdle() {
 
   setInterval(() => {
     const st = getState();
+    if (staged) { touch(); return; }
     if (st.app === ST.AUTH || st.app === ST.SETUP || st.app === ST.LOCKED) return;
     // Ускорение таймеров из демо-панели касается и автоблокировки —
     // иначе её нельзя показать стейкхолдеру, не сидя три минуты молча.
@@ -300,4 +312,21 @@ function fatal(err) {
   document.body.append(box);
 }
 
-boot().catch(fatal);
+/* Состояние оживили — дальше обычная работа, и обновление страницы не должно
+   возвращать в показ. */
+function leaveStage() {
+  if (window !== window.parent) return;
+  staged = false;
+  const url = new URL(location.href);
+  url.searchParams.delete('state');
+  history.replaceState(null, '', url);
+  persistArm();
+  demo.redraw();
+}
+
+(stateId
+  ? import('./state-runner.js')
+      .then(({ openState }) => openState(stateId, boot, { onTouch: leaveStage }))
+      .then(() => demo.redraw())
+  : boot()
+).catch(fatal);

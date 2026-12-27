@@ -13,17 +13,9 @@ import { setCenterContext, setRole, ROLE } from '../role.js';
 
 const PERIODS = ['week', 'month'];
 
-/* Календарная неделя, пн→вс, а не «сегодня минус шесть». 5 января 2026 —
-   понедельник; Intl даёт короткие имена на текущем языке без словаря.
-   Первая буква заглавная — это sentence case ярлыка, не uppercase (§1). */
-function weekdaysMonSun() {
-  const lang = document.documentElement.lang || 'ru';
-  const fmt = new Intl.DateTimeFormat(lang, { weekday: 'short' });
-  return Array.from({ length: 7 }, (_, i) => {
-    const raw = fmt.format(new Date(2026, 0, 5 + i)).replace(/\.$/, '');
-    return raw ? raw.charAt(0).toLocaleUpperCase(lang) + raw.slice(1) : raw;
-  });
-}
+/* Календарная неделя, пн→вс, а не «сегодня минус шесть». Имена из словаря:
+   таджикского в Intl у Chrome нет, и дни печатались по-английски. */
+const weekdaysMonSun = () => t('dash.network.weekdays').split('|');
 
 /* Как и на панели центра: период и регион — не персональные данные, и адрес
    вправе их помнить (§7). Всё, что не из белого списка, игнорируется. */

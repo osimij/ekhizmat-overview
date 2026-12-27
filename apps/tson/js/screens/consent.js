@@ -17,6 +17,7 @@ import { t, errText, serviceTitle } from '../i18n.js';
 import { dispatch, getState, subscribe } from '../store.js';
 import { consent, sim } from '../mock/api.js';
 import { countdown } from '../clock.js';
+import { SCOPE_ICON } from '../scope.js';
 import { SCOPES, SERVICE } from '../mock/data.js';
 
 /* Пороги кольца для 120-секундного согласия. У сессии пороги заданы в §3.2
@@ -216,11 +217,10 @@ export function renderConsent(host) {
 
 /* «БУДЕТ ДОСТУПНО ОПЕРАТОРУ» — не данные, а список того, что откроется. */
 function scopeList(ids, service) {
-  const icons = { profile: 'user', documents: 'doc', address: 'pin', family: 'users', vehicles: 'cat-transport', income: 'wallet' };
   return h('section', { class: 's-consent__scopes' },
     service ? h('h2', { class: 'h3' }, serviceTitle(service)) : null,
     h('p', { class: 's-consent__label' }, t('consent.willBeAvailable')),
     h('ul', {}, ...ids.map(id => h('li', {},
-      icon(icons[id] || 'doc', { size: 20 }),
+      icon(SCOPE_ICON[id] || 'doc', { size: 20 }),
       h('span', {}, SCOPES[id] ? t(`consent.scope.${id}`) : id)))));
 }

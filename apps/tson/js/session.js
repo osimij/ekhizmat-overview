@@ -71,11 +71,11 @@ export function startSessionClock(onTick) {
 
   subscribe((st, event) => {
     if (event === 'GRANTED' || event === 'GUEST') begin();
-    if (event === 'CHANGE_SERVICE') {
+    if (event === 'CHANGE_SERVICE' || event === 'GUEST_LEAVE') {
       stop();
       consent.clear();
     }
-    if (event === 'CANCEL' || event === 'RESET') { stop(); api.end(); }
+    if (event === 'CANCEL' || event === 'REGISTERED' || event === 'RESET') { stop(); api.end(); }
     if (event === 'END_CONFIRMED' || event === 'TTL_0' || event === 'REVOKED') finish(event);
     // Замок сняли — показываем то, что случилось, пока он был заперт (Д-05).
     if (event === 'UNLOCK') flushDeferred();

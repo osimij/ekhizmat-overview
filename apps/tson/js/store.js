@@ -30,14 +30,18 @@ export const STEP = {
 /* ---------- таблица переходов ----------
    IDENTIFY → CHOOSE → CONSENT_WAIT → SESSION. Демо может запросить
    базовый доступ (ID_SENT) без выбранной услуги для проверки каталога.
-   ENROLL возвращает на поиск: регистрация сама по себе доступа не даёт. */
+   ENROLL возвращает на поиск: регистрация сама по себе доступа не даёт.
+
+   REGISTER — та же регистрация, но с главной смены и без талона: человеку
+   нужен только профиль в IMZO, услуги он сегодня не оформляет. Приёма нет,
+   поэтому и возвращается она (REGISTERED) на главную, а не на поиск. */
 const TRANSITIONS = {
   [ST.AUTH]:         { MFA_OK: ST.SETUP },
   [ST.SETUP]:        { BIND_OK: ST.IDLE },
-  [ST.IDLE]:         { START: ST.IDENTIFY },
+  [ST.IDLE]:         { START: ST.IDENTIFY, REGISTER: ST.ENROLL },
   [ST.IDENTIFY]:     { VERIFY: ST.CHOOSE, ID_SENT: ST.CONSENT_WAIT, NOT_REGISTERED: ST.ENROLL, GUEST: ST.SESSION, CANCEL: ST.IDLE },
 
-  [ST.ENROLL]:       { ENROLLED: ST.IDENTIFY, CANCEL: ST.IDLE },
+  [ST.ENROLL]:       { ENROLLED: ST.IDENTIFY, REGISTERED: ST.IDLE, CANCEL: ST.IDLE },
   [ST.CHOOSE]:       { ID_SENT: ST.CONSENT_WAIT, CANCEL: ST.IDLE },
   [ST.CONSENT_WAIT]: {
     GRANTED: ST.SESSION,
@@ -48,6 +52,7 @@ const TRANSITIONS = {
   },
   [ST.SESSION]: {
     CHANGE_SERVICE: ST.CHOOSE,
+    GUEST_LEAVE:   ST.IDENTIFY, // гость решил войти: тот же талон, снова поиск профиля
     END_CONFIRMED: ST.IDLE,
     TTL_0:         ST.IDLE,
     REVOKED:       ST.IDLE,     // отзыв согласия гражданином (§7)
@@ -86,7 +91,7 @@ const GLOBAL = { LOCK: ST.LOCKED };
    рабочего места. Событие же говорит само за себя: «приём завершён»,
    «время вышло», «согласие отозвано», «отмена» — после любого из них данных
    в памяти быть не должно, куда бы ни пришла машина. */
-const WIPES = new Set(['END_CONFIRMED', 'TTL_0', 'REVOKED', 'CANCEL']);
+const WIPES = new Set(['END_CONFIRMED', 'TTL_0', 'REVOKED', 'CANCEL', 'REGISTERED']);
 
 /* ---------- начальное состояние ----------
    Холодный старт и жёсткий рефреш (Cmd+Shift+R) — AUTH. Обычный F5
@@ -278,6 +283,12 @@ function reduce(event, p, from, to) {
       state.ticket = p.ticket || null;
       break;
 
+    case 'REGISTER':
+      // desk — регистрация начата с главной: талона нет, номер ещё не спрашивали.
+      state.ticket = null;
+      state.identify = { registered: false, desk: true };
+      break;
+
     case 'ENROLLED':
       state.identify = { registered: true };
       break;
@@ -286,7 +297,9 @@ function reduce(event, p, from, to) {
       const { method, maskedName } = state.identify;
       wipe();
       state.step = null;
-      state.identify = { method, maskedName };
+      // changing — услугу меняют намеренно: шаг «Услуга» откроет каталог, а
+      // не услугу из талона (screens/catalog.js).
+      state.identify = { method, maskedName, changing: true };
       break;
     }
 
@@ -305,11 +318,9 @@ function reduce(event, p, from, to) {
     case 'RETRY':   state.consent = { ...state.consent, status: 'waiting', requestedAt: Date.now() }; break;
 
     case 'NOT_REGISTERED':
-      // Поиск не нашёл профиля — дальше регистрация (§6/S2b). В памяти нет
-      // ничего о человеке, кроме номера, который оператор сам набрал в поиске
-      // (пусто, если искали по паспорту). Номер ещё НЕ подтверждён: это первый
-      // из трёх шагов регистрации, и делает его экран S2b.
-      state.identify = { ...state.identify, registered: false, phone: p.phone || '' };
+      // Поиск не нашёл профиля — дальше регистрация (§6/S2b). О человеке в
+      // памяти нет ничего: телефон спросит и подтвердит её первый шаг.
+      state.identify = { ...state.identify, registered: false };
       state.consent = null;
       break;
 
@@ -324,6 +335,13 @@ function reduce(event, p, from, to) {
         service:null, draft:null, docs:{}, application:null, enrolled:null,
       };
       state.step = STEP.CATALOG;
+      break;
+
+    case 'GUEST_LEAVE':
+      // Талон тот же, приём продолжается: стираем только гостевую сессию.
+      wipe();
+      state.step = null;
+      state.identify = { method: null, maskedName: null };
       break;
 
     case 'GRANTED':
@@ -373,6 +391,7 @@ function reduce(event, p, from, to) {
       if (from === ST.LOCKED) state.lockedFrom = ST.IDLE;
       break;
 
+    case 'REGISTERED':
     case 'CANCEL':
       state.ticket = null;
       state.identify = null;

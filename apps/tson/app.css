@@ -309,6 +309,7 @@ table { border-collapse: collapse; border-spacing: 0; }
 .btn--loading {
   position: relative;
   pointer-events: none;
+  -webkit-text-fill-color: transparent;   /* подпись без обёртки; currentColor нужен спиннеру */
 }
 .btn--loading > * { visibility: hidden; }
 .btn--loading::after {
@@ -650,8 +651,8 @@ button.chip:focus-visible {
 .step--done .step__label { color: var(--ink-2); }
 .step--done .step__dot .icon { width: 16px; height: 16px; }
 
-/* Пройденные шаги кликабельны (назад), будущие — disabled (§3.2). */
-.step--todo { opacity: 0.5; }
+/* Пройденные шаги кликабельны (назад), будущие — disabled (§3.2). Будущий шаг
+   тише цветом, а не прозрачностью: его подпись всё ещё читают (§9). */
 button.step { cursor: pointer; border-radius: var(--r-pill); corner-shape:round; }
 button.step:disabled { cursor: default; }
 button.step:focus-visible {
@@ -736,72 +737,39 @@ button.step:focus-visible {
 .qr__code.is-loading { opacity: 0.35; }
 .qr__caption { font-size: var(--fs-13); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
-/* Внутри карточки ворот — без своей панели: рамка в рамке (§5). */
-.qr--embed {
-  width: 100%;
-  padding: 0;
-  background: none;
-  border: none;
-}
 
 /* ============================================================
-   5.3 Face ID — плитка распознавания лица (S2 вход · S2b захват)
-   Одна и та же плитка на двух экранах: на S2 гражданин входит по лицу, на
-   S2b его лицо снимают в реестр. Жест один — пунктирный штрих по периметру
-   (design-system `.facescan`, design-guide §3 live-scan). Здесь только
-   геометрия АРМ: 240×240 у окна, 200×200 в модале, embed без своей панели.
+   5.3 Сверка лица (S2 вход без телефона · S2b шаг «лицо»)
+   Одна сверка на двух экранах (js/face-scan.js): голова тонкой линией,
+   под ней статус и подсказка. Класс состояния на плитке
+   (`facescan--scanning/success/error`) — общий язык с порталом, а рисунок
+   свой: цвет состояния приходит в `--scan`.
    ============================================================ */
 .facescan {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--s-4);
-  padding: var(--s-6);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  width: max-content;
+  text-align: center;
 }
-.facescan__frame {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 240px; height: 240px;
-  border-radius: var(--r-l);
-  background: var(--field);
-  color: var(--ink-faint);
-}
-.facescan__caption { font-size: var(--fs-13); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.facescan--embed { width: 100%; padding: 0; background: none; border: none; }
+.facescan__caption { font-size: var(--fs-15); line-height: 1.45; color: var(--ink-2); }
 
-/* Внутри карточки ворот (S2 · сверка без телефона, S2b · шаг «лицо») плитка
-   без своей панели: она уже в карточке, вторая рамка была бы рамкой в рамке. */
-.facescan--embed {
-  width: 100%;
-  padding: 0;
-  background: none;
-  border: none;
+.face-scan {
+  --scan: var(--blue-ink);
+  position: relative;
+  width: var(--face-scan, 240px);
+  aspect-ratio: 1;
 }
-/* 200, а не 240: в карточке ворот рамка делит высоту с итогом, банером и
-   действием, и на 1280×720 «Зарегистрировать» уезжал под сгиб. Тот же размер,
-   что у общего `.facescan--modal`. */
-.facescan--embed .facescan__frame { width: 200px; height: 200px; }
-/* Совпало / не совпало — общие состояния `.facescan--success` и
-   `.facescan--error` из design-system (patterns.css); здесь их не
-   переопределяем (§1, правило 10). */
+.face-scan[data-state="success"] { --scan: var(--green-ink); }
+.face-scan[data-state="error"] { --scan: var(--red-ink); }
+.face-scan[data-state="manual"] { --scan: var(--ink-2); }
+.face-scan__art { display: block; width: 100%; height: 100%; }
 
 /* ============================================================
    Управленческие панели (#/dashboard-center, #/dashboard-leadership)
    ============================================================ */
-/* Запасной путь «принять как гостя»: тихая строка под формой метода, а не
-   вторая обведённая карточка. Ворота задают один вопрос, и рамка вокруг
-   альтернативы делала из подсказки конкурирующее предложение (§3.3). */
-.guest-identify{
-  display:flex;align-items:center;flex-wrap:wrap;gap:var(--s-3);
-  width:100%;
-  padding-top:var(--s-4);
-  text-align:left;
-}
-.guest-identify .audience-badge svg,.srv-row .audience-badge svg,.drawer .audience-badge svg,.sessionbar .audience-badge svg{width:14px;height:14px}
+.srv-row .audience-badge svg,.drawer .audience-badge svg,.sessionbar .audience-badge svg{width:14px;height:14px}
 .dashboard{display:grid;gap:var(--s-6);padding-block:var(--role-top-inset) var(--s-10)}
 .dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-6);margin-bottom:calc(var(--s-5) + var(--s-1) / 2)}
 /* Title + subtitle read as one header block (§5: tighter within a pair). */
@@ -1000,12 +968,11 @@ button.step:focus-visible {
 @media(max-width:1100px){.dashboard-head{align-items:flex-start;flex-direction:column}.queue-grid{grid-template-columns:1fr}.dashboard-kpis{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.queue-card,.data-row,.alert-row{transition:none}.queue-card:active{transform:none}}
 
-/* Ожидание подтверждения push (§6/S2): колокол «дышит» рядом с текстом. */
-.s-identify__waiting { align-items: center; color: var(--ink-2); }
-.s-identify__waiting .icon { color: var(--blue); animation: facepulse 1.4s var(--ease) infinite; }
+/* Ожидание подтверждения push (§6/S2): колокол «дышит» над текстом. */
+.s-identify__body .ekh-ill.is-waiting { animation: facepulse 1.4s var(--ease) infinite; }
 @keyframes facepulse { 50% { opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) {
-  .s-identify__waiting .icon { animation: none; }
+  .s-identify__body .ekh-ill.is-waiting { animation: none; }
 }
 
 /* ============================================================
@@ -1055,8 +1022,8 @@ button.step:focus-visible {
 /* ============================================================
    5.3 Модал
    Скин — общий `.ekh-dialog` / `.ekh-dialog-backdrop`
-   (design-system/css/patterns.css): 480 (confirm) / 640 (--wide, запрос
-   скоупа), --r-xl, подложка --overlay, вход и выход анимирует общий слой.
+   (design-system/css/patterns.css), --compact: радиус и поля по 24;
+   480 (confirm) / 640 (--wide, запрос скоупа), подложка --overlay, вход и выход анимирует общий слой.
    Здесь остаётся только композиция шапки/тела/подвала, которой у общего
    диалога нет: у него своя шапка с крестиком, а у АРМ — заголовок, текст и
    ряд действий. Своего `.overlay`/`.modal` у приложения больше нет: под этими
@@ -1066,7 +1033,7 @@ button.step:focus-visible {
 @keyframes pop { from { opacity: 0; transform: scale(0.98); } }
 @keyframes fade { from { opacity: 0; } }
 
-.modal__title  { font-size: var(--fs-20); line-height: 1.3; font-weight: var(--weight-semibold); margin-bottom: var(--s-3); text-wrap: balance; }
+.modal__title  { font-size: var(--fs-20); line-height: 1.3; font-weight: var(--weight-semibold); margin-bottom: var(--s-2); text-wrap: balance; }
 .modal__body   { color: var(--ink-2); }
 /* Главное действие справа — рука оператора всегда там (P2). */
 .modal__foot {
@@ -1074,23 +1041,30 @@ button.step:focus-visible {
   align-items: center;
   justify-content: flex-end;
   gap: var(--s-3);
-  margin-top: var(--s-6);
+  margin-top: var(--s-5);
 }
+.modal__foot:empty { display: none; }   /* действия внутри тела: без пустой полосы снизу */
 
 /* Registration is a verification task, so its summary follows one stable
    reading axis instead of centring every label and value independently. */
 .s-enroll-confirm__summary .def__row {
   display: grid;
-  grid-template-columns: minmax(132px, 160px) minmax(0, 1fr);
+  grid-template-columns: minmax(132px, 148px) minmax(0, 1fr);
   align-items: baseline;
+  padding-block: var(--confirm-row);
 }
+.s-enroll-confirm__summary .def__row:first-child { padding-top: 0; }
+.s-enroll-confirm__summary .def__row:last-child { padding-bottom: 0; }
 .s-enroll-confirm__summary .def__key { width: auto; text-align: left; }
 .s-enroll-confirm__summary .def__val {
+  color: var(--ink);
   text-align: left;
   overflow-wrap: anywhere;
 }
 .s-enroll-confirm .check {
   width: 100%;
+  gap: var(--s-3);
+  color: var(--ink);
   align-items: flex-start;
   line-height: 1.45;
   text-align: left;
@@ -1101,12 +1075,30 @@ button.step:focus-visible {
   min-width: 0;
 }
 
+/* Окно подписи читают целиком и сразу: список вслух, галочка и обе кнопки
+   стоят на одном экране без прокрутки. Поэтому оно шире обычного, строки
+   плотнее, а на низком экране поля ужимаются ещё на ступень. */
+.ekh-dialog.s-enroll-confirm {
+  --confirm-row: var(--s-2);
+  --confirm-gap: var(--s-4);
+  width: min(100%, var(--w-form));
+  max-height: calc(100dvh - 2 * var(--s-5));
+}
+.s-enroll-confirm .modal__title { margin-bottom: var(--confirm-gap); }
+.s-enroll-confirm .modal__body > .stack { gap: var(--confirm-gap); }
+.s-enroll-confirm__consent.stack { gap: var(--s-2); }
+.s-enroll-confirm__consent .check-list { gap: var(--s-1); }
+@media (max-height: 800px) {
+  .ekh-dialog.s-enroll-confirm { --confirm-row: 6px; --confirm-gap: var(--s-3); padding-block: var(--s-5); }
+  .s-enroll-confirm .modal__foot { margin-top: var(--s-4); }
+}
+
 /* Согласие живёт в подтверждении, а не панелью под формой: оператор читает
    список вслух ровно в этот момент, а на экране он повторял бы ту же сводку
    второй раз (design-guide §10.6). Отделено хайрлайном, а не второй карточкой:
    одна граница на смысловой уровень (§5). */
 .s-enroll-confirm__consent {
-  padding-top: var(--s-4);
+  padding-top: var(--confirm-gap);
   border-top: 1px solid var(--line-in);
 }
 .s-enroll-confirm__consent-title {
@@ -1709,7 +1701,29 @@ button.step:focus-visible {
 .topbar__brand { display: flex; align-items: center; gap: var(--s-2); }
 .topbar__brand .review-badge { font-weight: var(--weight-regular); }
 .topbar__bind { color: var(--ink-2); }
+/* В приёме окно не сменить, но его название остаётся сведением, а не бледнеет. */
+.topbar__bind:disabled { opacity: 1; }
 .topbar .topbar__operator { color: var(--ink); }
+.topbar > :not(.topbar__ticket, .spacer) { flex: none; }
+.topbar__rule { width: 1px; height: 20px; background: var(--control-line); }
+/* Талон приёма — на одном месте во всех шагах. Номер на ступень весомее
+   подписи; уступает место длинная услуга, целиком она в title и доступном имени. */
+.topbar__ticket {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  min-width: 0;
+  margin-inline-start: var(--s-1);
+}
+.topbar__no { flex: none; white-space: nowrap; }
+.topbar__no b { font-weight: var(--weight-semibold); }
+.topbar__svc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
 
 /* On the flat Figma login canvas only the pre-login preferences control
    remains from the shell. The product brand belongs to the gate itself.
@@ -1761,37 +1775,15 @@ button.step:focus-visible {
   gap: var(--s-3);
   height: var(--h-sessionbar);
   flex: none;
-  padding-inline: var(--s-6);
+  /* Те же края, что у шапки над полосой и у экрана под ней. */
+  padding-inline: calc(max(0px, (100% - var(--w-canvas)) / 2) + var(--s-6));
   background: color-mix(in srgb, var(--blue-tint) 42%, var(--panel));
   color: var(--blue-ink);
   border-bottom: 1px solid var(--line);
 }
-.sessionbar__who { font-weight: var(--weight-medium); }
+.sessionbar__who { font-weight: var(--weight-medium); white-space: nowrap; }
+.sessionbar > .tnum { flex: none; white-space: nowrap; }   /* ИНН и таймер не рвутся: уступает название услуги */
 .sessionbar__timer { font-size: var(--fs-15); font-weight: var(--weight-medium); }
-/* Талон приёма — первым слева во всех шагах. Номер на ступень весомее
-   подписи; длинная услуга обрезается, целиком она в title и доступном имени. */
-.sessionbar__ticket {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--s-2);
-  min-width: 0;
-  max-width: 40%;
-}
-.sessionbar__no { flex: none; white-space: nowrap; }
-.sessionbar__no b { font-weight: var(--weight-semibold); }
-.sessionbar__svc {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sessionbar__rule { flex: none; width: 1px; height: 20px; background: var(--line); }
-/* До согласия в полосе только талон: данных гражданина нет, и синего тона
-   сессии тоже нет — он появляется вместе с ними. */
-.sessionbar--pre { background: var(--panel); color: var(--ink); }
-.sessionbar--pre .sessionbar__ticket { max-width: none; }
-.sessionbar--pre .sessionbar__svc { color: var(--ink-2); }
-
 /* Пороги TTL (§3.2): >5:00 обычный; ≤5:00 amber; ≤1:00 red + модал. */
 .sessionbar--warn   { background: var(--amber-tint); color: var(--amber-ink); }
 .sessionbar--danger { background: var(--red-tint);   color: var(--red-ink); }
@@ -1826,10 +1818,10 @@ button.step:focus-visible {
 /* ============================================================
    S1 · Главная смены (§6/S1)
 
-   Дом смены: заголовок, затем работа окна — «Очередь центра» и «Окно N»
-   (ниже, свой блок), затем ряд из пяти KPI (тот же `.dashboard-kpis`, что у
-   руководителя — одни данные, одна форма), «Последние заявления», каталог
-   и справка (§6/S1).
+   Дом смены: заголовок, ряд из пяти KPI (тот же `.dashboard-kpis`, что у
+   руководителя — одни данные, одна форма), работа окна — «Очередь центра» и
+   «Окно N» (ниже, свой блок), «Последние заявления», каталог и справка.
+   Между рядами 24, между карточками в ряду 16, поле внутри карточки 24.
    ============================================================ */
 .s-idle {
   display: grid;
@@ -1838,7 +1830,7 @@ button.step:focus-visible {
 }
 .s-idle__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s-6);
 }
@@ -1850,6 +1842,7 @@ button.step:focus-visible {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
 }
+.s-idle__kpis { gap: var(--s-4); }
 /* Иконки — выбранные через Hugeicons по смыслу (люди, заявление, разговор,
    выданный документ, время) стоят у правого края; они остаются отдельными
    цветными штрихами без декоративных плиток, чтобы число лидировало. */
@@ -1857,7 +1850,8 @@ button.step:focus-visible {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: var(--s-4);
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-6);
 }
 .s-idle__kpi-icon { flex: none; margin-inline-start: auto; }
 .s-idle__kpi-icon--blue { color: var(--blue-ink); }
@@ -2069,9 +2063,6 @@ button.step:focus-visible {
   text-align: center;
 }
 .s-queue__state .ekh-ill { width: 120px; height: 120px; margin-bottom: var(--s-3); }
-.ekh-dialog.s-queue__absent { padding: var(--s-6); border-radius: var(--r-xl); }
-.s-queue__absent .modal__title { margin-bottom: var(--s-2); }
-.s-queue__absent .modal__foot { margin-top: var(--s-4); }
 .s-queue__state-title { font-size: var(--fs-17); font-weight: var(--weight-medium); color: var(--ink); }
 .s-queue__state .small { max-width: 44ch; }
 /* Ширина действия равна ширине содержимого окна с учётом рамки и отступов. */
@@ -2251,21 +2242,106 @@ button.step:focus-visible {
 /* ============================================================
    Демо-панель (§11.5)
    ============================================================ */
+/* Пока сценарий ведёт АРМ к состоянию (?state=), показывать нечего. Прозрачность,
+   а не visibility: в невидимом поле фокус не ставится. */
+html[data-state='opening'] :is(#shell, #lock-root, #layers, #toasts) { opacity: 0; }
+
+/* Панель стоит рядом с экраном, а не поверх: за ней оставалась бы правая колонка.
+   transform делает body рамкой для ящиков, окон и тостов, иначе они ушли бы под
+   панель. На 1280 рядом не помещается — там панель ложится сверху. */
+:root { --demo-w: 320px; }
+@media (min-width: 1400px) {
+  html.has-demo body { width: calc(100% - var(--demo-w)); transform: translateX(0); }
+  html.has-demo .demo { left: 100%; right: auto; }
+}
+/* Всё из демо-строки есть и в панели, а строка закрывает низ экрана. */
+html.has-demo .ekh-demo-tools { visibility: hidden; }
 .demo {
   position: fixed;
   top: 0; right: 0; bottom: 0;
   z-index: 80;                       /* выше замка: панель отлаживает и его */
-  width: 320px;
+  width: var(--demo-w);
   overflow: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: var(--s-3);
-  padding: var(--s-4);
   background: var(--panel);
   border-left: 1px solid var(--line);
 }
-.demo__head { display: flex; align-items: center; gap: var(--s-2); }
-.demo__row  { display: flex; align-items: center; gap: var(--s-2); }
+.demo__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-6);
+  background: var(--panel);
+}
+.demo__title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-17); font-weight: var(--weight-medium); }
+.demo__body { display: flex; flex-direction: column; gap: var(--s-4); padding: 0 var(--s-4) var(--s-4); }
+.demo__section { display: flex; flex-direction: column; gap: var(--s-2); }
+.demo__states { display: flex; flex-direction: column; gap: var(--s-4); }
+.demo__kind { display: flex; flex-direction: column; }
+.demo__kind > .label,
+.demo__section > .label { margin: 0; padding-inline: var(--s-2); }
+.demo__kind > .label { padding-block: var(--s-1); }
+.demo__state {
+  padding: var(--s-2);
+  border-radius: var(--r-s);
+  color: var(--ink);
+  font-size: var(--fs-15);
+  line-height: 1.3;
+  text-decoration: none;
+}
+.demo__state[aria-current] { background: var(--blue-tint); color: var(--blue-ink); font-weight: var(--weight-medium); }
+.demo__all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-2);
+  border-block: 1px solid var(--line);
+  color: var(--blue-ink);
+  font-size: var(--fs-15);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+.demo__fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2);
+  border-radius: var(--r-s);
+  color: var(--ink);
+  font-size: var(--fs-15);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+}
+.demo__fold > summary::-webkit-details-marker { display: none; }
+.demo__fold > summary > .icon { flex: none; color: var(--ink-3); transition: transform var(--t-fast) var(--ease); }
+.demo__fold[open] > summary > .icon { transform: rotate(180deg); }
+.demo__fold > :not(summary) { margin-top: var(--s-2); }
+.demo__citizen {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: auto;
+  padding: var(--s-4) var(--s-6);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.demo__citizen > .label { margin: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .demo__state:not([aria-current]):hover,
+  .demo__fold > summary:hover { background: var(--hover); }
+}
+.demo__row  { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.demo__row > .label { flex: 1 0 auto; }
 .demo__grid { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .demo__audit {
   display: flex;
@@ -2323,7 +2399,8 @@ body.is-too-small .too-small .icon { color: var(--ink-faint); }
 /* The workstation itself still requires 1280px, but signing in is a portable
    gate: it must remain usable on a narrow screen before that requirement is
    relevant. After authentication the normal “expand the window” guard returns. */
-body.is-too-small.is-auth-route #shell { display: flex; }
+body.is-too-small.is-auth-route #shell,
+body.is-too-small.is-auth-route .demo { display: flex; }
 body.is-too-small.is-auth-route .too-small { display: none; }
 
 /* ============================================================
@@ -2348,7 +2425,8 @@ body.is-too-small.is-auth-route .too-small { display: none; }
 /* ============================================================
    S2 · Идентификация (§6/S2)
 
-   Поиск в одну строку, затем результат реестра в компактной карточке.
+   Поиск в одну строку, затем ответ реестра: заголовок, карточка со
+   следующим шагом и тихая строка выходов под ней.
    ============================================================ */
 .s-identify {
   gap: var(--s-6);
@@ -2377,7 +2455,9 @@ body.is-too-small.is-auth-route .too-small { display: none; }
 .s-identify__banner:empty { display: none; }
 .s-identify__banner:not(:empty) { width: 100%; }
 
-/* Поиск. Оболочка получает один фокус и одну ошибку для всех трёх форматов. */
+/* Поиск. Оболочка получает один фокус и одну ошибку для обоих форматов. */
+.s-identify:has(.s-identify__result) { padding-top: clamp(var(--s-6), 8vh, calc(2 * var(--s-12))); }
+.s-identify .qr__code { width: 208px; height: 208px; }
 .s-identify:has(.s-identify__search) {
   padding-top: clamp(var(--s-8), 13vh, calc(2 * var(--s-16)));
 }
@@ -2394,7 +2474,7 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   gap: var(--s-3);
 }
 .s-identify__heading .ekh-ill { width: 112px; height: 112px; }
-.s-identify__search .s-identify__types {
+.s-identify__card .s-identify__types {
   align-self: center;
   width: auto;
   background: transparent;
@@ -2429,6 +2509,9 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   flex: 1 1 auto;
   min-width: 0;
   height: var(--h-btn-l);
+  /* Скругление рисует оболочка: со своим радиусом поле срезало бы курсор,
+     стоящий у самого левого края. */
+  border-radius: 0;
   padding: 0;
   background: transparent;
   box-shadow: none;
@@ -2439,7 +2522,7 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   flex: none;
   font-size: var(--fs-20);
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--ink-2);
   padding-inline-end: var(--s-4);
   border-inline-end: 1px solid var(--control-line);
 }
@@ -2448,16 +2531,25 @@ body.is-too-small.is-auth-route .too-small { display: none; }
 .field--lookup.field--error .field__input { background: transparent; box-shadow: none; }
 .field--lookup .field__error { text-align: left; padding-inline: var(--s-6); }
 .s-identify__search .s-identify__banner { text-align: left; }
-.s-identify__links { display: flex; align-items: center; gap: var(--s-2); }
-.s-identify__links .guest-identify { width: auto; padding: 0; }
-.s-identify__links .guest-identify .btn { margin: 0; font-size: var(--fs-15); }
-.s-identify__links .s-identify__foot .btn { color: var(--ink-2); }
-.s-identify__links .s-identify__foot::before {
+.s-identify__links, .s-enroll__exits { display: flex; align-items: center; gap: var(--s-2); }
+.s-identify__links .btn, .s-enroll__exits .btn { font-size: var(--fs-15); }
+.s-identify__links .s-identify__foot .btn, .s-enroll__exits .btn { color: var(--ink-2); }
+.guest-identify + .s-identify__foot::before {
   content: '';
   height: var(--s-4);
   width: 1px;
   background: var(--control-line);
   margin-right: var(--s-2);
+}
+.s-enroll__exits { gap: var(--s-4); }
+:is(.s-enroll__exits, .s-enroll__aux) .btn + .btn { position: relative; }
+:is(.s-enroll__exits, .s-enroll__aux) .btn + .btn::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--s-2));
+  height: var(--s-4);
+  width: 1px;
+  background: var(--control-line);
 }
 @media (max-height: 700px) {
   .s-identify:has(.s-identify__search) { padding-top: var(--s-8); }
@@ -2465,33 +2557,27 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   .s-identify__card.s-identify__search { gap: var(--s-4); }
 }
 
-/* Итог поиска — заголовок карточки: что нашли и по чему искали. Глиф —
-   у первой строки (§5 casebook 8), «Изменить» — по центру строки, его
-   подпись на правом краю контента (casebook 3). */
-.s-identify__result {
+/* Ответ реестра — заголовок экрана, под ним то, что искали, и «Изменить».
+   Пара держится плотнее, чем заголовок с карточкой (§5). */
+.s-identify__result, .s-service__head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: var(--s-1);
+}
+.s-identify__query {
+  display: flex;
   align-items: center;
-  gap: var(--s-3);
+  justify-content: center;
 }
-.s-identify__result-ic { align-self: start; margin-top: 2px; }
-.s-identify__result--found .s-identify__result-ic { color: var(--green-ink); }
-.s-identify__result--missing .s-identify__result-ic { color: var(--blue-ink); }
-.s-identify__result-text { display: flex; flex-direction: column; min-width: 0; }
-.s-identify__result-title {
+.s-identify__result-sub, .s-service__facts {
   font-size: var(--fs-15);
-  line-height: 1.35;
-  font-weight: var(--weight-medium);
-  color: var(--ink);
-}
-.s-identify__result-sub {
-  font-size: var(--fs-13);
   line-height: 1.4;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
-.s-identify__change { margin-right: calc(-1 * var(--s-4)); }
-
+/* По центру стоит видимый текст «значение + Изменить»: правый отступ кнопки
+   висит снаружи, иначе строка съезжает влево от заголовка. */
+.btn.s-identify__change { font-size: var(--fs-15); margin-inline-end: calc(-1 * var(--s-3)); }
 .s-identify__methods {
   display: flex;
   flex-direction: column;
@@ -2501,136 +2587,115 @@ body.is-too-small.is-auth-route .too-small { display: none; }
 .s-identify__body {
   display: flex;
   flex-direction: column;
-  gap: var(--s-4);
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-5);
   min-width: 0;
+  /* Высота вкладки с QR-кодом — общая для всех трёх способов. */
+  min-height: 336px;
+  text-align: center;
+  outline: 0;
 }
+.s-identify__body > .ekh-ill { width: 112px; height: 112px; margin-bottom: calc(-1 * var(--s-2)); }
+.s-identify__body > .btn--primary { min-width: 300px; margin-top: var(--s-1); }
+.s-identify__body .btn--ghost { color: var(--ink-2); }
+.s-identify__ask { display: grid; gap: var(--s-1); }
+.s-identify__ask-title { font-size: var(--fs-20); line-height: 1.3; font-weight: var(--weight-semibold); }
 .s-identify__lead {
-  font-size: var(--fs-14);
+  text-wrap: balance;
+  font-size: var(--fs-15);
   line-height: 1.45;
   color: var(--ink-2);
 }
 .stack.s-identify__form { display: flex; width: 100%; }
-.s-identify__body > .btn--primary,
-.s-identify__enroll > .btn--primary { width: 100%; }
+.s-identify__card > .btn--primary { width: 100%; }
 
-.s-identify__code > .label,
 .s-identify__code > .field__error {
   width: 100%;
   text-align: center;
 }
-/* Одинаковый ряд из шести цифр при входе гражданина и при регистрации. */
-.stack.s-identify__code, .stack.s-enroll__code {
-  --code-cell: 48px;
+/* Одинаковый ряд из шести цифр при входе гражданина и при регистрации. Кнопка
+   равна ряду по обоим краям, ячейка видна и пустой — рамкой, а не тоном. */
+.s-identify__code, .s-enroll__code {
+  --code-cell: 56px;
+  --code-gap: var(--s-2);
   display: flex;
+  flex-direction: column;
   align-items: center;
 }
+:is(.s-identify__code, .s-enroll__code) .otp { gap: var(--code-gap); }
+:is(.s-identify__code, .s-enroll__code) .otp__cell {
+  width: var(--code-cell);
+  height: 64px;
+  border-radius: var(--r-l);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--control-line);
+  font-size: var(--fs-28);
+  transition: box-shadow var(--t-fast) var(--ease);
+}
+:is(.s-identify__code, .s-enroll__code) .otp__cell:focus { box-shadow: inset 0 0 0 2px var(--focus); }
+:is(.s-identify__code, .s-enroll__code) .otp--error .otp__cell { box-shadow: inset 0 0 0 2px var(--red-ink); }
 .s-identify__code .btn--primary, .s-enroll__code .btn--primary {
   width: 100%;
-  max-width: calc(6 * var(--code-cell) + 5 * var(--s-2));
+  max-width: calc(6 * var(--code-cell) + 5 * var(--code-gap));
 }
-.s-identify__status:empty { display: none; }
-.s-identify__status { display: flex; flex-direction: column; gap: var(--s-3); }
-
-/* Скрипт — подпись + тихая нумерация, не панель и не точки-степпера. */
-.s-identify__coach {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  margin-top: var(--s-2);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--line-in);
-}
-.s-identify__steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  counter-reset: coach;
-}
-.s-identify__steps li {
-  display: grid;
-  grid-template-columns: var(--s-5) minmax(0, 1fr);
-  gap: var(--s-3);
-  align-items: start;
-  font-size: var(--fs-13);
-  line-height: 1.4;
-  color: var(--ink-2);
-  counter-increment: coach;
-}
-.s-identify__steps li::before {
-  content: counter(coach);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-medium);
-  color: var(--ink-3);
+@media (max-height: 800px) {
+  .s-identify:has(.s-identify__result) { gap: var(--s-4); padding-block: var(--s-5) var(--s-2); }
+  .s-identify__result ~ .s-identify__card { gap: var(--s-4); padding: var(--s-5); }
+  .s-identify .qr__code { width: 176px; height: 176px; }
+  .s-identify__body { gap: var(--s-4); min-height: 288px; }
+  .screen:has(> .s-identify) { padding-bottom: var(--s-3); }
+  /* Место под сообщение об ошибке уступает рисунок. */
+  .s-identify__banner:not(:empty) + .s-identify__body { gap: var(--s-3); min-height: 0; }
+  .s-identify__banner:not(:empty) + .s-identify__body > .ekh-ill { width: 72px; height: 72px; }
 }
 
-/* Тихие строки карточки — гость и «нет телефона»: подпись кнопки стоит на
-   краю контента, отступ кнопки висит снаружи (§5 casebook 3). */
-.s-identify__alt { display: flex; padding-top: var(--s-4); }
-.s-identify__alt > .btn,
-.guest-identify > .btn,
-.s-identify__back { margin-left: calc(-1 * var(--s-4)); }
+/* «Нет телефона» — подвал карточки, та же строка, что и у демо-действия. */
+.s-identify__back { margin-left: calc(-1 * var(--s-3)); }
 .s-identify__face-head { display: flex; }
 
 /* План регистрации — те же номер-точки, что у степпера S2b: оператор видит
-   здесь ровно ту дорогу, по которой сейчас пойдёт. Одна сетка на весь
-   список, чтобы подсказки стояли в колонку при любой длине названия шага. */
-.s-identify__enroll {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-}
-.s-identify__plan {
-  display: grid;
-  grid-template-columns: 24px max-content minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s-2) var(--s-3);
-  counter-reset: plan;
-  font-size: var(--fs-14);
+   здесь ровно ту дорогу, по которой сейчас пойдёт. Один вложенный список:
+   шаг слева, что в нём произойдёт — справа, оба края на одной линии. */
+.s-identify__intro { display: grid; gap: var(--s-1); }
+.s-identify__plan, .s-service__list {
+  background: var(--field-on-panel);
+  border-radius: var(--r-m);
+  padding-inline: var(--s-4);
+  font-size: var(--fs-15);
   line-height: 1.4;
 }
-/* Счётчик — на ::before, а не на li: у элемента с display:contents нет
-   своей коробки, и Chrome не наращивает на нём счётчик (все пункты были «0»). */
-.s-identify__plan li { display: contents; }
+.s-identify__plan { counter-reset: plan; }
+.s-identify__plan li, .s-service__list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+  padding-block: var(--s-2);
+}
+.s-identify__plan li + li, .s-service__list li + li { border-top: 1px solid var(--line-in); }
 .s-identify__plan li::before {
   counter-increment: plan;
   content: counter(plan);
   display: grid;
   place-items: center;
+  flex: none;
   width: 24px; height: 24px;
   border-radius: var(--r-pill); corner-shape:round;
-  background: var(--field-on-panel);
+  background: var(--panel);
   color: var(--ink-2);
   font-size: var(--fs-12);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
 .s-identify__plan-title { font-weight: var(--weight-medium); color: var(--ink); }
-.s-identify__plan-hint { color: var(--ink-2); }
-/* Подсказка и её действие — двумя строками в любом языке: в одну строку
-   таджикский текст переносил кнопку, и её подпись съезжала с края текста. */
-.s-identify__hint {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  font-size: var(--fs-13);
-  line-height: 1.4;
+.s-identify__plan-hint {
+  margin-inline-start: auto;
+  font-size: var(--fs-14);
   color: var(--ink-2);
+  text-align: right;
 }
-.s-identify__hint > .btn { margin-left: calc(-1 * var(--s-4)); }
-/* Демо-развилка «продолжить как зарегистрированный»: тихая строка с меткой
-   «Демо», той же геометрии, что гостевой вход под ней, — не второе главное
-   действие рядом с «Начать регистрацию». */
-.s-identify__demo {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  padding-top: var(--s-4);
-}
-/* Демо и гость — пара запасных путей: между ними только шаг карточки, а не
-   второй отступ над разделом. */
-.s-identify__demo + .guest-identify { padding-top: 0; }
-.s-identify__foot { margin-top: 0; }
+.s-identify__demo { display: grid; gap: var(--s-3); }
 
 /* ============================================================
    S2b · Регистрация гражданина (§6/S2b)
@@ -2664,11 +2729,16 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   --enroll-foot: calc(var(--h-btn-m) + var(--s-3) * 2 + 1px);
   display: flex;
   flex-direction: column;
-  gap: var(--s-5);
+  gap: var(--s-6);
   min-height: 0;
+  padding-top: clamp(var(--s-6), 6vh, var(--s-16));
 }
-/* Панель действий есть только у шага «паспорт» — и место под неё тоже. */
-.s-enroll[data-step="passport"] { padding-bottom: calc(var(--enroll-foot) + var(--s-4)); }
+/* Мастерская сверки забирает высоту себе: воздух над заголовком меньше, снизу
+   место под панель действий. */
+.s-enroll[data-view="workspace"] {
+  gap: var(--s-5);
+  padding-block: var(--s-6) calc(var(--enroll-foot) + var(--s-4));
+}
 
 /* Шапка одна на три шага: заголовок и степпер по центру, как у мастера
    (§3 «Sequential wizard»). Меняется содержимое под ней, а не она сама. */
@@ -2676,9 +2746,13 @@ body.is-too-small.is-auth-route .too-small { display: none; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--s-1);
+  gap: var(--s-2);
   text-align: center;
 }
+/* Крупнее всего на экране — вопрос шага. Название процесса его только
+   подписывает, вместе со степпером. */
+.s-enroll__head .page-title { font-size: var(--fs-20); }
+.s-enroll__step .s-enroll__ask-title { font-size: var(--fs-28); }
 .s-enroll__stepper { justify-content: center; }
 button.step:not(:disabled):hover .step__label { color: var(--ink); }
 
@@ -2690,8 +2764,11 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   min-height: 0;
 }
 
-/* Шаги «телефон» и «лицо» — карточки ворот той же ширины, что и на S2:
-   один вопрос — одна колонка (§3 «Workstation identity gate»). */
+/* Экран делится на три группы: заголовок со степпером вверху, шаг посередине
+   свободного места, выходы внизу. Шаг без карточки — на экране нет ничего, от
+   чего её отделять, ровно как на поиске профиля. Внутри шага рисунок стоит
+   вплотную к вопросу, а действие — отдельной группой ниже. На очень высоком
+   экране группы не разъезжаются дальше 800. */
 .s-enroll__gate {
   flex: 1 1 auto;
   min-height: 0;
@@ -2700,78 +2777,120 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   flex-direction: column;
   align-items: center;
   gap: var(--s-6);
-  padding-top: var(--s-4);
+  max-height: 800px;
+  /* Кольцо фокуса у края не обрезается прокруткой. */
+  padding: var(--s-1) var(--s-1) var(--s-8);
 }
-.s-enroll__card {
+.s-enroll__step {
+  flex: none;
   width: var(--w-gate-wide);
   max-width: 100%;
   display: flex;
   flex-direction: column;
-  gap: var(--s-5);
-  padding: var(--s-6);
-  border-radius: var(--r-xl);
+  align-items: center;
+  gap: var(--s-8);
+  margin-block: auto;
 }
-.s-enroll__card form .btn--primary,
-.s-enroll__card > .btn--primary { width: 100%; }
-.s-enroll__note:empty { display: none; }
-
-.s-enroll__sent {
+.s-enroll__step > .ekh-ill { width: 112px; height: 112px; margin-bottom: calc(-1 * var(--s-5)); }
+.s-enroll__ask { display: grid; gap: var(--s-2); text-align: center; }
+.s-enroll__ask-title { font-size: var(--fs-24); line-height: 1.2; font-weight: var(--weight-semibold); }
+.s-enroll__ask-lead {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  width: 100%;
+  justify-content: center;
+  font-size: var(--fs-15);
+  line-height: 1.45;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
 }
-.s-enroll__sent > .btn { margin-right: calc(-1 * var(--s-4)); }
-/* Сверка. Слева индикатор камеры, справа результат и подсказка оператору. */
-.s-enroll__match { flex-shrink: 0; gap: var(--s-4); }
-.s-enroll__match .facescan {
-  width: 100%;
-  border: none;
-  background: none;
-  padding-inline: 0;
-  flex-direction: row;
-  gap: var(--s-6);
-  padding-block: var(--s-2);
-}
-.s-enroll__match .facescan__frame {
-  flex: none;
-  width: 128px;
-  height: 128px;
-  border-radius: var(--r-pill);
-  corner-shape: round;
-}
-.s-enroll__match .facescan--scanning .facescan__frame {
-  color: var(--blue-ink);
-  background: var(--blue-tint);
-}
-.s-enroll__match .facescan__stroke rect { rx: 50%; ry: 50%; stroke-width: 2px; }
-.s-enroll__match .facescan__frame > .icon { width: 56px; height: 56px; }
-.s-enroll__match-copy { display: grid; gap: var(--s-2); text-align: left; }
-.s-enroll__match-title { font-size: var(--fs-20); font-weight: var(--weight-semibold); line-height: 1.25; }
-.s-enroll__match .facescan__caption { text-align: left; font-size: var(--fs-15); line-height: 1.45; }
-.s-enroll__match .banner { align-items: center; }
-.s-enroll__match .banner .btn { flex-shrink: 0; }
+/* «Изменить» стоит в строке текста и не раздвигает её по высоте. */
+.btn.s-enroll__change { margin-block: calc(-1 * var(--s-2)); font-size: var(--fs-15); }
+.s-enroll__note:empty { display: none; }
+.s-enroll__note, .s-enroll__phone { width: 100%; }
+.s-enroll__note .banner { align-items: center; }
+.s-enroll__note .banner .btn { flex-shrink: 0; }
+.s-enroll__phone .field { margin-bottom: 0; }
 
-.s-enroll__card-foot {
+:is(.s-identify__code, .s-enroll__code) { gap: var(--s-4); }
+:is(.s-identify__code, .s-enroll__code) .btn--primary { margin-top: var(--s-2); }
+.s-enroll__code .btn--ghost { color: var(--ink-2); }
+.s-enroll__act { display: grid; justify-items: center; gap: var(--s-2); }
+.s-enroll__act .btn--primary { min-width: 300px; height: var(--h-btn-l); font-size: var(--fs-17); }
+
+/* Сверка лица: кольцо, под ним итог. Кольцо уступает высоту первым. */
+.s-enroll__step .facescan { gap: var(--s-5); }
+.s-enroll__step .face-scan { --face-scan: clamp(168px, 28vh, 260px); }
+
+/* ---------- стекло сканера ----------
+   Документ лежит на стекле, луч проходит сверху вниз. Поверх приглушённого
+   рисунка лежит такой же светлый и открывается вслед за лучом: бумага белеет
+   там, где её уже прочитали. Луч и край открытия — одна кривая и одна
+   длительность, иначе они разъехались бы. */
+.scan-bed {
+  --scan-pass: 1500ms;
+  --scan-paper: color-mix(in srgb, var(--ink) 9%, var(--panel));
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-3);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--line);
+  place-items: center;
+  overflow: clip;
+  padding: var(--s-6);
+  background: var(--field-on-panel);
+  border-radius: var(--r-l);
 }
-.btn.s-enroll__back { justify-self: start; padding-inline: var(--s-1); }
-.s-enroll__manual { align-self: center; }
-
-/* Собственного `.s-enroll__title` здесь больше нет: экран носит общий
-   `.page-title`. Строки «номер подтверждён» под ним тоже: подтверждённый
-   телефон теперь — пройденный первый шаг степпера, а сам номер оператор
-   читает в сводке перед записью в реестр. */
+.scan-bed__sheet { grid-area: 1 / 1; width: 100%; height: 100%; min-height: 0; }
+.scan-bed__sheet svg { display: block; width: 100%; height: 100%; }
+/* Слой накрывает стекло целиком — тогда проценты обрезки и путь луча меряются
+   одной и той же высотой. */
+.scan-bed__sheet--lit {
+  grid-area: auto;
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  clip-path: inset(0 0 100% 0);
+}
+.scan-bed__beam {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(-100%);
+  border-bottom: 2px solid var(--blue-ink);
+  background: linear-gradient(to top, color-mix(in srgb, var(--blue-ink) 34%, transparent), transparent 42%);
+  pointer-events: none;
+}
+.scan-bed.is-scanning .scan-bed__beam { animation: scan-beam var(--scan-pass) var(--ease-in-out) infinite; }
+.scan-bed.is-scanning .scan-bed__sheet--lit { animation: scan-lit var(--scan-pass) var(--ease-in-out) forwards; }
+/* Луч гаснет у краёв стекла: у скруглённого угла его линия срезалась бы
+   наискосок. Вне съёмки его нет совсем. */
+@keyframes scan-beam {
+  0% { opacity: 0; transform: translateY(-100%); }
+  18%, 82% { opacity: 1; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes scan-lit { to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .scan-bed.is-scanning .scan-bed__beam { animation: none; opacity: 1; transform: translateY(-40%); }
+  .scan-bed.is-scanning .scan-bed__sheet--lit { animation: none; clip-path: inset(0 0 40% 0); }
+}
+.s-enroll__step .scan-bed { width: 100%; max-width: 384px; height: clamp(168px, 28vh, 272px); padding: var(--s-5); background: none; }
+/* На пустом шаге стекло — только видоискатель: четыре уголка вокруг паспорта.
+   Залитая плита спорила бы с кнопкой за первое место. */
+.s-enroll__step .scan-bed::before {
+  --corner: linear-gradient(var(--ink), var(--ink));
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink-3);
+  border-radius: inherit;
+  mask: var(--corner) 0 0, var(--corner) 100% 0, var(--corner) 0 100%, var(--corner) 100% 100%;
+  mask-size: 36px 36px;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
 
 .s-enroll__banner:empty { display: none; }
 .s-enroll__banner { display: flex; flex-direction: column; gap: var(--s-2); }
-/* Обводка вместо заливки теперь у самого `.banner` (правило 40) — местное
-   переопределение больше не нужно. */
+/* Пока шаг — одна колонка, сообщение той же ширины, а не во весь канвас. */
+.s-enroll[data-view="gate"] .s-enroll__banner { width: var(--w-gate-wide); max-width: 100%; margin-inline: auto; }
 
 .s-enroll__cols {
   flex: 1 1 auto;
@@ -2802,69 +2921,34 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   padding-right: var(--s-2);
 }
 
-/* Одна роль — одно число по обе стороны экрана. До правки заголовок панели
-   скана шёл 15/550 (.label), а заголовки групп полей 17/550 (.h3): два
-   соседних столбца одного экрана называли свои разделы по-разному. */
-.s-enroll__pane-title,
 .s-enroll__group-title {
   font-size: var(--fs-17);
   line-height: 1.3;
   font-weight: var(--weight-medium);
 }
 
-/* Развороты — список того, что нужно снять, а не два пронумерованных
-   квадратика. Пустой адрес почти всегда значит забытую страницу регистрации,
-   и список обязан говорить об этом словом, а не отсутствием миниатюры.
-   Состояние подписывается только у исключений: снятый резкий разворот
-   молчит — сказать о нём нечего. */
-.s-enroll__pages { display: flex; flex-direction: column; gap: var(--s-1); }
+/* Два разворота — переключатель во всю ширину панели. Состояние снимка стоит
+   значком перед названием и меняется вместе с ним. */
+.s-enroll__pages { display: flex; }
 .s-enroll__page {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  width: 100%;
-  min-height: var(--h-btn-s);
-  padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--line);
-  border-radius: var(--r-m);
-  background: var(--panel);
-  color: var(--ink);
-  text-align: left;
-  font-size: var(--fs-14);
-  font-weight: var(--weight-medium);
-  transition: background-color var(--t-fast) var(--ease),
-              border-color var(--t-fast) var(--ease),
-              color var(--t-fast) var(--ease);
-}
-.s-enroll__page .icon { color: var(--ink-3); }
-@media (hover: hover) and (pointer: fine) {
-  .s-enroll__page:hover { background: var(--hover); }
-}
-.s-enroll__page:active { background: var(--press); }
-.s-enroll__page[aria-pressed="true"] {
-  border-color: var(--blue);
-  background: var(--blue-tint);
-  color: var(--blue-ink);
-}
-.s-enroll__page[aria-pressed="true"] .icon { color: var(--blue-ink); }
-.s-enroll__page-name {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  justify-content: center;
+  font-size: var(--fs-14);
 }
-.s-enroll__page-state {
-  flex: none;
-  font-size: var(--fs-13);
-  font-weight: var(--weight-regular);
-  color: var(--ink-2);
+.s-enroll__page-done { color: var(--green-ink); }
+.s-enroll__page-warn { color: var(--amber-ink); }
+.s-enroll__page-todo {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--ink-3);
+  border-radius: 50%;
+  corner-shape: round;
 }
-.s-enroll__page-state--warn { color: var(--amber-ink); }
 
-/* Сцена разворота. Одна поверхность на уровень (§5): панель уже нарисована
-   вокруг всей колонки, поэтому сцена рамки не имеет — фон получает только
-   само изображение. */
+/* Сцена разворота: снимок и инструменты под ним. Стекло тянется по остатку
+   высоты и уступает первым — исчезнувший «Пересканировать» дороже крупного
+   превью. */
 .s-enroll__stage {
   position: relative;
   display: flex;
@@ -2873,60 +2957,46 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   flex: 1 1 auto;
   min-height: 0;
 }
-.s-enroll__preview {
-  flex: 1 1 auto;
-  /* Уступает первым: на коротком окне панель обязана вместить и развороты, и
-     кнопки под сканом — исчезнувший «Пересканировать» дороже крупного превью. */
-  min-height: 120px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  padding: var(--s-3);
-  background: var(--field-on-panel);
-  border-radius: var(--r-m);
-}
-.s-enroll__preview img {
+.s-enroll__preview { flex: 1 1 auto; min-height: 120px; display: grid; }
+.s-enroll__preview .scan-bed { min-height: 0; padding: var(--s-4); }
+.scan-bed__shot {
   max-width: 100%;
   max-height: 100%;
+  min-height: 0;
   object-fit: contain;
   border-radius: var(--r-s);
   transition: transform var(--t-layer) var(--ease);
 }
+.s-enroll__preview--blurry .scan-bed__shot { filter: blur(1.5px); }
+
+/* Второй разворот ещё не снят: то же стекло, вопрос и та же кнопка. */
 .s-enroll__empty {
   flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding-block: var(--s-4);
+  gap: var(--s-4);
 }
-.s-enroll__empty > .btn { margin-top: var(--s-2); }
+.s-enroll__empty .scan-bed { flex: 0 1 252px; min-height: 96px; width: 100%; padding: var(--s-4); }
+.s-enroll__empty .s-enroll__ask { gap: var(--s-1); }
+.s-enroll__empty .s-enroll__ask-title { font-size: var(--fs-17); }
+.s-enroll__empty .s-enroll__ask-lead { font-size: var(--fs-14); }
+.s-enroll__empty .btn--primary { width: 100%; }
+.s-enroll__empty .btn--ghost { margin-top: calc(-1 * var(--s-2)); }
 
 .s-enroll__tools { display: flex; align-items: center; gap: var(--s-2); }
 .s-enroll__del { color: var(--red-ink); }
 
-/* Редкие пути — файл и ручной ввод — тихой строкой под кнопкой съёмки и
-   только в пустом состоянии: они заменяют именно её, а за приём к ним
-   обращаются считанные разы (§2, раскладка по частоте). */
+/* Редкие пути — файл и ручной ввод — тихой строкой под кнопкой съёмки. */
 .s-enroll__aux {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--s-1);
   flex-wrap: wrap;
-}
-
-/* «Шторка» сканера — та же, что на S7: жест захвата один и тот же, и второй
-   его язык оператору учить незачем. */
-.s-enroll__stage.is-scanning::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-m);
-  background: linear-gradient(to bottom,
-    transparent 0%, color-mix(in srgb, var(--blue) 22%, transparent) 50%, transparent 100%);
-  animation: curtain 600ms var(--ease) infinite;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .s-enroll__stage.is-scanning::after { animation: none; opacity: 0.4; }
+  gap: var(--s-4);
+  margin-top: calc(-1 * var(--s-4));
 }
 
 /* §4 — подпись поля меньше и тише значения: сверяют значение, а не подпись.
@@ -2953,6 +3023,7 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s-5) var(--s-4);
 }
+.s-enroll__grid > .field { margin-bottom: 0; }
 /* ФИО и адрес — во всю ширину: они длиннее остальных, и половина строки
    заставляла бы читать их с прокруткой внутри поля. Названы поимённо, а не
    через :first-child: тот заодно растягивал «Серию и номер», хотя значение
@@ -2962,13 +3033,19 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 
 .s-enroll__group { display: flex; flex-direction: column; gap: var(--s-4); }
 
-/* До скана поля есть, но пусты и выключены: показать пустую форму честнее,
-   чем спрятать её, — оператор сразу видит объём того, что предстоит сверить. */
-.s-enroll__form .is-waiting { opacity: 0.45; }
-.s-enroll__form .is-reading { animation: reading 1s var(--ease) infinite; }
-@keyframes reading { 50% { opacity: 0.55; } }
+/* Чтение: по пустым полям идёт блик, затем значения встают одно за другим
+   сверху вниз. */
+.s-enroll__form .is-reading .field__input:not(:focus) {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--blue-ink) 14%, transparent) 50%, transparent 70%);
+  background-size: 300% 100%;
+  animation: reading 1100ms var(--ease-linear) infinite;
+}
+@keyframes reading { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.s-enroll .field.is-read .field__input { animation: read-in 420ms var(--ease-out) calc(var(--i, 0) * 55ms) backwards; }
+@keyframes read-in { from { color: transparent; background-color: var(--blue-tint); } }
 @media (prefers-reduced-motion: reduce) {
-  .s-enroll__form .is-reading { animation: none; opacity: 0.55; }
+  .s-enroll__form .is-reading .field__input:not(:focus),
+  .s-enroll .field.is-read .field__input { animation: none; }
 }
 
 /* Панель действий стоит поперёк всего окна, но её содержимое выровнено по
@@ -2987,6 +3064,20 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   gap: var(--s-3);
   background: var(--bg);
   border-top: 1px solid var(--line);
+}
+/* Подпись кнопки стоит на краю канваса, её поле висит снаружи (§5). */
+.btn.s-enroll__cancel { margin-inline-start: calc(-1 * var(--s-4)); color: var(--ink-2); }
+@media (max-height: 800px) {
+  .s-enroll { gap: var(--s-5); padding-top: var(--s-6); }
+  .s-enroll__step { gap: var(--s-4); }
+  .s-enroll__gate { gap: var(--s-2); padding-bottom: var(--s-3); }
+  .s-enroll__step > .ekh-ill { margin-bottom: calc(-1 * var(--s-2)); }
+  .s-enroll__aux { margin-top: calc(-1 * var(--s-2)); }
+  .s-enroll__step .facescan { gap: var(--s-4); }
+  .s-enroll__step .face-scan { --face-scan: clamp(140px, 22vh, 180px); }
+  .s-enroll__step .scan-bed { height: 26vh; padding: var(--s-4); }
+  .s-enroll__step .s-enroll__ask-title { font-size: var(--fs-24); }
+  .s-enroll__step .s-enroll__ask { gap: var(--s-1); }
 }
 
 /* ============================================================
@@ -3011,7 +3102,7 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   padding: var(--s-6) var(--s-8) var(--s-4);
   text-align: left;
 }
-.s-consent__head, .demo-row {
+.s-consent__head, .demo-row, .s-identify__alt {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3045,22 +3136,25 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
   gap: var(--s-3);
 }
 .s-consent__head ~ .s-consent__foot .btn--ghost { color: var(--ink-2); font-weight: var(--weight-semibold); }
-/* Отделяем имитацию ответа от действий оператора. */
-.demo-row {
-  border-top: 1px solid var(--line);
+/* Отделяем имитацию ответа от действий оператора. Строка — подвал карточки:
+   линия сверху и нижний край карточки на равном расстоянии от кнопки. */
+:is(.s-identify__card, .s-consent__card):has(> :last-child:is(.demo-row, .s-identify__demo)),
+.s-identify__card:has(.s-identify__alt) { padding-bottom: var(--s-2); }
+.demo-row, .s-identify__alt {
+  border-top: 1px dashed var(--line);
   padding-top: var(--s-2);
   font-size: var(--fs-13);
   color: var(--ink-2);
   text-align: left;
 }
-.demo-row .btn {
+:is(.demo-row, .s-identify__alt) .btn {
   padding-inline: 0;
   color: var(--blue-ink);
   background: transparent;
   font-size: var(--fs-14);
   font-weight: var(--weight-medium);
 }
-.demo-row .btn:is(:hover, :focus-visible) { background: transparent; text-decoration: underline; }
+:is(.demo-row, .s-identify__alt) .btn:is(:hover, :focus-visible) { background: transparent; text-decoration: underline; }
 @media (max-height: 760px) {
   .s-consent { padding-top: var(--s-3); }
   .s-consent__card:has(.s-consent__head) { gap: var(--s-3); padding-block: var(--s-4); }
@@ -3080,6 +3174,29 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 /* 32 между секциями, а не 24 (§3.3): «ЖИЗНЕННЫЕ СИТУАЦИИ» и «КАТЕГОРИИ» —
    два разных входа в каталог, и на 24 подпись второго липнет к чипам первого. */
 .s-catalog { display: flex; flex-direction: column; gap: var(--s-6); }
+
+/* Услуга из талона: одна услуга, одно решение. Список внутри карточки — тот
+   же, что у плана регистрации (S2). */
+.s-service { gap: var(--s-6); padding-top: var(--s-10); }
+.s-service__card {
+  width: var(--w-gate-wide);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-6);
+  border-radius: var(--r-xl);
+  text-align: left;
+}
+.s-service__group { display: grid; gap: var(--s-2); }
+.s-service__list .icon { flex: none; color: var(--ink-2); }
+.s-service__card > .btn--primary { width: 100%; }
+.btn.s-service__cancel { color: var(--ink-2); font-size: var(--fs-15); }
+@media (max-height: 760px) {
+  .s-service { gap: var(--s-3); padding-top: var(--s-4); }
+  .s-service__card { gap: var(--s-4); padding: var(--s-5); }
+  .s-service__list li { min-height: 40px; }
+}
 .chip.s-catalog__situation {
   cursor: pointer;
   font-weight: var(--weight-regular);
@@ -3297,7 +3414,7 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 }
 .s-review__details {
   overflow-y: auto;
-  max-height: min(calc(88vh - 290px), 460px);
+  max-height: min(calc(88vh - 250px), 460px);
   padding-right: var(--s-3);
   color: var(--ink);
 }
@@ -3363,21 +3480,21 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 }
 .s-docs__attach { max-width: 280px; }
 
-/* «Шторка» сканера — 600ms захвата (§6/S7). Не спиннер: сканер физически
-   ведёт лампой по листу, и полоса читается оператором мгновенно. */
+/* Луч сканера — тот же, что по паспорту при регистрации (.scan-bed__beam):
+   один жест съёмки на всё рабочее место. */
+.s-docs__stage.is-scanning { overflow: clip; }   /* луч не выходит за карточку */
 .s-docs__stage.is-scanning::after {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: var(--r-l);
-  background: linear-gradient(to bottom,
-    transparent 0%, color-mix(in srgb, var(--blue) 22%, transparent) 50%, transparent 100%);
-  animation: curtain 600ms var(--ease) infinite;
+  border-bottom: 2px solid var(--blue-ink);
+  background: linear-gradient(to top, color-mix(in srgb, var(--blue-ink) 34%, transparent), transparent 42%);
+  transform: translateY(-100%);
+  animation: scan-beam 1200ms var(--ease-in-out) infinite;
   pointer-events: none;
 }
-@keyframes curtain { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .s-docs__stage.is-scanning::after { animation: none; opacity: 0.4; }
+  .s-docs__stage.is-scanning::after { animation: none; transform: translateY(-40%); }
 }
 
 .s-docs__stage.is-drop { box-shadow: inset 0 0 0 2px var(--blue); }
@@ -3464,5 +3581,5 @@ button.step:not(:disabled):hover .step__label { color: var(--ink); }
 /* ============================================================
    Слои: запрос скоупа, продление, завершение
    ============================================================ */
-.s-scope__foot { margin-top: var(--s-2); }
+.s-scope__foot { flex-wrap: wrap; justify-content: flex-end; margin-top: var(--s-2); }   /* таджикские подписи длиннее окна */
 .end__list { color: var(--ink-2); font-size: var(--fs-15); }

@@ -153,8 +153,9 @@ export function openExistingDialog(backdrop, { initialFocus, trigger = document.
   const dialog = backdrop.querySelector('.modal, [role="document"]') || backdrop.firstElementChild;
   backdrop.classList.add('ekh-dialog-backdrop', 'open');
   dialog?.classList.add('ekh-dialog');
-  backdrop.setAttribute('aria-modal', 'true');
   if (!backdrop.getAttribute('role')) backdrop.setAttribute('role', 'dialog');
+  // A presentational backdrop means the card inside is the named dialog.
+  if (backdrop.getAttribute('role') !== 'presentation') backdrop.setAttribute('aria-modal', 'true');
   stack.push({ backdrop, dialog, trigger });
   lockScroll();
   setBackgroundInert(true);

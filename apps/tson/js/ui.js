@@ -71,29 +71,6 @@ export function icon(name, { size = 24, label = null, cls = '' } = {}) {
   return svg;
 }
 
-/* Face-scan frame: idle is a square + icon; scanning adds a marching dotted
-   stroke (design-guide §3 live-scan). Markup is shared so identify and enroll
-   cannot fork a second language. SVG uses createElementNS — h() would emit
-   HTML-namespace tags that do not stroke. */
-export function facescanFrame({ size = 72, showStroke = true } = {}) {
-  const stroke = document.createElementNS(SVG_NS, 'svg');
-  stroke.setAttribute('class', 'facescan__stroke');
-  stroke.setAttribute('viewBox', '0 0 100 100');
-  stroke.setAttribute('preserveAspectRatio', 'none');
-  stroke.setAttribute('aria-hidden', 'true');
-  stroke.setAttribute('focusable', 'false');
-  const rect = document.createElementNS(SVG_NS, 'rect');
-  rect.setAttribute('x', '1.5');
-  rect.setAttribute('y', '1.5');
-  rect.setAttribute('width', '97');
-  rect.setAttribute('height', '97');
-  rect.setAttribute('rx', '8');
-  rect.setAttribute('pathLength', '100');
-  rect.setAttribute('fill', 'none');
-  stroke.append(rect);
-  return h('div', { class: 'facescan__frame' }, showStroke ? stroke : null, icon('face', { size }));
-}
-
 /* Statuses use the shared Hugeicons sprite without repeating the label in
    dense rows. The label remains available to assistive tech and on hover. */
 export function statusIcon(tone, label, { iconName = null } = {}) {
@@ -311,14 +288,15 @@ export function modal({ title, body, actions = [], wide = false, className = '',
   const titleId = `m-${Math.random().toString(36).slice(2, 8)}`;
 
   const card = h('div', {
-    class: `ekh-dialog${wide ? ' ekh-dialog--wide' : ''}${className ? ` ${className}` : ''}`,
+    class: `ekh-dialog ekh-dialog--compact${wide ? ' ekh-dialog--wide' : ''}${className ? ` ${className}` : ''}`,
     role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId,
   },
     h('h2', { class: 'modal__title', id: titleId }, title),
     h('div', { class: 'modal__body' }, body),
     h('div', { class: 'modal__foot' }, actions));
 
-  const overlay = h('div', { class: 'ekh-dialog-backdrop' }, card);
+  // Диалог — карточка, у неё и имя; подложка для скринридера не существует.
+  const overlay = h('div', { class: 'ekh-dialog-backdrop', role: 'presentation' }, card);
 
   // Клик по подложке = отмена. Только по самой подложке, не по карточке.
   overlay.addEventListener('mousedown', e => { if (e.target === overlay) closeTopLayer(); });

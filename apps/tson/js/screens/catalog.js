@@ -9,13 +9,20 @@
    Поэтому автофокус здесь не украшение, а часть счёта, а ↑↓/Enter обязаны
    работать без единого клика.
    ============================================================ */
+/* Услугу по талону гражданин выбрал ещё в терминале. После входа выбирать
+   нечего, поэтому шаг «Услуга» показывает только её (renderTicketService):
+   что принести, какой доступ запросим, одна кнопка. Гостю без профиля доступна
+   единственная услуга, и выбирать ему тоже нечего (renderGuestService).
+   Каталог остаётся там, где услугу действительно выбирают: справка с главной,
+   приём без талона, намеренная смена услуги и талон на услугу, которая сейчас
+   не работает. */
 import { h, mount, icon, scene, drawerLayer, closeLayer, toast, statusIcon } from '../ui.js';
-import { t, plural, errText } from '../i18n.js';
+import { t, plural, errText, serviceTitle } from '../i18n.js';
 import { dispatch, getState, patchSession, STEP, ST } from '../store.js';
 import { catalog } from '../mock/api.js';
 import { searchField } from '../fields.js';
 import { fmtTerm, fmtFee } from '../format.js';
-import { requestScope, missingScopes } from '../scope.js';
+import { requestScope, missingScopes, SCOPE_ICON } from '../scope.js';
 import { CATEGORIES, CATEGORY, SITUATIONS, SERVICE, FREQUENT, SCOPES } from '../mock/data.js';
 
 /* readonly — справочный просмотр каталога вне приёма (§6/S1: «оператор может
@@ -25,6 +32,92 @@ import { CATEGORIES, CATEGORY, SITUATIONS, SERVICE, FREQUENT, SCOPES } from '../
    потому что это буквально один каталог, и две реализации разошлись бы в
    первый же день (ровно как S5 и панель S6). */
 export function renderCatalog(host, { readonly = false } = {}) {
+  const { session, ticket, identify } = getState();
+  const svc = SERVICE[ticket?.service?.id];
+  if (session?.guest && !readonly) return renderGuestService(host, svc);
+  return svc && !readonly && !identify?.changing
+    ? renderTicketService(host, svc)
+    : renderBrowse(host, { readonly });
+}
+
+/* Услуга из талона, одна на экране. Анатомия — как у ответа реестра на S2:
+   заголовок с фактами, карточка со следующим шагом, тихая отмена под ней. */
+function renderTicketService(host, svc) {
+  let dead = false;
+  let leave = () => {};
+  const choosing = getState().app === ST.CHOOSE;
+
+  const act = svc.unavailable
+    ? h('button', { class: 'btn btn--primary', type: 'button', onClick: () => { leave = renderBrowse(host); } },
+        t('desk.otherService'))
+    : h('button', { class: 'btn btn--primary', type: 'button', onClick: () => startService(svc, () => dead) },
+        t(choosing ? 'desk.request' : 'catalog.start'));
+
+  mount(host, h('div', { class: 'canvas s-gate s-service' },
+    serviceHead(svc),
+    h('div', { class: 'panel s-service__card' },
+      svc.unavailable
+        ? h('div', { class: 'banner banner--warn', role: 'status' }, icon('info'),
+            h('span', { class: 'banner__text' }, t('catalog.unavailableHint')))
+        : [
+            svc.docs.length ? serviceGroup('catalog.needFromCitizen', svc.docs.map(d =>
+              ['doc', d.name, d.required ? null : t('catalog.optional')])) : null,
+            serviceGroup('catalog.needAccess', svc.scopes.map(id => [SCOPE_ICON[id] || 'doc', t(`consent.scope.${id}`)])),
+          ],
+      act),
+    choosing
+      ? h('button', { class: 'btn btn--ghost s-service__cancel', type: 'button', onClick: () => dispatch('CANCEL') },
+          t('common.cancelVisit'))
+      : null));
+  act.focus();
+
+  return () => { dead = true; leave(); };
+}
+
+/* Гость: профиля нет, поэтому услугу из талона оформить нельзя. Экран говорит
+   это первым делом и предлагает то, что можно: запись на приём. Второй выход
+   ведёт к поиску профиля — гражданин мог передумать или найти паспорт. */
+function renderGuestService(host, wanted) {
+  let dead = false;
+  const svc = Object.values(SERVICE).find(s => s.guest);
+  const act = h('button', { class: 'btn btn--primary', type: 'button', onClick: () => startService(svc, () => dead) },
+    t('catalog.start'));
+
+  mount(host, h('div', { class: 'canvas s-gate s-service' },
+    serviceHead(svc),
+    h('div', { class: 'panel s-service__card' },
+      wanted && !wanted.guest
+        ? h('div', { class: 'banner banner--info' }, icon('info'),
+            h('span', { class: 'banner__text' }, t('guest.needProfile', { service: serviceTitle(wanted) })))
+        : null,
+      serviceGroup('catalog.needFromCitizen', svc.form.sections.flatMap(s => s.fields)
+        .map(f => [GUEST_ICON[f.type] || 'mail', f.label])),
+      act),
+    h('button', { class: 'btn btn--ghost s-service__cancel', type: 'button', onClick: () => dispatch('GUEST_LEAVE') },
+      t('guest.findProfile'))));
+  act.focus();
+
+  return () => { dead = true; };
+}
+
+const GUEST_ICON = { select: 'building', date: 'calendar' };
+
+function serviceHead(svc) {
+  return h('header', { class: 's-service__head' },
+    h('h1', { class: 'page-title' }, serviceTitle(svc)),
+    h('p', { class: 's-service__facts' },
+      [`${t('catalog.term')}: ${fmtTerm(svc)}`, `${t('catalog.fee')}: ${fmtFee(svc)}`].join(' · ')));
+}
+
+function serviceGroup(title, rows) {
+  return h('section', { class: 's-service__group' },
+    h('h2', { class: 'label' }, t(title)),
+    h('ul', { class: 's-service__list' }, ...rows.map(([glyph, text, note]) =>
+      h('li', {}, icon(glyph, { size: 20 }), h('span', { class: 'grow' }, text),
+        note ? h('span', { class: 'small ink-2' }, note) : null))));
+}
+
+function renderBrowse(host, { readonly = false } = {}) {
   let dead = false;
   let filter = null;          // {kind: 'cat'|'situation', id, name}
   let results = [];
@@ -32,8 +125,9 @@ export function renderCatalog(host, { readonly = false } = {}) {
   let closeDrawer = null;
   let seq = 0;                // гонка живого поиска: отвечает только последний
   const choosing = getState().app === ST.CHOOSE;
-  const ticketService = !readonly && !getState().session?.guest && SERVICE[getState().ticket?.service?.id];
-  const guestMode = !readonly && !!getState().session?.guest;
+  // Недоступную услугу из талона не советуем: из-за неё сюда и пришли.
+  const fromTicket = !readonly && SERVICE[getState().ticket?.service?.id];
+  const ticketService = fromTicket && !fromTicket.unavailable ? fromTicket : null;
 
   const search = searchField({ placeholder: t('catalog.search'), onInput: onSearch });
   const browse = h('div', { class: 's-catalog__browse' });
@@ -67,7 +161,6 @@ export function renderCatalog(host, { readonly = false } = {}) {
       list));
 
   drawBrowse();
-  if (guestMode) showGuestServices();
   loadCounts();
 
   // Автофокус синхронно (см. README «Два правила, которые легко сломать»).
@@ -111,7 +204,7 @@ export function renderCatalog(host, { readonly = false } = {}) {
     try {
       const r = await catalog.search(s);
       if (dead || my !== seq) return;      // приехал ответ на устаревший запрос
-      results = guestMode ? r.filter(svc => svc.guest) : r;
+      results = r;
       cursor = results.length ? 0 : -1;
       showResults(results.length
         ? results.map((svc, i) => row(svc, i, s))
@@ -125,24 +218,11 @@ export function renderCatalog(host, { readonly = false } = {}) {
   }
 
   function showBrowse() {
-    if (guestMode) { showGuestServices(); return; }
     results = []; cursor = -1;
     browse.hidden = false;
     list.hidden = true;
     search.input.setAttribute('aria-expanded', 'false');
     search.input.removeAttribute('aria-activedescendant');
-  }
-
-  function showGuestServices() {
-    results = Object.values(SERVICE).filter(svc => svc.guest);
-    cursor = results.length ? 0 : -1;
-    showResults([
-      h('div', { class:'banner banner--info' }, icon('user'),
-        h('span', { class:'banner__text' }, getState().session?.guest
-          ? t('guest.sessionHint')
-          : '')),
-      ...results.map((svc, i) => row(svc, i, '')),
-    ]);
   }
 
   function showResults(nodes) {
@@ -217,8 +297,8 @@ export function renderCatalog(host, { readonly = false } = {}) {
           h('span', { class: 'label' }, t('catalog.needFromCitizen')),
           ...svc.docs.map(d => h('div', { class: 'row-start g-2' }, icon('doc', { size: 16 }),
             h('span', {}, d.name, d.required ? '' : ' · ' + t('catalog.optional'))))),
-        h('button', { class: 'btn btn--primary', onClick: () => svc.unavailable ? open(svc) : begin(svc) },
-          t(svc.unavailable ? 'desk.details' : choosing ? 'desk.request' : 'catalog.start'))));
+        h('button', { class: 'btn btn--primary', onClick: () => begin(svc) },
+          t(choosing ? 'desk.request' : 'catalog.start'))));
   }
 
   function catCard(c) {
@@ -246,7 +326,7 @@ export function renderCatalog(host, { readonly = false } = {}) {
       ? SITUATIONS.find(s => s.id === f.id).services
       : Object.values(SERVICE).filter(s => s.cat === f.id).map(s => s.id);
 
-    results = ids.map(id => SERVICE[id]).filter(svc => svc && (!guestMode || svc.guest));
+    results = ids.map(id => SERVICE[id]).filter(Boolean);
     cursor = results.length ? 0 : -1;
     showResults(results.length ? results.map((svc, i) => row(svc, i, '')) : [empty(f.name)]);
     search.input.value = '';
@@ -375,26 +455,30 @@ export function renderCatalog(host, { readonly = false } = {}) {
   }
 
   /* ---------- старт оформления ---------- */
-  async function begin(svc) {
-    if (choosing) {
-      closeDrawer?.();
-      dispatch('ID_SENT', { service: svc.id, scopes: svc.scopes });
-      return;
-    }
-    const missing = missingScopes(svc);
-
-    // §6/S4 — «Если услуга требует скоуп сверх выданного — CTA сначала
-    // триггерит запрос доп. скоупа, после одобрения → S6».
-    for (const scope of missing) {
-      const ok = await requestScope(scope, svc.name);
-      if (dead) return;
-      if (!ok) return;              // отказ — остаёмся в каталоге (§7)
-    }
-
-    closeDrawer?.();
-    patchSession({ service: svc.id, draft: null, docs: {}, application: null });
-    dispatch('GOTO', { step: STEP.FORM });
+  function begin(svc) {
+    return startService(svc, () => dead, () => closeDrawer?.());
   }
+}
+
+/* Старт один на оба вида шага: до согласия — запрос доступа под услугу, в
+   идущем приёме — недостающие скоупы и сразу форма. */
+async function startService(svc, gone, close = () => {}) {
+  if (getState().app === ST.CHOOSE) {
+    close();
+    dispatch('ID_SENT', { service: svc.id, scopes: svc.scopes });
+    return;
+  }
+
+  // §6/S4 — «Если услуга требует скоуп сверх выданного — CTA сначала
+  // триггерит запрос доп. скоупа, после одобрения → S6».
+  for (const scope of missingScopes(svc)) {
+    const ok = await requestScope(scope, svc.name);
+    if (gone() || !ok) return;      // отказ — остаёмся на выборе услуги (§7)
+  }
+
+  close();
+  patchSession({ service: svc.id, draft: null, docs: {}, application: null });
+  dispatch('GOTO', { step: STEP.FORM });
 }
 
 /* Синоним, по которому нашлась услуга, — только если в названии и номере
