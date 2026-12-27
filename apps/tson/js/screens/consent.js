@@ -12,7 +12,7 @@
    играется ДО dispatch('GRANTED'): после него app становится SESSION, роутер
    уводит на S4, и играть было бы уже негде и некому.
    ============================================================ */
-import { h, mount, icon, ring, toast, mmss } from '../ui.js';
+import { h, mount, icon, ring, demoRow, mmss, errTone, toneIcon } from '../ui.js';
 import { t, errText, serviceTitle } from '../i18n.js';
 import { dispatch, getState, subscribe } from '../store.js';
 import { consent, sim } from '../mock/api.js';
@@ -34,7 +34,12 @@ export function renderConsent(host) {
 
   const card = h('div', { class: 'panel s-consent__card' });
 
-  mount(host, h('div', { class: 'canvas s-gate s-consent' }, card));
+  // Тихий выход из итога стоит под карточкой, как на выборе услуги.
+  const under = h('button', {
+    class: 'btn btn--ghost s-service__cancel', type: 'button', hidden: true, onClick: () => dispatch('CANCEL'),
+  }, t('common.cancelVisit'));
+
+  mount(host, h('div', { class: 'canvas s-gate s-consent' }, card, under));
 
   const unsub = subscribe((_, event) => {
     // Статус мог сменить кто угодно: демо-панель (§11.5) дёргает те же
@@ -75,6 +80,7 @@ export function renderConsent(host) {
     const st = getState();
     const status = st.consent?.status || 'waiting';
     lastStatus = status;
+    under.hidden = true;
 
     if (status === 'waiting') return drawWaiting(st);
     if (status === 'denied') return drawDenied(st);
@@ -84,29 +90,25 @@ export function renderConsent(host) {
   /* ---------- ожидание ---------- */
   function drawWaiting(st) {
     const r = ring({ label: mmss(120_000), frac: 1 });
-    const demo = h('button', {
-      class: 'btn btn--secondary btn--s', disabled: true, onClick: () => sim.consentGranted(),
-    }, t('desk.grant'));
+    const row = demoRow(t('desk.grant'), () => sim.consentGranted(), { disabled: true });
+    row.classList.add('s-consent__demo');
     const live = h('p', { class: 'sr-only', 'aria-live': 'polite' });
 
     const via = t(`consent.via.${st.identify?.method || 'qr'}`);
-    const service = SERVICE[st.identify?.service];
+    const who = [st.identify?.maskedName, via].filter(Boolean).join(' · ');
     mount(card,
-      h('header', { class: 's-consent__head' },
-        h('div', {},
+      h('header', { class: 's-consent__head' }, r,
+        h('div', { class: 's-consent__ask' },
           h('h1', { class: 's-consent__title' }, t('consent.waiting')),
-          h('p', { class: 's-consent__who' }, [st.identify?.maskedName, via].filter(Boolean).join(' · '))),
-        r),
-      h('p', { class: 's-consent__instruction' }, t('consent.instruction')),
-      scopeList(st.consent?.scopes || [], service),
-      h('p', { class: 's-consent__note' }, icon('lock', { size: 16 }), t('consent.privacy')),
+          h('p', { class: 's-consent__instruction' }, t('consent.instruction')))),
+      requestCard(st.consent?.scopes || [], SERVICE[st.identify?.service], who),
       live,
       h('div', { class: 's-consent__foot' },
-        h('button', { class: 'btn btn--primary', onClick: retry }, icon('refresh', { size: 20 }), t('consent.resend')),
-        h('button', { class: 'btn btn--ghost', onClick: () => dispatch('CANCEL') }, t('common.cancelVisit'))),
-      h('div', { class: 's-consent__demo demo-row' }, h('span', {}, t('identify.demoBadge')), demo));
+        h('button', { class: 'btn btn--secondary', type: 'button', onClick: retry }, t('consent.resend')),
+        h('button', { class: 'btn btn--ghost', type: 'button', onClick: () => dispatch('CANCEL') }, t('common.cancelVisit'))),
+      row);
 
-    request(r, live, demo);
+    request(r, live, row.querySelector('button'));
   }
 
   async function request(r, live, demo) {
@@ -141,12 +143,12 @@ export function renderConsent(host) {
     } catch (e) {
       if (dead || requestId !== attempt) return;
       mount(card,
-        h('div', { class: 'hero-mark hero-mark--error' }, icon('info')),
+        h('div', { class: `hero-mark hero-mark--${errTone(e)}` }, icon(toneIcon(errTone(e)))),
         h('h1', { class: 'h2--card s-consent__title' }, t('consent.failed')),
-        h('p', { class: 'small' }, errText(e)),
+        h('p', { class: 's-consent__instruction' }, errText(e)),
         h('div', { class: 'row center g-3 s-consent__foot' },
-          h('button', { class: 'btn btn--primary', onClick: retry }, t('common.retry')),
-          h('button', { class: 'btn btn--ghost', onClick: () => dispatch('CANCEL') }, t('common.cancelVisit'))));
+          h('button', { class: 'btn btn--primary', onClick: retry }, t('common.retry'))));
+      under.hidden = false;
     }
   }
 
@@ -156,9 +158,7 @@ export function renderConsent(host) {
     mount(card,
       h('div', { class: 'hero-mark hero-mark--draw' }, icon('check')),
       h('h1', { class: 'h2--card s-consent__title' }, t('consent.granted')),
-      h('p', { class: 'small ink-faint' }, t(getState().identify.service ? 'desk.openForm' : 'consent.grantedHint')));
-
-    toast(t('consent.granted'), 'success');
+      h('p', { class: 's-consent__instruction' }, t(getState().identify.service ? 'desk.openForm' : 'consent.grantedHint')));
 
     const id = setTimeout(() => {
       if (dead) return;
@@ -181,14 +181,14 @@ export function renderConsent(host) {
     mount(card,
       h('div', { class: 'hero-mark hero-mark--error' }, icon('x')),
       h('h1', { class: 'h2--card s-consent__title' }, t('consent.denied')),
-      h('p', { class: 'small' }, t('consent.deniedHint')),
+      h('p', { class: 's-consent__instruction' }, t('consent.deniedHint')),
       h('div', { class: 'row center g-3 s-consent__foot' },
-        h('button', { class: 'btn btn--primary', onClick: retry }, t('common.retry')),
         h('button', {
           class: 'btn btn--secondary',
           onClick: () => { const ticket = st.ticket; dispatch('CANCEL'); dispatch('START', { ticket }); },
         }, t('consent.changeMethod')),
-        h('button', { class: 'btn btn--ghost', onClick: () => dispatch('CANCEL') }, t('consent.finish'))));
+        h('button', { class: 'btn btn--primary', onClick: retry }, t('common.retry'))));
+    under.hidden = false;
   }
 
   /* ---------- таймаут (§6/S3 состояния) ---------- */
@@ -196,9 +196,8 @@ export function renderConsent(host) {
     mount(card,
       h('div', { class: 'hero-mark hero-mark--warn' }, icon('clock')),
       h('h1', { class: 'h2--card s-consent__title' }, t('consent.timeout')),
-      h('p', { class: 'small' }, t('consent.timeoutHint')),
+      h('p', { class: 's-consent__instruction' }, t('consent.timeoutHint')),
       h('div', { class: 'row center g-3 s-consent__foot' },
-        h('button', { class: 'btn btn--primary', onClick: retry }, t('consent.resend')),
         // «Сменить метод» = вернуться на S2. Из CONSENT_WAIT в IDENTIFY машина
         // §2.2 не ходит, поэтому это CANCEL + START — два легальных перехода,
         // а не один самодельный.
@@ -206,7 +205,8 @@ export function renderConsent(host) {
           class: 'btn btn--secondary',
           onClick: () => { const ticket = st.ticket; dispatch('CANCEL'); dispatch('START', { ticket }); },
         }, t('consent.changeMethod')),
-        h('button', { class: 'btn btn--ghost', onClick: () => dispatch('CANCEL') }, t('consent.finish'))));
+        h('button', { class: 'btn btn--primary', onClick: retry }, t('consent.resend'))));
+    under.hidden = false;
   }
 
   function retry() {
@@ -215,12 +215,17 @@ export function renderConsent(host) {
   }
 }
 
-/* «БУДЕТ ДОСТУПНО ОПЕРАТОРУ» — не данные, а список того, что откроется. */
-function scopeList(ids, service) {
+/* Сам запрос одной карточкой: для какой услуги и о ком, что откроется и на
+   каких условиях. Это не данные, а список того, что БУДЕТ доступно. */
+function requestCard(ids, service, who) {
   return h('section', { class: 's-consent__scopes' },
-    service ? h('h2', { class: 'h3' }, serviceTitle(service)) : null,
-    h('p', { class: 's-consent__label' }, t('consent.willBeAvailable')),
-    h('ul', {}, ...ids.map(id => h('li', {},
-      icon(SCOPE_ICON[id] || 'doc', { size: 20 }),
-      h('span', {}, SCOPES[id] ? t(`consent.scope.${id}`) : id)))));
+    h('div', { class: 's-consent__subject' },
+      service ? h('h2', { class: 'h3' }, serviceTitle(service)) : null,
+      h('p', { class: 's-consent__who' }, who)),
+    h('div', { class: 's-consent__access' },
+      h('p', { class: 's-consent__label' }, t('consent.willBeAvailable')),
+      h('ul', {}, ...ids.map(id => h('li', {},
+        icon(SCOPE_ICON[id] || 'doc', { size: 20 }),
+        h('span', {}, SCOPES[id] ? t(`consent.scope.${id}`) : id))))),
+    h('p', { class: 's-consent__note' }, icon('lock', { size: 16 }), t('consent.privacy')));
 }

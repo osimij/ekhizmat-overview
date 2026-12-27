@@ -27,7 +27,7 @@
    Какие кнопки есть у талона и почему какая-то недоступна, решает сервер
    очереди (mock/api.js → queue): экран рисует присланный набор.
    ============================================================ */
-import { h, mount, icon, scene, modal, statusIcon, confirmDanger, toast, hasLayers, filterSelect } from '../ui.js';
+import { h, mount, icon, scene, modal, statusIcon, confirmDanger, toast, hasLayers, filterSelect, note, errTone } from '../ui.js';
 import { t, plural, errText, serviceTitle } from '../i18n.js';
 import { dispatch, getState, ST } from '../store.js';
 import { shift, queue } from '../mock/api.js';
@@ -68,16 +68,16 @@ export function renderIdle(host) {
   const queueBody = h('div', { class: 'panel s-queue__body' });
   const windowPanel = h('section', { class: 'panel s-window', 'aria-labelledby': 's-window-title' });
   const kpis = h('div', { class: 's-idle__body' }, skeletonKpis());
-  const recent = h('div', { class: 's-idle__body s-idle__main' }, skeletonRecent(), idleTools());
+  const recent = h('div', { class: 's-idle__body s-idle__main' }, skeletonRecent());
 
   mount(host,
     h('div', { class: 'canvas s-idle' },
       h('header', { class: 's-idle__head' },
         h('h1', { class: 'page-title' }, t('desk.shift')),
-        h('button', {
+        idleTools(h('button', {
           class: 'btn btn--secondary s-idle__register', type: 'button',
           onClick: () => dispatch('REGISTER'),
-        }, icon('user-add', { size: 20 }), t('desk.register'))),
+        }, icon('user-add', { size: 20 }), t('desk.register')))),
       kpis,
       h('div', { class: 's-idle__work' },
         h('section', { class: 's-queue', 'aria-labelledby': 's-queue-title' },
@@ -91,6 +91,8 @@ export function renderIdle(host) {
       recent));
 
   draw();
+  const fit = new ResizeObserver(snapList);
+  fit.observe(queueBody);
   loadQueue({ hard: true });
   loadStats();
   window.addEventListener('tson:shift', loadStats);
@@ -119,6 +121,7 @@ export function renderIdle(host) {
 
   return () => {
     dead = true;
+    fit.disconnect();
     offQueue();
     window.removeEventListener('tson:shift', loadStats);
     clearInterval(tick);
@@ -157,19 +160,18 @@ export function renderIdle(host) {
       mount(recent, h('section', { class: 'panel s-idle__blank', role: 'status' },
         scene('account-appointment'),
         h('div', { class: 'stack g-1' }, h('h2', { class: 'h3' }, t('desk.noSessions')),
-          h('p', { class: 'small ink-2' }, t('desk.noSessionsHint')))),
-        idleTools());
+          h('p', { class: 'small ink-2' }, t('desk.noSessionsHint')))));
       return;
     }
     const avg = fmtMinutes(s.avgMin);
     kpis.hidden = false;
     mount(kpis,
       h('section', { class: 'dashboard-kpis s-idle__kpis', 'aria-label': t('idle.today') },
-        kpi(String(s.visits), t('stats.visits'), 'users', 'blue'),
-        kpi(String(s.applications), t('stats.applications'), 'doc', 'violet'),
-        kpi(String(s.consultations), t('stats.consultations'), 'chat', 'teal'),
-        kpi(String(s.issued), t('stats.issued'), 'doc-check', 'green'),
-        kpi(avg.value, t('stats.avg'), 'clock', 'amber', avg.unit)));
+        kpi(String(s.visits), t('stats.visits'), 'users'),
+        kpi(String(s.applications), t('stats.applications'), 'doc'),
+        kpi(String(s.consultations), t('stats.consultations'), 'chat'),
+        kpi(String(s.issued), t('stats.issued'), 'doc-check'),
+        kpi(avg.value, t('stats.avg'), 'clock', avg.unit)));
     mount(recent,
       recentPanel(
         s.recent.length
@@ -183,8 +185,7 @@ export function renderIdle(host) {
           : h('div', { class: 's-idle__blank', role: 'status' },
               scene('account-my-applications'),
               h('div', { class: 'stack g-1' }, h('p', {}, t('idle.noRecent')),
-                h('p', { class: 'small ink-2' }, t('desk.noCasesHint'))))),
-      idleTools());
+                h('p', { class: 'small ink-2' }, t('desk.noCasesHint'))))));
   }
 
   /* ---------- действия ---------- */
@@ -194,7 +195,7 @@ export function renderIdle(host) {
     if (a.id === 'finish') {
       return openFinish(tk, win, {
         onDone: result => {
-          toast(t('queue.toast.finished', { no: tk.no, result: t(`visit.result.${result}.short`) }), 'success');
+          toast(t('visit.finish.toast', { no: tk.no }), 'success', t(`visit.result.${result}`));
           loadQueue();
           loadStats();
         },
@@ -226,7 +227,7 @@ export function renderIdle(host) {
         say(t('queue.announce.recalled', { no: tk.no, n: win }));
       } else if (a.id === 'noShow') {
         await queue.noShow(tk.id, win);
-        toast(t('queue.toast.noShow', { no: tk.no }));
+        toast(t('queue.toast.noShow', { no: tk.no }), 'info', t('queue.toast.noShowText'));
       } else if (a.id === 'start' || a.id === 'restart') {
         const ticket = await queue.start(tk.id, win);
         if (dead) return;
@@ -241,7 +242,7 @@ export function renderIdle(host) {
       if (dead) return;
       // Ошибка — рядом с решением, которого она касается (§6), а очередь
       // перечитываем: чаще всего она значит, что талон уже у другого окна.
-      q.actionError = actionErrorText(e);
+      q.actionError = e;
       q.busy = null;
     }
     loadQueue();
@@ -259,6 +260,17 @@ export function renderIdle(host) {
   function draw() {
     drawQueue();
     drawWindow();
+    snapList();
+  }
+
+  /* Высоту таблице даёт окно рядом, и она редко кратна строке. Остаток делится
+     между видимыми строками поровну: последняя не обрезана, и пустой полосы
+     под ней нет. */
+  function snapList() {
+    const list = queueBody.querySelector('.s-queue__list');
+    if (!list) return;
+    const rows = Math.max(1, Math.floor(list.clientHeight / ROW));
+    list.style.setProperty('--row', `${list.clientHeight / rows}px`);
   }
 
   function drawQueue() {
@@ -357,7 +369,7 @@ export function renderIdle(host) {
     const name = serviceTitle(tk.service);
     const label = [
       tk.no, name, status.text,
-      t('queue.rowWait', { w: waitText(tk) }) + (long ? ` — ${t('queue.longAria')}` : ''),
+      t('queue.rowWait', { w: waitText(tk) }) + (long ? `, ${t('queue.longAria')}` : ''),
     ].join(', ');
 
     return h('div', {
@@ -372,8 +384,8 @@ export function renderIdle(host) {
       h('span', { class: 's-queue__no tnum' }, tk.no),
       h('span', { class: 's-queue__svc', title: name }, name),
       h('span', { class: 's-queue__cell' }, ticketStatusIcon(tk)),
-      h('span', { class: `s-queue__cell tnum${long ? ' s-queue__wait--long' : ''}` }, waitText(tk)),
-      h('span', { class: `s-queue__cell tnum${tk.window ? '' : ' ink-faint'}` }, tk.window ? String(tk.window) : '—'));
+      h('span', { class: `s-queue__cell s-queue__wait tnum${long ? ' s-queue__wait--long' : ''}` }, waitText(tk)),
+      h('span', { class: `s-queue__cell tnum${tk.window ? '' : ' ink-faint'}` }, tk.window ? String(tk.window) : '–'));
   }
 
   /* Listbox (§6, §9): ↑↓ двигают выбор, Home/End — к краям. Выбор следует
@@ -402,8 +414,11 @@ export function renderIdle(host) {
         h('div', { class: 's-window__ticket' },
           h('div', { class: 'skel skel--line s-window__skel-state' }),
           h('div', { class: 'skel s-window__skel-no' }),
-          h('div', { class: 'skel skel--line' })),
-        h('div', { class: 'skel s-window__skel-btn' }));
+          h('div', { class: 'skel skel--line' }),
+          h('div', { class: 'skel skel--line s-window__skel-state' })),
+        h('div', { class: 'skel s-window__skel-btn' }),
+        h('div', { class: 's-window__facts' },
+          h('div', { class: 'skel skel--line' }), h('div', { class: 'skel skel--line' })));
       return;
     }
     windowPanel.removeAttribute('aria-busy');
@@ -424,12 +439,13 @@ export function renderIdle(host) {
     mount(windowPanel,
       head,
       ticketBlock(tk, !!cur),
-      !cur && SERVICE[tk?.service.id] ? ticketFacts(SERVICE[tk.service.id]) : null,
       actionGroup(actions, { busy: q.busy, onRun: a => run(a, tk), kbd: { start: 'F2' } }),
       q.actionError
-        ? h('div', { class: 'banner banner--error s-window__error', role: 'alert' },
-            icon('info'), h('span', { class: 'banner__text' }, q.actionError))
-        : null);
+        ? note(errTone(q.actionError), actionErrorText(q.actionError))
+        : null,
+      // Сроки и цена ниже действия: главная кнопка стоит на одном месте и до
+      // вызова, и после него.
+      !cur && SERVICE[tk?.service.id] ? ticketFacts(SERVICE[tk.service.id]) : null);
     windowPanel.setAttribute('aria-busy', q.busy ? 'true' : 'false');
 
     if (focusedAction) {
@@ -445,10 +461,8 @@ export function renderIdle(host) {
      и «на приёме», и глаз находит его там же, где секунду назад. */
   function ticketBlock(tk, mine) {
     let state;
-    let glyph = null;
     if (mine) {
       state = ticketMoment(tk);
-      glyph = tk.status === 'serving' ? 'user' : 'bell';
     } else if (tk.status === 'transferred' && tk.window === win) {
       state = t('queue.pick.toYou', { n: tk.from });
     } else if (tk.status !== 'waiting') {
@@ -462,7 +476,7 @@ export function renderIdle(host) {
     if (mine && tk.from) meta.push(t('queue.fromWindow', { n: tk.from }));
 
     return h('div', { class: `s-window__ticket s-window__ticket--${mine ? tk.status : 'pick'}` },
-      h('span', { class: 's-window__state' }, glyph ? icon(glyph, { size: 16 }) : null, h('span', {}, state)),
+      h('span', { class: 's-window__state' }, state),
       h('strong', { class: 's-window__no tnum' }, tk.no),
       h('span', { class: 's-window__svc' }, serviceTitle(tk.service)),
       h('span', { class: 's-window__meta' }, meta.join(' · ')));
@@ -504,11 +518,11 @@ function recentPanel(content) {
     content);
 }
 
-/* Сетка 5×3: заявления заполняют колонки сверху вниз, третья колонка
-   остаётся пустой, пока заявлений меньше 15. Пустые ячейки держат
-   горизонтальную линейку на всю ширину панели. */
-const RECENT_ROWS = 5;
-const RECENT_COLS = 3;
+/* Десять заявлений в две строки по пять, как пять карточек над ними: читаются
+   слева направо, новые первыми. Пустые ячейки держат линейку на всю ширину. */
+const ROW = 48;            // наименьшая высота строки очереди
+const RECENT_ROWS = 2;
+const RECENT_COLS = 5;
 
 function recentList(nodes) {
   const fill = RECENT_ROWS * RECENT_COLS;
@@ -523,19 +537,16 @@ function recentList(nodes) {
 
 /* §6/S1 — обе кнопки ведут в реальные экраны (Д-09). Последней строкой:
    редкие инструменты не конкурируют с работой окна. */
-function idleTools() {
-  return h('div', { class: 'row g-2 s-idle__tools' },
+/* Каталог и справка — тихими словами рядом с регистрацией: отдельная строка под
+   сводкой уводила их за нижний край окна. */
+function idleTools(register) {
+  return h('div', { class: 'row s-idle__tools' },
     h('button', {
-      class: 'btn btn--ghost btn--s',
-      title: t('idle.catalog'),
+      class: 'btn btn--ghost', type: 'button', 'aria-keyshortcuts': '/', title: '/',
       onClick: () => { location.hash = '#/catalog-view'; },
-    }, icon('search'), h('span', { class: 's-idle__tools-label' }, t('idle.catalog')),
-      h('kbd', { class: 'kbd' }, '/')),
-    h('button', {
-      class: 'btn btn--ghost btn--s',
-      title: t('idle.help'),
-      onClick: openHelp,
-    }, icon('info'), h('span', { class: 's-idle__tools-label' }, t('idle.help'))));
+    }, t('idle.catalog')),
+    h('button', { class: 'btn btn--ghost', type: 'button', onClick: openHelp }, t('idle.help')),
+    register);
 }
 
 /* «Справка для оператора» (§6/S1, §11.6) — то, что оператор спрашивает у
@@ -559,6 +570,8 @@ function openHelp() {
   let close = () => {};
   close = modal({
     title: t('help.title'),
+    wide: true,
+    className: 's-help',
     body: h('div', { class: 'stack g-6' },
       h('section', { class: 'stack g-3' },
         h('h3', { class: 'label' }, t('help.hotkeys')),
@@ -581,12 +594,12 @@ function openHelp() {
   });
 }
 
-function kpi(value, label, iconName, tone, unit = null) {
+function kpi(value, label, iconName, unit = null) {
   return h('article', { class: 'kpi s-idle__kpi' },
     h('div', { class: 's-idle__kpi-copy' },
       h('strong', { class: 'kpi__value' }, value, unit ? h('span', { class: 'kpi__unit' }, unit) : null),
       h('span', { class: 'kpi__label' }, label)),
-    icon(iconName, { cls: `s-idle__kpi-icon s-idle__kpi-icon--${tone}` }));
+    icon(iconName, { cls: 's-idle__kpi-icon' }));
 }
 
 function skeletonKpis() {

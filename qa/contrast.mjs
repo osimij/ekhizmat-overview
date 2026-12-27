@@ -46,8 +46,15 @@ for (const [theme, scope] of [['light', tson[1]], ['dark', tson[2]]]) {
     checks.push([`ЦОН ${theme} ${hue} icon`, hex(`--${hue}`, scope), tint, 3]);
   }
 }
-for (const state of ['fill', 'hover', 'press']) {
-  checks.push([`ЦОН danger ${state}`, hex(`--red-${state}`, tson[1]), hex('--on-blue')]);
+for (const [theme, scope] of [['light', tson[1]], ['dark', tson[2]]]) {
+  // Сообщения и кружки статуса нейтральны, цвет несёт только знак на --field.
+  const base = theme === 'dark' ? dark : css;   // --field и чернила общие, статусные цвета свои
+  const field = hex('--field', base);
+  for (const glyph of ['--amber', '--red-ink', '--green-ink', '--blue-ink']) checks.push([`ЦОН ${theme} ${glyph} glyph on field`, hex(glyph, glyph === '--blue-ink' ? base : scope), field, 3]);
+  for (const ink of ['--ink', '--ink-2', '--ink-3']) checks.push([`ЦОН ${theme} ${ink} text on field`, hex(ink, base), field]);
+  for (const state of ['soft', 'soft-hover', 'soft-press']) {
+    checks.push([`ЦОН ${theme} danger ${state}`, hex('--red-ink', scope), hex(`--red-${state}`, scope)]);
+  }
 }
 for (const [label, fg, bg, min = 4.5] of checks) {
   const value = ratio(fg,bg);

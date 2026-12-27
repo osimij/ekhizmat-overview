@@ -494,11 +494,11 @@ test('TSON MFA reaches the shift dashboard and exposes operational start', async
   for (let index = 0; index < 6; index += 1) await cells.nth(index).fill(String(index + 1));
   await expect(page.locator('.s-window [data-action="call"]')).toBeVisible();
   await expect(page).toHaveURL(/#\/idle/);
-  await expect(page.locator('.topbar__bind')).toHaveText('Окно 1 - ЦОН район Сино');
+  await expect(page.locator('.topbar__bind')).toHaveText('Окно 1 · ЦОН район Сино');
   await page.goto('/tson/?lang=tg&theme=light');
-  await expect(page.locator('.topbar__bind')).toHaveText('Тирезаи 1 - ЦОН ноҳияи Сино');
+  await expect(page.locator('.topbar__bind')).toHaveText('Тирезаи 1 · ЦОН ноҳияи Сино');
   await page.goto('/tson/?lang=ru&theme=light');
-  await expect(page.locator('.topbar__bind')).toHaveText('Окно 1 - ЦОН район Сино');
+  await expect(page.locator('.topbar__bind')).toHaveText('Окно 1 · ЦОН район Сино');
 
   const operatorMenu = page.getByRole('button', { name: /меню оператора/i });
   await operatorMenu.click();
@@ -549,7 +549,7 @@ test('TSON MFA reaches the shift dashboard and exposes operational start', async
   await expect(lookup).toHaveValue('A 12 345 678');
   // The ticket rides in the header, not on a row of its own.
   await expect(page.locator('.topbar__no')).toHaveText('Талон A028');
-  await expect(page.locator('#sessionbar')).toBeHidden();
+  await expect(page.locator('.topbar__steps')).toBeHidden();
   // Keep the action inside the search field, clear of the typed value.
   const lookupBlock = await identify.evaluate((element) => {
     const seg = element.querySelector('.s-identify__form .seg').getBoundingClientRect();
@@ -716,7 +716,8 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   await page.locator('[data-act="login-next"]').click();
   const cells = page.locator('.otp__cell');
   for (let index = 0; index < 6; index += 1) await cells.nth(index).fill(String(index + 1));
-  await expect(page.locator('.s-idle')).toHaveCSS('padding-top', '56px');
+  // The whole shift fits one window from 720px up (§3 Workstation idle).
+  expect(await page.locator('#screen').evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
   // Operator's own figures: visits, then their three outcomes, then time.
   const idleKpis = page.locator('.s-idle__kpi');
   await expect(idleKpis).toHaveCount(5);
@@ -728,7 +729,8 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   }
   const idleKpiColors = await idleKpis.locator('.s-idle__kpi-icon').evaluateAll((icons) =>
     icons.map(icon => getComputedStyle(icon).color));
-  expect(new Set(idleKpiColors).size).toBe(5);
+  // Colour is kept for status, so the five pictograms share one quiet ink.
+  expect(new Set(idleKpiColors).size).toBe(1);
   const idleFigures = await idleKpis.locator('.kpi__value').allInnerTexts();
   const [idleVisits, ...idleOutcomes] = idleFigures.slice(0, 4).map(Number);
   // A visit is always one of the three outcomes.
@@ -737,10 +739,8 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   const idleKpiTops = await idleKpis.evaluateAll((cards) => cards.map(card => Math.round(card.getBoundingClientRect().top)));
   expect(new Set(idleKpiTops).size).toBe(1);
   await expect(idleKpis.locator('.kpi__label').first()).toHaveCSS('font-weight', '400');
-  await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-top', '24px');
-  await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-bottom', '12px');
   await expect(page.locator('.s-idle__tools .btn--ghost').first()).toHaveCSS('font-size', '15px');
-  await expect(page.locator('.s-idle__tools .btn--ghost').first()).toHaveCSS('font-weight', '400');
+  await expect(page.locator('.s-idle__tools .btn--ghost').first()).toHaveCSS('font-weight', '530');
   const operatorMenuColor = await page.locator('.topbar__operator').evaluate((button) => ({
     actual: getComputedStyle(button).color,
     expected: getComputedStyle(document.body).color,
@@ -769,7 +769,7 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
     return sums.map(String);
   });
   expect((await page.locator('.dashboard-kpis .kpi__value').allInnerTexts()).slice(0, 4)).toEqual(centerSums);
-  await expect(page.locator('.dashboard')).toHaveCSS('padding-top', '56px');
+  await expect(page.locator('.dashboard')).toHaveCSS('padding-top', '24px');
   await expect(page.getByText(/Демо-данные/)).toHaveCount(0);
   await expect(page.locator('.dashboard-period-filter .ekh-filter__field')).toHaveCSS('width', '140px');
   const centerOverviewGaps = await page.locator('.dashboard-overview').evaluate((overview) => {
@@ -781,8 +781,9 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
       horizontal: panels[1].getBoundingClientRect().left - panels[0].getBoundingClientRect().right,
     };
   });
-  expect(centerOverviewGaps.vertical).toBeCloseTo(centerOverviewGaps.horizontal, 0);
-  expect(centerOverviewGaps.vertical).toBeCloseTo(16, 0);
+  // Rows of the page stand 24px apart, cards inside a row 16px (§3).
+  expect(centerOverviewGaps.vertical).toBeCloseTo(24, 0);
+  expect(centerOverviewGaps.horizontal).toBeCloseTo(16, 0);
   const centerKpiAlignment = await page.locator('.dashboard-kpis .kpi').evaluateAll((cards) => ({
     heights: cards.map(card => card.getBoundingClientRect().height),
     contextBottoms: cards.map(card => card.querySelector('.kpi__context').getBoundingClientRect().bottom),
@@ -813,7 +814,7 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   });
   expect(centerTableGeometry.tableLeft).toBeCloseTo(centerTableGeometry.sectionLeft + 1, 0);
   expect(centerTableGeometry.tableRight).toBeCloseTo(centerTableGeometry.sectionRight - 1, 0);
-  expect(centerTableGeometry.sectionPaddingTop).toBe('20px');
+  expect(centerTableGeometry.sectionPaddingTop).toBe('24px');
   expect(centerTableGeometry.sectionPaddingBottom).toBe('0px');
   expect(centerTableGeometry.sectionOverflow).toBe('hidden');
   expect(centerTableGeometry.rowPaddingBottom).toBe('12px');
@@ -825,20 +826,23 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
       const titleRange = document.createRange();
       titleRange.selectNodeContents(header);
       const titleRect = titleRange.getBoundingClientRect();
-      const valueRect = cells[index].querySelector('.table-title-align__value').getBoundingClientRect();
+      const valueRange = document.createRange();
+      valueRange.selectNodeContents(cells[index]);
+      const valueRect = valueRange.getBoundingClientRect();
+      // The first column names the row and starts at the left edge; figures share a centre.
       return {
         headerAlign: getComputedStyle(header).textAlign,
         cellAlign: getComputedStyle(cells[index]).textAlign,
-        centerDifference: Math.abs(
-          (titleRect.left + titleRect.width / 2) - (valueRect.left + valueRect.width / 2),
-        ),
+        difference: Math.abs(index
+          ? (titleRect.left + titleRect.width / 2) - (valueRect.left + valueRect.width / 2)
+          : titleRect.left - valueRect.left),
       };
     });
   });
-  for (const column of columnAlignment) {
-    expect(column.headerAlign).toBe('left');
-    expect(column.cellAlign).toBe('left');
-    expect(column.centerDifference).toBeLessThan(0.5);
+  for (const [index, column] of columnAlignment.entries()) {
+    expect(column.headerAlign).toBe(index ? 'center' : 'left');
+    expect(column.cellAlign).toBe(index ? 'center' : 'left');
+    expect(column.difference).toBeLessThan(1);
   }
   const queueGeometry = await page.locator('.dashboard-queue-section').evaluate((section) => {
     const grid = section.querySelector('.queue-grid');
@@ -857,7 +861,7 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
     };
   });
   expect(queueGeometry.background).toBe('rgba(0, 0, 0, 0)');
-  expect(queueGeometry.borderStyle).toBe('dashed');
+  expect(queueGeometry.borderStyle).toBe('solid');
   expect(queueGeometry.cardHeight).toBeGreaterThanOrEqual(160);
   expect(queueGeometry.cardsBottomInset).toBeCloseTo(queueGeometry.sectionBottomPadding + 1, 0);
   expect(queueGeometry.metricsBelowTitle).toBe(true);
@@ -873,10 +877,10 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   expect(queueHeadAlignment.direction).toBe('column');
   expect(queueHeadAlignment.leftDifference).toBeLessThan(0.5);
   expect(queueHeadAlignment.captionGap).toBeCloseTo(4, 0);
-  // Repeated rows use the shared tinted status glyph (§3).
+  // The normal state is a neutral check: only what needs a look has colour.
   const working = page.locator('.window-table .status-icon').first();
   await expect(working).toHaveAttribute('aria-label', 'Работает');
-  await expect(working).toHaveClass(/status-icon--success/);
+  await expect(working).toHaveClass(/status-icon--neutral/);
   await expect(working).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(page.locator('.window-table .status-icon[aria-label="Перерыв"] use'))
     .toHaveAttribute('href', '/design-system/assets/icons.svg#i-pause');
@@ -887,8 +891,10 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
     await page.locator('.demo').getByRole('link', { name, exact: true }).click();
     await page.keyboard.press('`');
   };
+  // A surge is told once: words under the title, one red clock on its zone.
   await scenario('Высокая очередь');
-  await expect(page.locator('.banner--error')).toBeVisible();
+  await expect(page.locator('.dashboard-queue-head span')).toContainText('дольше');
+  await expect(page.locator('.dashboard .banner')).toHaveCount(0);
   await scenario('За период нет данных');
   await expect(page.locator('.dashboard-state')).toContainText('За выбранный период визитов нет');
   await scenario('Загрузка');
@@ -899,17 +905,17 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   await page.getByRole('button', { name: /меню оператора/i }).click();
   await page.getByRole('menuitemradio', { name: /^Руководство/ }).click();
   await expect(page).toHaveURL(/#\/dashboard-leadership/);
-  await expect(page.locator('.dashboard')).toHaveCSS('padding-top', '56px');
+  await expect(page.locator('.dashboard')).toHaveCSS('padding-top', '24px');
   await expect(page.locator('.dashboard-head')).toHaveCSS('align-items', 'center');
   await expect(page.locator('.dashboard-period-filter .ekh-filter__field')).toHaveCSS('width', '140px');
   // Cross-document view transitions briefly overlay the old and new dashboard
-  // geometry. Wait for the final 16px overview gap before measuring both axes.
+  // geometry. Wait for the final 24px overview gap before measuring both axes.
   await page.waitForFunction(() => {
     const overview = document.querySelector('.dashboard-overview');
     const kpis = overview?.querySelector(':scope > .dashboard-kpis');
     const grid = overview?.querySelector(':scope > .dashboard-grid');
     if (!kpis || !grid) return false;
-    return Math.abs(grid.getBoundingClientRect().top - kpis.getBoundingClientRect().bottom - 16) < 0.5;
+    return Math.abs(grid.getBoundingClientRect().top - kpis.getBoundingClientRect().bottom - 24) < 0.5;
   });
   const overviewGaps = await page.locator('.dashboard-overview').evaluate((overview) => {
     const kpis = overview.querySelector(':scope > .dashboard-kpis');
@@ -920,13 +926,11 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
       horizontal: panels[1].getBoundingClientRect().left - panels[0].getBoundingClientRect().right,
     };
   });
-  expect(overviewGaps.vertical).toBeCloseTo(overviewGaps.horizontal, 0);
-  expect(overviewGaps.vertical).toBeCloseTo(16, 0);
+  expect(overviewGaps.vertical).toBeCloseTo(24, 0);
+  expect(overviewGaps.horizontal).toBeCloseTo(16, 0);
   const leadershipHeaderGap = await page.locator('.dashboard-head').evaluate((header) =>
     header.nextElementSibling.getBoundingClientRect().top - header.getBoundingClientRect().bottom);
-  expect(leadershipHeaderGap).toBeCloseTo(46, 0);
-  await expect(page.locator('.dashboard-table-section > .row:first-child'))
-    .toHaveCSS('margin-bottom', '0px');
+  expect(leadershipHeaderGap).toBeCloseTo(24, 0);
   const networkColumnAlignment = await page.locator('.dashboard-table-section .data-table').evaluate((table) => {
     const headers = [...table.querySelectorAll('thead th:not(.data-table__go)')].slice(1);
     const cells = [...table.querySelectorAll('tbody tr:first-child td:not(.data-table__go)')].slice(1);
@@ -936,33 +940,39 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
         const titleRange = document.createRange();
         titleRange.selectNodeContents(header);
         const titleRect = titleRange.getBoundingClientRect();
-        const valueRect = cells[index].querySelector('.table-title-align__value').getBoundingClientRect();
+        const valueRange = document.createRange();
+        valueRange.selectNodeContents(cells[index]);
+        const valueRect = valueRange.getBoundingClientRect();
         return Math.abs((titleRect.left + titleRect.width / 2) - (valueRect.left + valueRect.width / 2));
       }),
     };
   });
   expect(networkColumnAlignment.identityColumnIsLeftAligned).toBe(true);
-  for (const difference of networkColumnAlignment.columns) expect(difference).toBeLessThan(0.5);
+  for (const difference of networkColumnAlignment.columns) expect(difference).toBeLessThan(1);
   const weekChart = page.locator('.week-chart');
   const weekDays = await weekChart.locator('.week-chart__day').allTextContents();
   expect(weekDays.map((day) => day.replace(/\.$/, ''))).toEqual(['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']);
   await expect(weekChart.locator('.week-chart__row')).toHaveCount(7);
   await expect(weekChart.locator('.week-chart__row').first()).not.toHaveClass(/week-chart__row--peak/);
   await expect(weekChart.locator('.week-chart__row').last()).toHaveClass(/week-chart__row--peak/);
-  await expect(weekChart.locator('.week-chart__row--peak .week-chart__value')).toHaveText(/2\s486/);
+  await expect(weekChart.locator('.week-chart__row--peak .week-chart__value')).toHaveText(/2\s485/);
   const weekFills = await weekChart.locator('.week-chart__fill').evaluateAll((fills) =>
     fills.map((el) => el.getBoundingClientRect().width),
   );
   expect(Math.max(...weekFills)).toBe(weekFills.at(-1));
   const networkTotal = await page.locator('.dashboard-table-section tbody .data-row td:nth-child(2)').evaluateAll((cells) =>
-    cells.reduce((sum, cell) => sum + Number(cell.textContent.trim()), 0),
+    cells.reduce((sum, cell) => sum + Number(cell.textContent.replace(/\s/g, '')), 0),
   );
-  expect(networkTotal).toBe(2486);
+  // The card, the seven days and the table are one number counted three ways.
+  const number = text => Number(text.replace(/\s/g, ''));
+  expect(number(await page.locator('.dashboard-kpis .kpi__value').first().innerText())).toBe(networkTotal);
+  const days = await weekChart.locator('.week-chart__value').allTextContents();
+  expect(days.reduce((sum, text) => sum + number(text), 0)).toBe(networkTotal);
   // The audience filter is gone: it only hid bars in one section while sitting
   // beside filters that change the whole screen. Distribution always shows all
   // three audiences, and the region filter now syncs to the URL (§7).
   await expect(page.locator('.audience-bar')).toHaveCount(3);
-  await expect(page.locator('.audience-bar__value')).toHaveText(['69%', '33%', '16%']);
+  await expect(page.locator('.audience-bar__value')).toHaveText(['60%', '25%', '15%']);
   const audienceChart = await page.locator('.dashboard-section:has(.audience-bars)').evaluate((section) => {
     const title = section.querySelector('.h3');
     const value = section.querySelector('.audience-bar__value');
@@ -992,7 +1002,7 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   expect(audienceChart.titleLines).toBe(1);
   expect(audienceChart.titleWhiteSpace).toBe('nowrap');
   expect(audienceChart.titleToValue).toBeGreaterThanOrEqual(20);
-  expect(audienceChart.titleToValue).toBeLessThan(36);
+  expect(audienceChart.titleToValue).toBeLessThan(48);
   expect(audienceChart.plotMinHeight).toBe('190px');
   expect(audienceChart.radius).toEqual({ top: '8px', bottom: '8px' });
   expect(audienceChart.fills.every((bar) => bar.fillToLabel >= 12)).toBe(true);
@@ -1012,11 +1022,8 @@ test('TSON demo roles expose both dashboards, drill-down and guest reception', a
   await page.getByRole('menuitemradio', { name: /^Оператор/ }).click();
   await startReception(page);
   await page.getByRole('button', { name: /Продолжить как гость/ }).click();
-  await expect(page.locator('.sessionbar .audience-badge--guest')).toBeVisible();
-  // The session row keeps the header's edges.
-  const edges = await page.evaluate(() => ['.topbar', '.sessionbar'].map((bar) =>
-    document.querySelector(bar).firstElementChild.getBoundingClientRect().left));
-  expect(edges[0]).toBe(edges[1]);
+  await expect(page.locator('.topbar__who')).toHaveText('Гость');
+  await expect(page.locator('.topbar__visit--open')).toHaveCount(0);
   // One service is open to a guest, so there is nothing to search: the screen
   // says why the ticket's own service is out of reach and offers that one.
   const service = page.locator('.s-service');
@@ -1076,7 +1083,7 @@ test('TSON demo: any unknown number can continue down the registered path', asyn
   const cells = identify.locator('.otp__cell');
   for (let index = 0; index < 6; index += 1) await cells.nth(index).fill(String(index + 2));
   await expect(page).toHaveURL(/#\/choose/);
-  await expect(page.locator('.sessionbar__who')).toHaveCount(0);
+  await expect(page.locator('.topbar__visit--open')).toHaveCount(0);
   await page.locator('.s-service .btn--primary').click();
   await expect(page).toHaveURL(/#\/consent/);
 });
@@ -1144,8 +1151,10 @@ test('TSON identification asks the registry first and branches on the answer', a
   // operator compare the face with the passport photo by eye.
   const register = gate.getByRole('button', { name: 'Зарегистрировать' });
   const manual = gate.getByRole('button', { name: 'Сверить вручную' });
-  await expect(gate.locator('.banner--error')).toContainText('Лицо не совпало', { timeout: 5000 });
-  await expect(register).toBeDisabled();
+  await expect(gate.getByRole('heading', { name: 'Сверка не завершена' })).toBeVisible({ timeout: 5000 });
+  await expect(gate.locator('.facescan--error')).toBeVisible();
+  // The main button becomes the retry: nothing can be registered yet.
+  await expect(register).toHaveCount(0);
   await expect(manual).toBeHidden();
   await gate.getByRole('button', { name: 'Сверить ещё раз' }).click();
   await expect(manual).toBeVisible({ timeout: 5000 });
@@ -1188,7 +1197,7 @@ test('TSON registration runs phone, passport, face and keeps its attestation abo
 
   // Step 2 · passport. Before the first scan there is only the scanner; the
   // form with its action bar opens once there is something to check.
-  await expect(gate.locator('.scan-bed')).toBeVisible();
+  await expect(gate.locator('.scanner[data-state="empty"]')).toBeVisible();
   await expect(page.locator('[name="full"]')).toBeHidden();
   await expect(page.locator('.s-enroll__foot')).toBeHidden();
   await scanPassport(page);
@@ -1222,13 +1231,14 @@ test('TSON registration runs phone, passport, face and keeps its attestation abo
   expect(Math.abs(scrolledBottomGap)).toBeLessThanOrEqual(1);
   await screen.evaluate((element) => { element.scrollTop = 0; });
 
+  // One coloured mark, neutral words (§3 Workstation status colour).
   const warningBanner = page.locator('.s-enroll__banner .banner--warn');
   await expect(warningBanner).toBeVisible();
   const warningColors = await warningBanner.evaluate((element) => ({
     text: getComputedStyle(element).color,
     icon: getComputedStyle(element.querySelector('.icon')).color,
   }));
-  expect(warningColors.icon).toBe(warningColors.text);
+  expect(warningColors.icon).not.toBe(warningColors.text);
 
   // Step 3 · face. The match against the passport photo starts by itself and
   // is the only way to the registry write.

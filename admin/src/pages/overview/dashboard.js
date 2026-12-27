@@ -199,7 +199,7 @@ function receive(data) {
     show({ op: 'service', key: cmd.key, message: status('ok', x.recover) }, true);
   } else if (cmd.action === 'delete') {
     dialog.close();
-    toast(t('Черновик удалён', 'Сиёҳнавис нест шуд'));
+    toast(t('Черновик удалён', 'Сиёҳнавис нест шуд'), { kind: 'success', closeLabel: t('Закрыть', 'Пӯшидан') });
   } else {
     const next = role === 'approver' && queue(db, role).find((v) => byType(v, f));
     const link = next ? button('next', t('Следующая версия', 'Версияи навбатӣ'), keyOf(next)) : '';

@@ -13,14 +13,16 @@
    себя. Итоги в карточках не хранятся, а складываются из строк таблицы
    (centerTotals) — иначе они разойдутся (правило 49).
    ============================================================ */
-import { h, mount, icon, scene, statusIcon, titleAlignedCell, drawerLayer, filterSelect } from '../ui.js';
+import { h, mount, icon, scene, statusIcon, drawerLayer, filterSelect } from '../ui.js';
 import { t } from '../i18n.js';
 import { TSON_DASHBOARD, visitsOf } from '../mock/data.js';
 import { fmtMinutes } from '../format.js';
 import { getCenterContext } from '../role.js';
 import { queue, shift } from '../mock/api.js';
 
-const statusTone = { serving: 'success', break: 'warning', closed: 'danger' };
+/* Обычное состояние тихое: восемь зелёных кругов подряд прятали бы одно окно на
+   перерыве. */
+const statusTone = { serving: 'neutral', break: 'warning', closed: 'neutral' };
 
 /* Порядок показателей — один на карточки центра, колонки таблицы и
    «Главную смены» оператора: визиты, их три исхода, время. */
@@ -64,21 +66,21 @@ const statusGlyph = { serving: 'check', break: 'pause', closed: 'x-strong' };
 
 /* Наплыв для сценария «Высокая очередь» (демо-панель): +12 человек в первой
    зоне, из них 8 ждут дольше нормы. */
-const HIGH_SURGE = { waiting: 12, long: 8 };
+const HIGH_SURGE = { waiting: 12, long: 8, waitMin: 19 };
 
 /* Ожидание — целыми минутами, как у оператора в очереди и как среднее время
    обслуживания в KPI: «9 мин», а не «08:40». Секунды на табло «сейчас»
    менялись бы на каждой перерисовке и читались как время дня. Никто не
    ждёт — прочерк: среднее по пустой зоне не ноль, а отсутствие. */
 function waitText(min) {
-  if (min === null || min === undefined) return '—';
+  if (min === null || min === undefined) return '–';
   if (min < 1) return t('queue.waitLess');
   const m = fmtMinutes(min);
   return m.value + m.unit;
 }
 
 function waitValue(min) {
-  if (min === null || min === undefined) return '—';
+  if (min === null || min === undefined) return '–';
   if (min < 1) return t('queue.waitLess');
   const m = fmtMinutes(min);
   return [m.value, h('span', { class: 'kpi__unit' }, m.unit)];
@@ -99,6 +101,16 @@ function readPeriod() {
 function writePeriod(value) {
   const base = location.hash.split('?')[0];
   history.replaceState(null, '', value === 'today' ? base : `${base}?period=${value}`);
+}
+
+/* Загрузка повторяет готовый экран: пять карточек, два графика, таблица. Одна на
+   обе панели, поэтому страница не прыгает ни там, ни там. */
+export function dashboardSkeleton() {
+  const skel = cls => h('div', { class: `skel dashboard-skel dashboard-skel--${cls}` });
+  return h('div', { class: 'dashboard-overview', 'aria-busy': 'true' },
+    h('div', { class: 'dashboard-kpis' }, ...STAT_IDS.map(() => skel('kpi'))),
+    h('div', { class: 'dashboard-grid' }, skel('panel'), skel('panel')),
+    skel('table'));
 }
 
 export function renderDashboardCenter(host) {
@@ -129,23 +141,24 @@ export function renderDashboardCenter(host) {
     if (mode === 'loading') {
       mount(host, h('div', { class: 'canvas dashboard' },
         dashboardHeader(d),
-        h('div', { class: 'dashboard-overview' },
-          h('div', { class: 'dashboard-kpis' }, ...STAT_IDS.map(() => h('div', { class: 'skel skel--card' }))),
-          h('div', { class: 'skel skel--card' }))));
+        dashboardSkeleton()));
       return;
     }
 
     if (mode === 'error' || mode === 'empty') {
       const isError = mode === 'error';
+      const other = period === 'today' ? 'week' : 'today';
       mount(host, h('div', { class: 'canvas dashboard' },
         dashboardHeader(d),
         h('div', { class: 'panel dashboard-state' },
           scene(isError ? 'state-no-connection' : 'state-empty'),
           h('h2', { class: 'h3' }, t(isError ? 'dash.center.errorText' : 'dash.center.emptyText')),
           h('button', {
-            class: 'btn btn--primary',
-            onClick: () => { if (!isError) { period = 'today'; writePeriod(period); } mode = 'normal'; draw(); },
-          }, t(isError ? 'dash.center.retry' : 'dash.center.today')))));
+            class: 'btn btn--secondary',
+            // Пустой день предлагает неделю, пустая неделя — сегодня: кнопка
+            // всегда меняет то, что на экране.
+            onClick: () => { if (!isError) { period = other; writePeriod(period); } mode = 'normal'; draw(); },
+          }, t(isError ? 'dash.center.retry' : `dash.center.${other}`)))));
       return;
     }
 
@@ -162,6 +175,7 @@ export function renderDashboardCenter(host) {
         label: t(`queue.zone.${z.id}`),
         waiting: z.waiting + (surge ? HIGH_SURGE.waiting : 0),
         long: z.long + (surge ? HIGH_SURGE.long : 0),
+        waitMin: surge ? HIGH_SURGE.waitMin : z.waitMin,
       };
     });
     const waitingNow = queues.reduce((sum, q) => sum + q.waiting, 0);
@@ -173,20 +187,18 @@ export function renderDashboardCenter(host) {
       h('div', { class: 'dashboard-overview' },
         h('section', { class: 'dashboard-kpis', 'aria-label': t('dash.center.kpiAria') },
           ...STAT_IDS.map(id => kpiCard(id, totals))),
-        // Баннер остаётся: это действенная сводка, а не четвёртая перекраска
-        // того же числа — карточка KPI и зона показывают «сколько», баннер
-        // говорит «и это уже дольше нормы».
-        high ? h('div', { class: 'banner banner--error' },
-          icon('info'),
-          h('span', { class: 'banner__text' }, t('dash.center.alertLong', { n: longWait }))) : null,
         h('div', { class: 'dashboard-grid' },
           h('section', { class: 'panel dashboard-section dashboard-queue-section' },
             // Очередь — живое состояние «сейчас», а не итог периода, поэтому
             // её сумма стоит здесь, под заголовком, а не в ряду KPI периода.
             h('div', { class: 'dashboard-queue-head' },
               h('h2', { class: 'h3' }, t('dash.center.queue')),
-              h('span', { class: `small ${high ? 'red-ink' : 'ink-faint'}` },
-                t('dash.center.queueNow', { n: waitingNow, wait: waitText(live.waitMin) }))),
+              h('span', { class: 'small ink-faint' },
+                high
+                  // Сколько ждут дольше нормы — здесь же словами; цветом говорит
+                  // один значок в карточке зоны.
+                  ? t('dash.center.queueLong', { n: waitingNow, long: longWait })
+                  : t('dash.center.queueNow', { n: waitingNow, wait: waitText(live.waitMin) }))),
             h('div', { class: 'queue-grid' }, ...queues.map((q, i) => queueCard(q, high && i === 0)))),
           h('section', { class: 'panel dashboard-section' },
             h('h2', { class: 'h3' }, t('dash.center.load')),
@@ -201,9 +213,7 @@ export function renderDashboardCenter(host) {
   function dashboardHeader(d) {
     const context = getCenterContext();
     return h('header', { class: 'dashboard-head' },
-      h('div', { class: 'stack g-2' },
-        h('h1', { class: 'page-title' }, context?.name || d.name),
-        h('p', { class: 'ink-2' }, t('dash.center.lead'))),
+      h('h1', { class: 'page-title' }, context?.name || d.name),
       h('div', { class: 'dashboard-controls' },
         filterSelect('dash-period', 'calendar', t('dash.center.period'),
           [['today', t('dash.center.today')], ['week', t('dash.center.week')]],
@@ -234,7 +244,7 @@ export function renderDashboardCenter(host) {
   function queueCard(q, isHigh) {
     const waiting = q.waiting;
     return h('button', {
-      class: `queue-card${isHigh ? ' queue-card--danger' : ''}`,
+      class: 'queue-card',
       'aria-label': t('dash.center.queueAria', { zone: q.label, n: waiting }),
       onClick: () => openQueueDrawer({ ...q, waiting }),
     },
@@ -243,7 +253,8 @@ export function renderDashboardCenter(host) {
         // Тон красный (норма нарушена), глиф — часы (люди ждут). «Крестик»
         // из общей карты означает «закрыто», и на очереди он читался как
         // «зона не работает».
-        isHigh ? statusIcon('danger', t('dash.center.long'), { iconName: 'clock' }) : null),
+        isHigh ? statusIcon('danger', t('dash.center.long'), { iconName: 'clock' })
+          : q.long ? statusIcon('warning', t('dash.center.long')) : null),
       h('span', { class: 'queue-card__metrics' },
         h('strong', {}, String(waiting)),
         h('span', { class: 'small ink-2' }, t('dash.center.waiting')),
@@ -268,8 +279,10 @@ export function renderDashboardCenter(host) {
     }, ...values.map((v, i) => {
       const labelled = i === peakIndex || i === nowIndex;
       return h('div', { class: `bar-chart__item${i === peakIndex ? ' bar-chart__item--peak' : ''}` },
-        labelled ? h('span', { class: 'bar-chart__value' }, String(v)) : null,
-        h('span', { class: 'bar-chart__bar', style: { height: `${v}%` }, title: `${9 + i}:00 · ${v}` }),
+        labelled ? h('span', { class: 'bar-chart__value' }, `${v}%`) : null,
+        // Высота — доля от пика: подпись над столбиком свою высоту у него не
+        // забирает, иначе самый высокий час рисовался бы ниже соседних.
+        h('span', { class: 'bar-chart__bar', style: { '--share': v / peak }, title: `${9 + i}:00 · ${v}%` }),
         h('small', {}, String(9 + i)));
     }));
   }
@@ -295,12 +308,12 @@ export function renderDashboardCenter(host) {
           onClick: open,
           onKeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } },
         },
-          titleAlignedCell(labels.window, String(row.no), 'tnum'),
-          titleAlignedCell(labels.operator, row.operator),
-          titleAlignedCell(labels.state, statusIcon(statusTone[row.status], t(`dash.center.${row.status}`), { iconName: statusGlyph[row.status] })),
+          h('td', { class: 'tnum' }, String(row.no)),
+          h('td', {}, row.operator),
+          h('td', {}, statusIcon(statusTone[row.status], t(`dash.center.${row.status}`), { iconName: statusGlyph[row.status] })),
           // Закрытое окно за период ничего не сделало — прочерк, а не ряд
           // нулей: ноль читался бы как «работало и никого не приняло».
-          ...STAT_IDS.map(id => titleAlignedCell(labels[id], p ? statText(id, p) : '—', 'tnum')),
+          ...STAT_IDS.map(id => h('td', { class: 'tnum' }, p ? statText(id, p) : '–')),
           h('td', { class: 'data-table__go' }, icon('chev-r', { size: 20 })));
       }))));
   }
@@ -310,7 +323,7 @@ export function renderDashboardCenter(host) {
      пределы экрана: клик по карточке очереди визуально не делал ничего. */
   function openQueueDrawer(q) {
     drawer(q.label, t('dash.center.queue'), [
-      kpiStat(String(q.waiting), t('dash.center.waiting'), `${q.long} ${t('dash.center.long')}`, q.long ? 'warn' : ''),
+      kpiStat(String(q.waiting), t('dash.center.waiting'), `${q.long} ${t('dash.center.long')}`, ''),
       kpiStat(waitValue(q.waitMin), t('dash.center.avg'), t('dash.center.sla'), ''),
     ]);
   }
@@ -321,7 +334,7 @@ export function renderDashboardCenter(host) {
     const avg = p ? fmtMinutes(p.min) : null;
     drawer(`${t('dash.center.window')} ${row.no}`, row.operator, [
       kpiStat(String(visitsOf(p)), t('stats.visits'), '', ''),
-      kpiStat(avg ? [avg.value, h('span', { class: 'kpi__unit' }, avg.unit)] : '—', t('stats.avg'), '', ''),
+      kpiStat(avg ? [avg.value, h('span', { class: 'kpi__unit' }, avg.unit)] : '–', t('stats.avg'), '', ''),
     ], h('div', { class: 'row g-2' },
       statusIcon(statusTone[row.status], t(`dash.center.${row.status}`), { iconName: statusGlyph[row.status] }),
       h('span', {}, t(`dash.center.${row.status}`))),

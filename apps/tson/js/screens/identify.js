@@ -34,14 +34,14 @@
    из await на запрос, а событием — за гражданина играет демо-панель (§11.5).
    Отсюда identify.wait().
    ============================================================ */
-import { h, mount, icon, scene, makeTablist, mmss } from '../ui.js';
+import { h, mount, icon, scene, makeTablist, demoRow, mmss, note, errTone } from '../ui.js';
 import { faceScan } from '../face-scan.js';
 import { loadFace } from '../face-model.js';
 import { t, errText } from '../i18n.js';
-import { dispatch, getState } from '../store.js';
-import { identify } from '../mock/api.js';
+import { dispatch, getState, subscribe, ST } from '../store.js';
+import { identify, sim, DEMO_CODE } from '../mock/api.js';
 import { LOOKUP } from '../mock/data.js';
-import { lookupField, otpInput, setLoading, resendCooldown } from '../fields.js';
+import { lookupField, otpInput, setLoading, resendCooldown, errorLine } from '../fields.js';
 import { countdown } from '../clock.js';
 import { qrSvg } from '/design-system/js/qr.js';
 
@@ -82,6 +82,8 @@ export function renderIdentify(host) {
   // экран возвращает teardown раньше, чем дошёл бы до них, и let ниже return
   // остался бы непроинициализированным навсегда.
   let methods = null;        // область способов внутри карточки
+  let demo = null;           // «Демо»: ответ за гражданина
+  let answer = () => {};     // чем он отвечает на текущий способ
   let banner = null;
   let body = null;
   let seg = null;
@@ -97,6 +99,7 @@ export function renderIdentify(host) {
     h('button', { class: 'btn btn--ghost', type: 'button', onClick: () => dispatch('CANCEL') },
       t('common.cancelVisit')));
   const page = h('div', { class: 'canvas s-gate s-identify' }, card);
+  const links = h('div', { class: 's-identify__links' });
   mount(host, page, live);
 
   /* Ответ реестра: заголовок, карточка, тихая строка под ней. Гость — только
@@ -106,7 +109,8 @@ export function renderIdentify(host) {
     mount(page,
       summary(state),
       card,
-      h('div', { class: 's-identify__links' }, state === 'missing' ? guestRow() : null, cancel));
+      mount(links, state === 'missing' ? guestRow() : null, cancel));
+    page.dataset.result = state;
     live.textContent = t(`identify.${state}`);
   }
 
@@ -148,7 +152,7 @@ export function renderIdentify(host) {
     const slot = h('div', { id: 'identify-lookup', role: 'tabpanel' });
     const banner = h('div', { class: 's-identify__banner' });
     const find = h('button', { class: 'btn btn--primary btn--l', type: 'submit' },
-      icon('search', { size: 20 }), h('span', {}, t('identify.find')));
+      h('span', {}, t('identify.find')));
 
     const choice = h('div', { class: 'seg s-identify__types', role: 'tablist', 'aria-label': t('identify.lookupBy') },
       ...Object.keys(LOOKUP_BY).map(k => h('button', {
@@ -180,7 +184,7 @@ export function renderIdentify(host) {
           if (dead || look !== submitted || look.parsed().value !== q.value) return;
           query = q.display;
           if (r.needsImzo) {
-            mount(banner, h('p', { class: 'banner banner--warn', role: 'alert' }, t('desk.imzoRequired')));
+            mount(banner, h('p', { class: 'banner banner--warn', role: 'alert' }, icon('warn'), t('desk.imzoRequired')));
           } else if (r.found) drawFound(r);
           else drawMissing(r);
         } catch (err) {
@@ -196,11 +200,14 @@ export function renderIdentify(host) {
     mount(page, card);
     mount(card,
       h('header', { class: 's-identify__heading' }, scene('account-profile'), heading),
-      getState().identify?.registered
-        ? h('p', { class: 'banner banner--ok', role: 'status' }, icon('check'), t('desk.registered')) : null,
       form,
       h('div', { class: 's-identify__links' }, guestRow(), cancel));
     field();
+    // Профиль только что создан: сообщение стоит там же, где любой ответ поиска.
+    if (getState().identify?.registered) {
+      mount(banner, h('p', { class: 'banner banner--ok', role: 'status' }, icon('check'),
+        h('span', { class: 'banner__text' }, t('desk.registered'))));
+    }
     look.input.focus();
 
     function pick(k, typing) {
@@ -283,7 +290,8 @@ export function renderIdentify(host) {
                 class: 'btn btn--ghost btn--s', type: 'button',
                 'aria-describedby': 'identify-no-phone', onClick: drawFace,
               }, t('identify.checkFace')))
-          : null);
+          : null,
+        demo = h('div', { class: 's-identify__demo' }));
 
       /* role="tab" обещает скринридеру стрелки, Home и End — обещание
          выполняет общий хелпер (§6: свой контрол — с полной клавиатурной
@@ -317,6 +325,7 @@ export function renderIdentify(host) {
      одна строка для разговора с гражданином и действие. Высота у них общая
      (app.css), поэтому карточка не прыгает при смене вкладки. */
   function pane({ art, title, lead }, ...content) {
+    mount(demo, demoRow(t(`identify.demo.${method}`), () => answer()));
     mount(body, art,
       h('div', { class: 's-identify__ask' },
         h('h2', { class: 's-identify__ask-title' }, title),
@@ -332,6 +341,7 @@ export function renderIdentify(host) {
   function mountQr() {
     let alive = true;
     let stopTtl = () => {};
+    answer = () => sim.identified();
 
     const code = h('div', { class: 'qr__code' });
     const caption = h('span', { class: 'qr__caption' }, t('common.loading'));
@@ -370,6 +380,8 @@ export function renderIdentify(host) {
 
     const send = h('button', { class: 'btn btn--primary btn--l', type: 'button', onClick: go },
       t('identify.pushSend'));
+    // Ответить можно и до отправки: сначала уйдёт уведомление, потом ответ.
+    answer = async () => { await go(); if (alive) sim.identified(); };
 
     pane({ art: scene('account-notifications'), title: t('identify.pushTitle'), lead: t('identify.pushLead') }, send);
 
@@ -406,6 +418,7 @@ export function renderIdentify(host) {
       live.textContent = t('identify.pushWaiting');
       body.focus();          // нажатой кнопки больше нет — фокус остаётся в панели
 
+      answer = () => sim.identified();
       (async () => { const res = await identify.wait('push'); if (alive) done(res); })();
     }
 
@@ -422,6 +435,7 @@ export function renderIdentify(host) {
 
     const send = h('button', { class: 'btn btn--primary btn--l', type: 'button', onClick: go },
       t('identify.smsSend'));
+    answer = async () => { if (await go()) answer(); };      // код уйдёт и сразу впишется
 
     pane({
       art: scene('account-messages'), title: t('identify.smsTitle'), lead: t('identify.otpLead', { to: found.sentTo }),
@@ -434,6 +448,7 @@ export function renderIdentify(host) {
         const r = await identify.sms();
         if (!alive) return;
         askCode(r);
+        return true;
       } catch (e) {
         if (alive) fail(e);
       } finally { if (alive) setLoading(send, false); }
@@ -456,13 +471,14 @@ export function renderIdentify(host) {
         try { await identify.sms(); if (alive) { arm(); cells.clear(); } } catch (e) { if (alive) fail(e); }
       });
       arm();
+      answer = () => cells.set(DEMO_CODE);
 
       pane({ title: t('enroll.codeTitle'), lead: t('identify.otpSentTo', { to: r.sentTo }) },
         h('div', { class: 's-identify__code' }, cells.el, err, confirmBtn, resend));
       cells.focus();
 
       async function confirm(code) {
-        err.hidden = true;
+        errorLine(err);
         cells.error(false);
         setLoading(confirmBtn, true);
         try {
@@ -470,8 +486,7 @@ export function renderIdentify(host) {
         } catch (e2) {
           if (!alive) return;
           cells.error(true);
-          err.hidden = false;
-          err.textContent = errText(e2);
+          errorLine(err, errText(e2));
           cells.clear();
         } finally { if (alive) setLoading(confirmBtn, false); }
       }
@@ -490,19 +505,21 @@ export function renderIdentify(host) {
     method = 'face';
     let alive = true;
 
+    let leave = 0, unlocked = () => {};
+
     const ring = faceScan();
     const caption = h('span', { class: 'facescan__caption' }, t('common.loading'));
     const tile = h('div', { class: 'facescan facescan--embed' }, ring.el, caption);
     banner = h('div', { class: 's-identify__banner' });
 
     mount(methods,
-      h('div', { class: 's-identify__face-head' },
-        h('button', {
-          class: 'btn btn--ghost btn--s s-identify__back', type: 'button',
-          onClick: () => drawMethods(lastMethod),
-        }, icon('chev-l', { size: 20 }), t('identify.otherMethods'))),
       banner,
-      tile);
+      h('div', { class: 's-identify__body' }, tile));
+    // «Другие способы» — выход из шага, как «Вернуться к паспорту» при
+    // регистрации: в той же тихой строке под карточкой.
+    mount(links, h('button', {
+      class: 'btn btn--ghost', type: 'button', onClick: () => { mount(links, cancel); drawMethods(lastMethod); },
+    }, icon('chev-l', { size: 20 }), t('identify.otherMethods')), cancel);
     seg = null;
 
     (async () => {
@@ -512,18 +529,33 @@ export function renderIdentify(host) {
         tile.classList.add('facescan--scanning');
         ring.set('scanning');
         caption.textContent = t('identify.faceScan');
-        done(await identify.wait('face'));
+        const res = await identify.wait('face');
+        if (!alive || !res) return;
+        tile.classList.replace('facescan--scanning', 'facescan--success');
+        ring.set('success');
+        caption.textContent = t('identify.faceMatched');
+        // Галочка дорисуется, и только потом экран уйдёт. Под замком не
+        // уходит: сверка дождётся, пока оператор вернётся.
+        leave = setTimeout(() => {
+          if (getState().app !== ST.LOCKED) return done(res);
+          unlocked = subscribe((_, event) => { if (event === 'UNLOCK') leave = setTimeout(() => done(res)); });
+        }, 1300);
       } catch (e) {
         if (!alive) return;
         tile.classList.remove('facescan--scanning');
         tile.classList.add('facescan--error');
         ring.set('error');
-        caption.hidden = true;             // что случилось, говорит баннер: ожидания больше нет
-        fail(e);
+        // Несовпадение говорит сама голова и слова под ней, как при регистрации.
+        // Сообщение нужно только сбою связи: его на рисунке не видно.
+        caption.textContent = t('identify.faceGuide');
+        tile.append(h('button', { class: 'btn btn--primary btn--l', type: 'button', onClick: drawFace }, t('enroll.faceRetry')));
+        caption.before(h('h2', { class: 'h2--card' }, t(e.code === 'FACE_NO_MATCH' ? 'identify.faceNoMatch' : 'enroll.faceInterrupted')));
+        if (e.code !== 'FACE_NO_MATCH') fail(e);
+        tile.lastChild.focus();
       }
     })();
 
-    stop = () => { alive = false; };
+    stop = () => { alive = false; clearTimeout(leave); unlocked(); };
   }
 
   /* ============================================================
@@ -534,7 +566,7 @@ export function renderIdentify(host) {
     found = null;
 
     if (r.kind === 'inn') {
-      const passport = h('button', { class: 'btn btn--primary', type: 'button', onClick: () => drawFind('passport') }, t('identify.searchPassport'));
+      const passport = h('button', { class: 'btn btn--primary btn--l', type: 'button', onClick: () => drawFind('passport') }, t('identify.searchPassport'));
       mount(card,
         h('p', { class: 's-identify__lead' }, t('desk.checkId')),
         passport);
@@ -545,7 +577,7 @@ export function renderIdentify(host) {
     // Паспорт из поиска в регистрацию не переезжает: его серию даст скан, а
     // не набранная руками строка.
     const start = h('button', {
-      class: 'btn btn--primary', type: 'button',
+      class: 'btn btn--primary btn--l', type: 'button',
       onClick: () => dispatch('NOT_REGISTERED'),
     }, t('identify.enrollStart'));
 
@@ -568,21 +600,18 @@ export function renderIdentify(host) {
      демо-номера. Подписана «Демо», чтобы не читаться рабочим действием. */
   function demoFoundRow() {
     const note = h('div', { class: 's-identify__banner' });
-    const btn = h('button', {
-      class: 'btn btn--ghost btn--s', type: 'button',
-      onClick: async () => {
-        setLoading(btn, true);
-        note.replaceChildren();
-        try {
-          const r = await identify.assumeFound(by);
-          if (!dead) drawFound(r);
-        } catch (err) {
-          if (!dead) { setLoading(btn, false); mount(note, errorBanner(err)); }
-        }
-      },
-    }, t('identify.demoFound'));
-    return h('div', { class: 's-identify__demo' }, note,
-      h('div', { class: 'demo-row' }, h('span', {}, t('identify.demoBadge')), btn));
+    const row = demoRow(t('identify.demoFound'), async e => {
+      const btn = e.currentTarget;
+      setLoading(btn, true);
+      note.replaceChildren();
+      try {
+        const r = await identify.assumeFound(by);
+        if (!dead) drawFound(r);
+      } catch (err) {
+        if (!dead) { setLoading(btn, false); mount(note, errorBanner(err)); }
+      }
+    });
+    return h('div', { class: 's-identify__demo' }, note, row);
   }
 
   /* ============================================================
@@ -614,19 +643,12 @@ export function renderIdentify(host) {
     if (dead) return;
     const actions = {
       PUSH_UNDELIVERED: [['identify.tryOtp', () => drawMethods('otp')]],
-      FACE_NO_MATCH: [['identify.faceRetry', drawFace]],
     }[e.code] || [];
 
     mount(banner, errorBanner(e,
       ...actions.map(([key, fn]) =>
-        h('button', { class: 'btn btn--secondary btn--s', type: 'button', onClick: fn }, t(key)))));
+        h('button', { class: 'btn btn--ghost btn--s', type: 'button', onClick: fn }, t(key)))));
   }
 }
 
-function errorBanner(e, ...actions) {
-  const offline = e.code === 'OFFLINE';
-  return h('div', { class: `banner banner--${offline ? 'warn' : 'error'}` },
-    icon('info'),
-    h('span', { class: 'banner__text' }, errText(e)),
-    ...actions);
-}
+const errorBanner = (e, ...actions) => note(errTone(e), errText(e), ...actions);

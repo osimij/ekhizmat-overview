@@ -6,6 +6,7 @@
    ============================================================ */
 import { t } from './i18n.js';
 import { openExistingDialog } from '/design-system/js/dialog.js';
+import { toast as showToast } from '/design-system/js/toast.js';
 
 /* ---------- h(): гиперскрипт ----------
    Намеренно без innerHTML для текста: значения полей гражданина попадают в
@@ -18,7 +19,9 @@ export function h(tag, props = {}, ...children) {
 
     if (k === 'class') el.className = v;
     else if (k === 'dataset') Object.assign(el.dataset, v);
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') {
+      for (const [prop, value] of Object.entries(v)) prop.startsWith('--') ? el.style.setProperty(prop, value) : (el.style[prop] = value);
+    }
     else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'html') el.innerHTML = v;          // только для своей разметки
     else if (v === true) el.setAttribute(k, '');
@@ -73,19 +76,21 @@ export function icon(name, { size = 24, label = null, cls = '' } = {}) {
 
 /* Statuses use the shared Hugeicons sprite without repeating the label in
    dense rows. The label remains available to assistive tech and on hover. */
-export function statusIcon(tone, label, { iconName = null } = {}) {
-  const names = { success:'check', warning:'clock', danger:'x-strong', info:'info', neutral:'dots' };
-  return h('span', { class:`status-icon status-icon--${tone}`, role:'img', 'aria-label':label, title:label },
-    icon(iconName || names[tone] || names.neutral, { size:16 }));
+/* Сбой связи или реестра — янтарный: ничего не потеряно, повтор поможет. Красный
+   остаётся отказу и несовпадению. Одна причина выглядит одинаково на всех
+   экранах. */
+const OUTAGE = new Set(['OFFLINE', 'REGISTRY_DOWN', 'QUEUE_DOWN', 'LOOKUP_DOWN', 'RESULT_UNAVAILABLE']);
+export const errTone = e => (OUTAGE.has(e?.code) ? 'warn' : 'error');
+export const toneIcon = tone => ({ warn: 'warn', error: 'alert', ok: 'check' })[tone] || 'info';
+export function note(tone, text, ...actions) {
+  return h('div', { class: `banner banner--${tone}`, role: tone === 'info' ? null : 'alert' },
+    icon(toneIcon(tone)), h('span', { class: 'banner__text' }, text), ...actions);
 }
 
-/* Keeps a table heading at its normal left edge while centering the row value
-   on the heading text itself. The hidden ruler uses the localized title, so
-   the axis remains correct when Russian and Tajik labels have different widths. */
-export function titleAlignedCell(columnTitle, content, cls = '') {
-  return h('td', { class: cls },
-    h('span', { class: 'table-title-align', 'data-column-title': columnTitle },
-      h('span', { class: 'table-title-align__value' }, content)));
+export function statusIcon(tone, label, { iconName = null } = {}) {
+  const names = { success:'check', warning:'clock', danger:'bang', info:'info', neutral:'dots' };
+  return h('span', { class:`status-icon status-icon--${tone}`, role:'img', 'aria-label':label, title:label },
+    icon(iconName || names[tone] || names.neutral, { size:16 }));
 }
 
 /* ---------- клавиатурная модель таб-листа (§6, §9) ----------
@@ -150,30 +155,32 @@ export function filterSelect(id, iconName, label, options, value, onChange, cls 
 }
 
 /* ---------- тосты ----------
-   Тоже под общим именем: `.toast` уже занят в components.css нижним
-   центральным тостом гражданина, который до `.show` держит `opacity: 0`. АРМ
-   переопределял только фон и рамку, а позицию и прозрачность наследовал — то
-   есть КАЖДЫЙ тост АРМ («Скопировано», «Черновик сохранён») рисовался
-   невидимым внизу экрана. Под `.ekh-toast` действует одно правило. */
-export function toast(text, kind = '', ms = 4000) {
-  const host = document.getElementById('toasts');
-  if (!host) return;
+   Вид, стопка и жесты общие (design-system/js/toast.js). Здесь — порядок слов
+   АРМ: что случилось, каким исходом и, второй строкой, что из этого следует. */
+export function toast(title, kind = 'info', text = '') {
+  return showToast(title, { kind, text, closeLabel: t('common.close') });
+}
 
-  const el = h('div', { class: `ekh-toast${kind ? ` ekh-toast--${kind}` : ''}`, role: 'status' },
-    icon({ success: 'check', error: 'info', warn: 'info' }[kind] || 'info'),
-    h('span', {}, text));
-
-  host.append(el);
-  // Тост тоже обязан уйти, а не исчезнуть (§8): сначала обратный сдвиг и
-  // затухание, и только потом удаление из DOM.
-  setTimeout(() => {
-    el.classList.add('is-exiting');
-    el.setAttribute('aria-hidden', 'true');   // текст уже прочитан, см. closeLayer
-    const wait = exitMs(el);
-    if (wait > 0) setTimeout(() => el.remove(), wait);
-    else el.remove();
-  }, ms);
-  return el;
+/* ---------- скопировать ----------
+   Ответ приходит на самой кнопке: значок сменяется галочкой на полторы
+   секунды. Тост остаётся только неудаче: её надо прочесть. Значение не
+   логируется (§11.2), включая catch. */
+export function copyButton(value, { cls = '', size = 16 } = {}) {
+  let back = 0;
+  const btn = h('button', {
+    class: `${cls} copy`, type: 'button', 'aria-label': t('common.copy'), title: t('common.copy'),
+    onClick: async () => {
+      try {
+        await navigator.clipboard.writeText(String(value));
+        btn.classList.add('is-copied');
+        const live = document.getElementById('live');
+        if (live) live.textContent = t('common.copied');
+        clearTimeout(back);
+        back = setTimeout(() => btn.classList.remove('is-copied'), 1500);
+      } catch { toast(t('common.copyFailed'), 'error'); }
+    },
+  }, icon('copy', { size }), icon('check', { size }));
+  return btn;
 }
 
 /* ---------- слои: модал и фокус (§9) ----------
@@ -191,15 +198,17 @@ export function openLayer(node, { onClose = null, closeOnEsc = true } = {}) {
   const host = document.getElementById('layers');
   host.append(node);
 
+  // Место фокуса можно назвать: data-focus сильнее порядка в разметке. Общий
+  // диалог ставит фокус кадром позже, поэтому цель нужна и ему.
+  const first = node.querySelector('[data-focus]') || node.querySelector(FOCUSABLE);
   const shared = node.matches?.('.ekh-dialog-backdrop')
-    ? openExistingDialog(node, { trigger, closeOnEscape: false })
+    ? openExistingDialog(node, { trigger, closeOnEscape: false, initialFocus: '[data-focus]' })
     : null;
   const layer = { node, trigger, onClose, closeOnEsc, shared };
   layers.push(layer);
 
   // Фокус внутрь: первый интерактивный, иначе сам контейнер.
-  const first = node.querySelector(FOCUSABLE);
-  (first || node).focus?.();
+  (first || node).focus?.({ preventScroll: true });
   if (!first) node.setAttribute('tabindex', '-1');
 
   node.addEventListener('keydown', e => trap(e, node));
@@ -304,6 +313,19 @@ export function modal({ title, body, actions = [], wide = false, className = '',
   return openLayer(overlay, { onClose });
 }
 
+/* Ожидание и его итог внутри окна: знак или таймер, что случилось, одна строка
+   пояснения, кнопки. Заголовком окна становится сам итог: вопрос, с которого
+   окно открылось, к этому моменту решён. Видимый заголовок стоит под знаком,
+   настоящий остаётся именем диалога для скринридера. */
+export function outcome(body, { mark, title, hint, actions = [], extra = [] }) {
+  body.closest('.ekh-dialog').querySelector('.modal__title').textContent = title;
+  mount(body, h('div', { class: 's-outcome' },
+    mark,
+    h('p', { class: 's-outcome__title', 'aria-hidden': 'true' }, title),
+    hint ? h('p', { class: 's-outcome__hint' }, hint) : null,
+    actions.length ? h('div', { class: 's-outcome__foot' }, ...actions) : null), ...extra);
+}
+
 /* ---------- ящик (drawer) ----------
    Оборачиваем панель в прозрачную подложку: она ничего не красит, а только
    ловит клик мимо ящика. Esc работал и раньше, а мышью закрыть можно было
@@ -319,9 +341,9 @@ export function drawerLayer(panel, { onClose = null } = {}) {
 
 /* Подтверждение разрушающего действия (§P5: «разрушающие действия —
    только через подтверждение»). */
-export function confirmDanger({ title, body, confirmText, onConfirm, className = '' }) {
+export function confirmDanger({ title, body, confirmText, cancelText = t('common.cancel'), onConfirm, className = '' }) {
   let close;
-  const cancel = h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('common.cancel'));
+  const cancel = h('button', { class: 'btn btn--secondary', onClick: () => close() }, cancelText);
   const ok = h('button', {
     class: 'btn btn--danger',
     onClick: () => { close(); onConfirm(); },
@@ -329,6 +351,52 @@ export function confirmDanger({ title, body, confirmText, onConfirm, className =
 
   close = modal({ title, body, className, actions: [cancel, ok] });
   return close;
+}
+
+/* ---------- «Демо» ----------
+   В прототипе за гражданина отвечать некому: телефона, на который пришёл бы
+   код или запрос, не существует. Там, где экран ждёт человека, строка внизу
+   отвечает за него. Она подписана «Демо» и стоит под чертой, чтобы не
+   читаться рабочим действием оператора. */
+export const demoRow = (label, onClick, { note = t('identify.demoBadge'), disabled = false } = {}) =>
+  h('div', { class: 'demo-row' }, h('span', {}, note),
+    h('button', { class: 'btn btn--ghost btn--s', type: 'button', disabled, onClick }, label));
+
+/* ---------- степпер ----------
+   Один на шапку приёма и на регистрацию. Узлы создаются один раз, draw()
+   меняет их состояние: номер уступает место галочке, а линия к следующему
+   шагу дорисовывается — видно, что шаг закончен, а не что полоса сменилась. */
+export function stepper(cls = '') {
+  const el = h('nav', { class: `stepper${cls ? ` ${cls}` : ''}` });
+  let nodes = [];
+
+  const make = (_, k) => {
+    const dot = h('span', { class: 'step__dot' },
+      h('span', { class: 'step__num' }, String(k + 1)), icon('check', { size: 16 }));
+    const label = h('span', { class: 'step__label' });
+    const note = h('span', { class: 'sr-only' });
+    const node = { label, note, pick: null };
+    node.el = h('button', { type: 'button', onClick: () => node.pick?.() }, dot, label, note);
+    return node;
+  };
+
+  const draw = (name, steps) => {
+    el.setAttribute('aria-label', name);
+    if (nodes.length !== steps.length) {
+      nodes = steps.map(make);
+      mount(el, nodes.map((n, k) => (k ? [h('span', { class: 'step__line', 'aria-hidden': 'true' }), n.el] : n.el)));
+    }
+    steps.forEach((s, k) => {
+      const n = nodes[k];
+      n.el.className = `step step--${s.state}`;
+      n.el.disabled = !s.onClick;
+      if (s.state === 'active') n.el.setAttribute('aria-current', 'step'); else n.el.removeAttribute('aria-current');
+      n.label.textContent = s.label;
+      n.note.textContent = s.state === 'done' ? t('enroll.stepDone') : '';
+      n.pick = s.onClick;
+    });
+  };
+  return { el, draw };
 }
 
 /* ---------- таймер-кольцо (§5.3) ---------- */

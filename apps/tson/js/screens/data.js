@@ -10,7 +10,7 @@
    вкладка не блюрит и не прячет значения — она их не имеет. Данных нет ни в
    DOM, ни в памяти экрана, потому что сервер их не прислал.
    ============================================================ */
-import { h, mount, icon, scene, toast, makeTablist } from '../ui.js';
+import { h, mount, icon, scene, copyButton, makeTablist, note, errTone } from '../ui.js';
 import { t, errText } from '../i18n.js';
 import { getState, subscribe, dispatch, STEP } from '../store.js';
 import { citizen } from '../mock/api.js';
@@ -21,7 +21,7 @@ import { SCOPE_ORDER } from '../mock/data.js';
 
 /* Самостоятельный экран (§6/S5). */
 export function renderData(host) {
-  const view = dataView({ compact: false });
+  const view = dataView();
   mount(host,
     h('div', { class: 'canvas s-data' },
       h('div', { class: 'row between s-data__head' },
@@ -40,29 +40,67 @@ export function renderData(host) {
   return view.destroy;
 }
 
-/* Компактная панель-источник в S6 (§6/S6). */
+/* Панель-источник рядом с формой (§6/S6). Те же разделы, но строками: профиль
+   уже стоит в самой форме, поэтому всё свёрнуто и открывается по одному.
+   Закрытый раздел сразу запрашивает доступ. */
 export function renderDataPanel(host) {
-  const view = dataView({ compact: true });
+  let openId = null;
+  const pane = scopePane();
+  const rows = new Map(SCOPE_ORDER.map(id => {
+    const hint = h('span', { class: 's-scopes__ask' });
+    const mark = h('span', { class: 's-scopes__mark' });
+    const btn = h('button', { class: 's-scopes__row', type: 'button', onClick: () => press(id) },
+      h('span', { class: 'grow' }, t(`data.tab.${id}`)), hint, mark);
+    return [id, { btn, hint, mark, item: h('li', {}, btn) }];
+  }));
+
+  const unsub = subscribe((_, event) => { if (event === 'SESSION_PATCH') draw(); });
   mount(host,
     h('section', { class: 'panel s-data--compact' },
       h('h2', { class: 'h3' }, t('data.panelTitle')),
-      view.el));
-  return view.destroy;
+      h('ul', { class: 's-scopes' }, ...[...rows.values()].map(r => r.item))));
+  draw();
+
+  return {
+    open: id => { if (granted().includes(id) && openId !== id) toggle(id); },
+    destroy() { pane.destroy(); unsub(); },
+  };
+
+  function draw() {
+    for (const [id, { btn, hint, mark }] of rows) {
+      const ok = granted().includes(id);
+      hint.textContent = ok ? '' : t('data.ask');
+      if (mark.dataset.open !== String(ok)) { mark.dataset.open = ok; mount(mark, icon(ok ? 'chev-d' : 'lock', { size: 20 })); }
+      ok ? btn.setAttribute('aria-expanded', String(id === openId)) : btn.removeAttribute('aria-expanded');
+    }
+  }
+
+  async function press(id) {
+    if (granted().includes(id)) return toggle(id);
+    if (await requestScope(id) && host.isConnected && openId !== id) toggle(id);
+  }
+
+  function toggle(id) {
+    openId = openId === id ? null : id;
+    pane.el.remove();
+    if (openId) { rows.get(openId).item.append(pane.el); pane.load(openId); }
+    draw();
+  }
 }
 
+const granted = () => getState().session?.scopes || [];
+
 /* ============================================================
-   Общая реализация
+   Полный экран: вкладки
    ============================================================ */
-function dataView({ compact }) {
+function dataView() {
   let dead = false;
   let active = null;
-  const cache = new Map();          // скоуп → данные; живёт ровно столько же,
-                                    // сколько сам view: wipe снимает экран.
 
   const tabsEl = h('div', { class: 'tabs tabs--underline', role: 'tablist', 'aria-label': t('data.title') });
   let tabs = null;                  // клавиатурная модель таб-листа (§6)
-  const paneEl = h('div', { class: 's-data__pane', role: 'tabpanel' });
-  const el = h('div', { class: `s-data__box${compact ? ' is-compact' : ''}` }, tabsEl, paneEl);
+  const pane = scopePane({ role: 'tabpanel' });
+  const el = h('div', { class: 's-data__box' }, tabsEl, pane.el);
 
   // Выданный скоуп может появиться в любой момент — из этой же панели или из
   // каталога. Вкладка обязана ожить «без перезагрузки» (§6/S5).
@@ -70,15 +108,12 @@ function dataView({ compact }) {
     if (event === 'SESSION_PATCH' && !dead) drawTabs();
   });
 
-  drawTabs();
-  select(active || 'profile');
+  select('profile');
 
   return {
     el,
-    destroy() { dead = true; unsub(); },
+    destroy() { dead = true; pane.destroy(); unsub(); },
   };
-
-  function granted() { return getState().session?.scopes || []; }
 
   function drawTabs() {
     const have = granted();
@@ -87,7 +122,7 @@ function dataView({ compact }) {
       return h('button', {
         class: 'tab', role: 'tab', 'aria-selected': String(id === active),
         onClick: () => select(id),
-      }, ok ? null : icon('lock', { size: 16 }), t(`data.tab.${id}`));
+      }, ok ? null : icon('lock', { size: 16 }), h('span', { class: 'tab__label', 'data-label': t(`data.tab.${id}`) }, t(`data.tab.${id}`)));
     }));
     // Вкладки перерисовываются целиком, поэтому клавиатурную модель нужно
     // навесить заново: она живёт на контейнере, а roving tabindex — на детях
@@ -99,11 +134,40 @@ function dataView({ compact }) {
   function select(id) {
     active = id;
     drawTabs();
-    granted().includes(id) ? load(id) : locked(id);
+    granted().includes(id) ? pane.load(id) : locked(id);
   }
 
-  /* ---------- выданный скоуп ---------- */
+  /* ---------- невыданный скоуп ---------- */
+  function locked(id) {
+    pane.clear();
+    mount(pane.el,
+      h('div', { class: 'panel empty' },
+        scene('account-security'),
+        h('span', { class: 'empty__title' }, t('data.lockedTitle')),
+        h('span', { class: 'empty__hint' }, t('data.lockedHint', { scope: t(`consent.scope.${id}`) })),
+        h('button', {
+          class: 'btn btn--primary',
+          onClick: async () => {
+            const ok = await requestScope(id);
+            if (!dead && ok) select(id);       // вкладка оживает без перезагрузки
+          },
+        }, t('data.request'))));
+  }
+}
+
+/* ============================================================
+   Один раздел данных: загрузка, ошибка, строки
+   ============================================================ */
+function scopePane(attrs = {}) {
+  let dead = false;
+  let active = null;
+  const cache = new Map();          // скоуп → данные; живёт ровно столько же,
+                                    // сколько сам экран: wipe снимает его.
+  const paneEl = h('div', { class: 's-data__pane', ...attrs });
+  return { el: paneEl, load, clear: () => { active = null; }, destroy() { dead = true; } };
+
   async function load(id) {
+    active = id;
     if (cache.has(id)) return paint(id, cache.get(id));
 
     mount(paneEl, skeleton());
@@ -115,20 +179,16 @@ function dataView({ compact }) {
     } catch (e) {
       if (dead || active !== id) return;
       if (e.code === 'NOT_FOUND') {
-        mount(paneEl, h('div', { class: 'panel' }, noRecords()));
+        mount(paneEl, noRecords('panel empty'));
         return;
       }
-      mount(paneEl, h('div', { class: 'panel' },
-        h('div', { class: 'banner banner--error', role: 'alert' },
-          icon('info'),
-          h('span', { class: 'banner__text' },
-            e.code === 'FORBIDDEN' ? t('data.forbidden') : errText(e)),
-          h('button', { class: 'btn btn--ghost btn--s', onClick: () => load(id) }, t('common.retry')))));
+      mount(paneEl, note(errTone(e), e.code === 'FORBIDDEN' ? t('data.forbidden') : errText(e),
+          h('button', { class: 'btn btn--ghost btn--s', onClick: () => load(id) }, t('common.retry'))));
     }
   }
 
-  function noRecords() {
-    return h('div', { class: 'empty', role: 'status' }, scene('state-empty'),
+  function noRecords(cls = 'empty') {
+    return h('div', { class: cls, role: 'status' }, scene('state-empty'),
       h('p', { class: 'empty__title' }, t('desk.noRecords')),
       h('p', { class: 'empty__hint' }, t('desk.noRecordsHint')));
   }
@@ -143,7 +203,7 @@ function dataView({ compact }) {
         // помечаем: свежесть подтвердить нечем.
         data.stale
           ? h('div', { class: 'banner banner--warn' },
-              icon('info'),
+              icon('warn'),
               h('span', { class: 'banner__text' }, t('data.stale', { registry: src?.registry || '' })))
           : null,
 
@@ -152,25 +212,9 @@ function dataView({ compact }) {
 
         src
           ? h('div', { class: 'def__source' },
-              icon(data.stale ? 'info' : 'check', { size: 16, cls: data.stale ? 'amber-ink' : 'green-ink' }),
+              icon(data.stale ? 'info' : 'check', { size: 16 }),
               h('span', {}, t('data.source', { registry: src.registry, date: src.updated })))
           : null));
-  }
-
-  /* ---------- невыданный скоуп ---------- */
-  function locked(id) {
-    mount(paneEl,
-      h('div', { class: 'panel empty' },
-        scene('account-security'),
-        h('span', { class: 'empty__title' }, t('data.lockedTitle')),
-        h('span', { class: 'empty__hint' }, t('data.lockedHint', { scope: t(`consent.scope.${id}`) })),
-        h('button', {
-          class: 'btn btn--primary',
-          onClick: async () => {
-            const ok = await requestScope(id);
-            if (!dead && ok) select(id);       // вкладка оживает без перезагрузки
-          },
-        }, icon('bell', { size: 20 }), t('data.request'))));
   }
 }
 
@@ -216,16 +260,7 @@ const ROWS = {
 function row(key, value, copyable = false, tnum = false) {
   const val = h('span', { class: `def__val grow${tnum ? ' def__val--tnum' : ''}` }, value);
 
-  const copy = copyable ? h('button', {
-    class: 'def__copy', 'aria-label': t('common.copy'),
-    onClick: async () => {
-      // Данные гражданина не логируются (§11.2) — включая catch.
-      try {
-        await navigator.clipboard.writeText(String(value));
-        toast(t('common.copied'), 'success', 2000);
-      } catch { toast(t('common.copyFailed'), 'error'); }
-    },
-  }, icon('copy', { size: 16 })) : null;
+  const copy = copyable ? copyButton(value, { cls: 'def__copy' }) : null;
 
   return h('div', { class: 'def__row' },
     h('span', { class: 'def__key' }, key),
@@ -236,8 +271,9 @@ function row(key, value, copyable = false, tnum = false) {
 const group = inn => String(inn).replace(/(\d{3})(?=\d)/g, '$1 ');
 
 function skeleton() {
-  return h('div', { class: 'panel stack g-4' },
-    ...Array.from({ length: 3 }, () => h('div', { class: 'row g-4' },
-      h('div', { class: 'skel skel--line', style: { width: '160px' } }),
-      h('div', { class: 'skel skel--line grow' }))));
+  return h('div', { class: 'panel stack g-3', 'aria-busy': 'true' },
+    h('div', { class: 'def' }, ...Array.from({ length: 4 }, () => h('div', { class: 'def__row def__row--skel' },
+      h('span', { class: 'def__key' }, h('span', { class: 'skel skel--line' })),
+      h('span', { class: 'def__val' }, h('span', { class: 'skel skel--line' }))))),
+    h('div', { class: 'skel skel--line s-data__skel-source' }));
 }

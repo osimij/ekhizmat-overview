@@ -10,8 +10,8 @@
    причины, почему действие недоступно, присылает сервер очереди
    (mock/api.js → queue). Модуль только переводит их в кнопки и подписи.
    ============================================================ */
-import { h, mount, icon, modal, toast, statusIcon } from './ui.js';
-import { t, errText } from './i18n.js';
+import { h, mount, icon, modal, toast, statusIcon, note, errTone } from './ui.js';
+import { t, errText, serviceTitle } from './i18n.js';
 import { queue } from './mock/api.js';
 import { fmtTime } from './format.js';
 
@@ -100,10 +100,10 @@ export function actionGroup(actions, { busy = null, onRun, kbd = {} } = {}) {
       'aria-disabled': off ? 'true' : null,
       'aria-busy': busy === a.id ? 'true' : null,
       'aria-describedby': reasonId,
+      title: kbd[a.id] || null,
+      'aria-keyshortcuts': kbd[a.id] || null,
       onClick: () => { if (!off) onRun?.(a); },
-    },
-      h('span', {}, actionLabel(a.id)),
-      kbd[a.id] ? h('kbd', { class: 'kbd' }, kbd[a.id]) : null);
+    }, h('span', {}, actionLabel(a.id)));
   };
 
   const [first, ...rest] = actions;
@@ -179,16 +179,15 @@ export function openTransfer(tk, win, { onDone } = {}) {
       draw(targets, error);
     } catch (e) {
       mount(body, lead(),
-        h('div', { class: 'banner banner--error' }, icon('info'),
-          h('span', { class: 'banner__text' }, actionErrorText(e))),
-        h('div', {}, h('button', { class: 'btn btn--secondary btn--s', type: 'button', onClick: () => load() }, t('queue.retry'))));
+        note(errTone(e), actionErrorText(e),
+          h('button', { class: 'btn btn--ghost btn--s', type: 'button', onClick: () => load() }, t('queue.retry'))));
       reason.set(t('transfer.noData'));
     }
   }
 
   function lead() {
     return h('p', { class: 'body' },
-      t('transfer.lead', { svc: tk.service.name, zone: t(`queue.zone.${tk.zone}`) }));
+      t('transfer.lead', { svc: serviceTitle(tk.service), zone: t(`queue.zone.${tk.zone}`) }));
   }
 
   function draw(targets, error) {
@@ -212,9 +211,8 @@ export function openTransfer(tk, win, { onDone } = {}) {
 
     mount(body,
       lead(),
-      error ? h('div', { class: 'banner banner--error' }, icon('info'), h('span', { class: 'banner__text' }, error)) : null,
-      open.length ? null : h('div', { class: 'banner banner--warn' }, icon('info'),
-        h('span', { class: 'banner__text' }, reasonText({ code: 'NO_TARGET', params: { zone: tk.zone } }))),
+      error ? note(errTone(error), actionErrorText(error)) : null,
+      open.length ? null : note('warn', reasonText({ code: 'NO_TARGET', params: { zone: tk.zone } })),
       h('div', { class: 's-transfer__grid', role: 'radiogroup', 'aria-label': t('transfer.gridAria') }, ...tiles));
 
     sync(open.length ? null : t('transfer.none'));
@@ -244,7 +242,7 @@ export function openTransfer(tk, win, { onDone } = {}) {
       confirm.removeAttribute('aria-busy');
       cancel.removeAttribute('aria-disabled');
       chosen = null;
-      load(actionErrorText(e));
+      load(e);
     }
   }
 }
@@ -259,7 +257,7 @@ export function openTransfer(tk, win, { onDone } = {}) {
    угадать за оператора, чем кончился разговор, нельзя, и кнопка ждёт
    выбора с подписью «Выберите результат». */
 export function openFinish(tk, win, { inSession = false, guest = false, serviceName = null, onDone } = {}) {
-  const service = serviceName || tk.service.name;
+  const service = serviceName || serviceTitle(tk.service);
   let chosen = null;
   let sending = false;
   let close = () => {};
@@ -290,8 +288,8 @@ export function openFinish(tk, win, { inSession = false, guest = false, serviceN
       draw(await queue.results(tk.id), error);
     } catch (e) {
       mount(body, h('p', { class: 'body' }, service),
-        h('div', { class: 'banner banner--error' }, icon('info'), h('span', { class: 'banner__text' }, actionErrorText(e))),
-        h('div', {}, h('button', { class: 'btn btn--secondary btn--s', type: 'button', onClick: () => load() }, t('queue.retry'))));
+        note(errTone(e), actionErrorText(e),
+          h('button', { class: 'btn btn--ghost btn--s', type: 'button', onClick: () => load() }, t('queue.retry'))));
       reason.set(t('visit.finish.noData'));
     }
   }
@@ -318,7 +316,7 @@ export function openFinish(tk, win, { inSession = false, guest = false, serviceN
 
     mount(body,
       h('p', { class: 'body' }, service),
-      error ? h('div', { class: 'banner banner--error' }, icon('info'), h('span', { class: 'banner__text' }, error)) : null,
+      error ? note(errTone(error), actionErrorText(error)) : null,
       h('fieldset', { class: 's-finish__set' },
         h('legend', { class: 'label' }, t('visit.finish.legend')),
         h('div', { class: 's-finish__list' }, ...rows)),
@@ -327,6 +325,8 @@ export function openFinish(tk, win, { inSession = false, guest = false, serviceN
       inSession && !guest ? h('p', { class: 'small ink-2' }, t('visit.finish.wipe')) : null);
 
     reason.set(chosen ? '' : t('visit.finish.pick'));
+    // Фокус встаёт на выбранный исход, а не просто на первый в списке.
+    (body.querySelector('input:checked') || body.querySelector('input:not(:disabled)'))?.focus({ preventScroll: true });
   }
 
   async function submit() {
@@ -344,7 +344,7 @@ export function openFinish(tk, win, { inSession = false, guest = false, serviceN
       confirm.classList.remove('btn--loading');
       confirm.removeAttribute('aria-busy');
       cancel.removeAttribute('aria-disabled');
-      load(actionErrorText(e));
+      load(e);
     }
   }
 }

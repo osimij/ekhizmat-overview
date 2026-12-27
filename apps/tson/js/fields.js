@@ -10,7 +10,7 @@
    из библиотеки. Если поле выглядит не так — правится components.css, а не
    этот файл.
    ============================================================ */
-import { h, mount, icon, mmss } from './ui.js';
+import { h, icon, mmss, mount } from './ui.js';
 import { t } from './i18n.js';
 import { countdown } from './clock.js';
 
@@ -64,10 +64,15 @@ export function searchField({ placeholder, onInput }) {
     role: 'combobox', 'aria-expanded': 'false', 'aria-autocomplete': 'list',
     onInput: e => onInput?.(e.target.value),
   });
+  // Крестик свой, того же вида, что у окон. Пустое поле его прячет (app.css).
+  const clear = h('button', {
+    class: 'btn btn--ghost btn--icon btn--s field__clear', type: 'button', 'aria-label': t('common.clear'),
+    onClick: () => { input.value = ''; onInput?.(''); input.focus(); },
+  }, icon('x', { size: 20 }));
 
   const el = h('span', { class: 'field__wrap field__wrap--search' },
     h('span', { class: 'field__affix' }, icon('search', { size: 20 })),
-    input);
+    input, clear);
 
   return { el, input };
 }
@@ -217,8 +222,16 @@ function isRealDate(d) {
 }
 
 /* ---------- textarea (§5.2) ---------- */
-export function textareaField({ label, value = '', help, name, rows = 3 }) {
-  const input = h('textarea', { class: 'field__input', name, rows }, value);
+export function textareaField({ label, value = '', help, name, rows = 3, placeholder }) {
+  const input = h('textarea', { class: 'field__input', name, rows, placeholder }, value);
+  // Поле растёт вместе с текстом, поэтому ручки размера у него нет. Там, где
+  // браузер не умеет field-sizing, высоту ставит сам ввод.
+  if (!CSS.supports('field-sizing', 'content')) {
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = `${input.scrollHeight}px`;
+    });
+  }
   return wrapField({ label, help, control: input, input });
 }
 
@@ -236,21 +249,14 @@ export function radioGroup({ label, options = [], value, name }) {
   return api;
 }
 
-/* Источник значения поля. Ключ — он же модификатор класса .src--*, поэтому
-   вид чипа задаётся в библиотеке компонентов, а не здесь (§11.2).
-
-   Источник ровно ОДИН — «из профиля». Чипа «введено» больше нет: серый чип
-   висел на каждом поле, которое оператор набрал руками, то есть на
-   большинстве, а когда помечено всё — не помечено ничто (§10.6, тот же вывод
-   уже сделан на S2b). Помечаем исключение: значение, которое приехало не от
-   оператора и за которое отвечает реестр. Ручной ввод — умолчание формы, и
-   называть умолчание незачем.
-
-   Уровни доверия к распознанному паспорту чипами тоже не подписываются: S2b
-   помечает только поля под проверку, см. .field--check. */
+/* Источник значений секции (§5.2): «из профиля». Помечаем только то, что
+   приехало не от оператора и за что отвечает реестр; ручной ввод — умолчание
+   формы, и называть умолчание незачем (§10.6). */
 const SRC = {
   profile: { icon: 'shield', key: 'form.fromProfile' },
 };
+export const sourceChip = kind => h('span', { class: `src src--${kind}` },
+  icon(SRC[kind].icon, { size: 16 }), t(SRC[kind].key));
 
 /* ---------- сборка обёртки ----------
    label связан с control через <label> (§9 «каждый инпут связан label'ом»),
@@ -264,7 +270,11 @@ function wrapField({ label, help, control, input, asLabel = true }) {
   const errEl = h('span', { class: 'field__error', id: `${id}-e`, role: 'alert', hidden: true });
 
   const labelEl = h('span', { class: 'field__label' }, label);
-  const el = h(asLabel ? 'label' : 'div', { class: 'field' }, labelEl, control, helpEl, errEl);
+  // Коробка — подпись и значение вместе. В обычной раскладке её нет
+  // (display: contents), в плитках (`.tiles`) она и есть контейнер поля;
+  // помощь и ошибка остаются снаружи, под ней.
+  const box = h(asLabel ? 'span' : 'div', { class: 'field__box' }, labelEl, control);
+  const el = h(asLabel ? 'label' : 'div', { class: 'field' }, box, helpEl, errEl);
 
   if (!asLabel) labelEl.setAttribute('id', `${id}-l`);
   input.setAttribute('id', id);
@@ -277,42 +287,34 @@ function wrapField({ label, help, control, input, asLabel = true }) {
 
     error(msg) {
       el.classList.toggle('field--error', !!msg);
-      errEl.hidden = !msg;
-      errEl.textContent = msg || '';
+      errorLine(errEl, msg);
       input.setAttribute('aria-invalid', msg ? 'true' : 'false');
     },
 
-    /* Чип источника значения (§5.2): «из профиля» (blue-tint) / «введено».
-       С §6/S2b источников стало больше двух: паспорт приносит значения из
-       машиночитаемой зоны (сверены контрольной цифрой) и из визуальной
-       (распознаны, могут врать). Оператор принимает решение «верить или
-       проверять» по этому чипу, поэтому «распознано» и «сверено по MRZ»
-       обязаны выглядеть по-разному — таблица вместо тернарника. */
-    source(kind) {
-      labelEl.querySelector('.src')?.remove();
-      const s = SRC[kind];
-      if (!s) return;
-      labelEl.append(h('span', { class: `src src--${kind}` },
-        icon(s.icon, { size: 16 }), t(s.key)));
-    },
-
-    /* Реестровое поле read-only с кнопкой «изменить» (§6/S6) — защита от
-       случайной порчи данных реестра, но не запрет их поправить. */
+    /* Значение реестра — тихая плитка: подпись, значение и карандаш.
+       Карандаш возвращает обычное поле: это защита от случайной порчи данных
+       реестра, но не запрет их поправить (§6/S6). */
     lock(onUnlock) {
+      api.unlock();
       input.readOnly = true;
+      input.title = input.value;     // длинное имя обрезается многоточием
       el.classList.add('field--locked');
-      const btn = h('button', {
-        class: 'field__unlock btn btn--ghost btn--s', type: 'button',
-        onClick: () => {
-          input.readOnly = false;
-          el.classList.remove('field--locked');
-          btn.remove();
-          api.source(null);        // стало обычным полем — помечать нечего
-          input.focus();
-          onUnlock?.();
-        },
-      }, icon('edit', { size: 16 }), t('form.edit'));
-      labelEl.append(btn);
+      box.append(h('button', {
+        class: 'field__unlock', type: 'button',
+        'aria-label': `${t('form.edit')}: ${label}`, title: t('form.edit'),
+        onClick: () => { api.unlock(); input.focus(); onUnlock?.(); },
+      }, icon('edit', { size: 20 })));
+    },
+    unlock() {
+      input.readOnly = false;
+      input.removeAttribute('title');
+      el.classList.remove('field--locked', 'is-loading');
+      el.querySelector('.field__unlock')?.remove();
+    },
+    /* Значение едет из реестра: строка держит место, чтобы форма не прыгала. */
+    loading() {
+      input.readOnly = true;
+      el.classList.add('field--locked', 'is-loading');
     },
   };
   return api;
@@ -354,6 +356,7 @@ export function otpInput(onComplete) {
 
   return {
     el, value,
+    set: code => { cells.forEach((c, i) => { c.value = code[i] || ''; }); onComplete(value()); },
     error: on => el.classList.toggle('otp--error', on),
     clear: () => { cells.forEach(c => { c.value = ''; }); cells[0].focus(); },
     focus: () => cells[0].focus(),
@@ -361,8 +364,16 @@ export function otpInput(onComplete) {
 }
 
 /* ---------- состояния кнопки (§5.1) ---------- */
+/* Строка ошибки: цветной только знак, слова обычные. Одна на все поля, код из
+   SMS и вход, чтобы шесть пустых полей не заливали экран красным. */
+export function errorLine(el, msg, glyph = 'alert') {
+  el.hidden = !msg;
+  mount(el, msg ? icon(glyph, { size: 16 }) : null, msg ? h('span', {}, msg) : null);
+}
+
 export function setLoading(btn, on) {
   btn.classList.toggle('btn--loading', on);
+  if (on) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
   // Кулдаун (§6/S0, Д-07) держит кнопку выключенной поверх loading: снятие
   // загрузки в finally не должно её включать, пока тикает таймер блокировки.
   // Раньше setLoading(false) безусловно перетирал disabled кулдауна, и после
@@ -377,11 +388,13 @@ export function setLoading(btn, on) {
    получает два кода, из которых работает только второй. Возвращает stop() —
    его обязан звать teardown экрана. */
 export function resendCooldown(btn, ms, readyKey, waitKey) {
+  // Пока идёт отсчёт, это строка состояния, а не бледная кнопка: оператор
+  // читает её гражданину. Кнопкой со значком она становится, когда можно нажать.
+  btn.classList.add('btn--resend');
   btn.disabled = true;
   return countdown(ms,
     left => {
-      btn.replaceChildren(icon('refresh', { size: 20 }),
-        left > 0 ? t(waitKey, { t: mmss(left) }) : t(readyKey));
+      btn.replaceChildren(...(left > 0 ? [t(waitKey, { t: mmss(left) })] : [icon('refresh', { size: 20 }), t(readyKey)]));
     },
     () => { btn.disabled = false; });
 }

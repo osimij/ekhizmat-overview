@@ -17,7 +17,8 @@ theme.addEventListener('click', () => { toggleTheme(); labels(); });
 language.addEventListener('click', () => { setLang(getLang() === 'ru' ? 'tg' : 'ru'); labels(); });
 density.addEventListener('click', () => { const compact = document.body.dataset.density === 'compact'; document.body.dataset.density = compact ? 'comfortable' : 'compact'; density.textContent = compact ? 'Compact' : 'Comfortable'; });
 document.getElementById('dialogDemo').addEventListener('click', event => openDialog({ title:'Тасдиқи амал', description:'Маълумот санҷида шуд. Амалро идома медиҳед?', trigger:event.currentTarget, actions:[{label:'Бекор кардан',className:'btn-sec'},{label:'Идома додан',className:'btn-pri',autofocus:true}] }));
-document.getElementById('toastDemo').addEventListener('click', () => toast('Тағйирот бомуваффақият сабт шуд'));
+document.getElementById('toastDemo').addEventListener('click', () => toast('Тағйирот сабт шуд', { kind: 'success', closeLabel: 'Пӯшидан' }));
+document.getElementById('toastErrorDemo').addEventListener('click', () => toast('Принтер ҷавоб намедиҳад', { kind: 'error', text: 'PDF-ро зеркашӣ кунед ва аз ҷойи дигар чоп кунед', closeLabel: 'Пӯшидан' }));
 renderQr(document.getElementById('sgQr'), 'styleguide');
 labels();
 

@@ -247,6 +247,21 @@
     <path d="M188 148V144" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M188.125 140.25H188M188.25 140.25C188.25 140.112 188.138 140 188 140C187.862 140 187.75 140.112 187.75 140.25C187.75 140.388 187.862 140.5 188 140.5C188.138 140.5 188.25 140.388 188.25 140.25Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
+  <!-- Статус читается по знаку, а не только по цвету: ошибка — восклицательный
+       знак в круге i-info, предупреждение — в треугольнике. i-bang — тот же знак
+       без оправы, для кружков статуса в таблицах. -->
+  <symbol id="i-alert" viewBox="176 132 24 24">
+    <path d="M188 154C193.523 154 198 149.523 198 144C198 138.477 193.523 134 188 134C182.477 134 178 138.477 178 144C178 149.523 182.477 154 188 154Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M188 140V144" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M188.125 147.75H188M188.25 147.75C188.25 147.612 188.138 147.5 188 147.5C187.862 147.5 187.75 147.612 187.75 147.75C187.75 147.888 187.862 148 188 148C188.138 148 188.25 147.888 188.25 147.75Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24">
+    <path d="M9.9 4.15C10.85 2.55 13.15 2.55 14.1 4.15L21.1 16.3C22.05 17.95 20.87 20 18.97 20H5.03C3.13 20 1.95 17.95 2.9 16.3L9.9 4.15Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 8.75V12.75M12 16.25V16.26" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="i-bang" viewBox="0 0 24 24">
+    <path d="M12 5V13.25M12 18.5V18.51" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="i-copy" viewBox="0 0 24 24">
     <!-- «Копировать». Заведён отдельным глифом, потому что скрепка означает
          вложение: одним рисунком нельзя называть два разных действия. Свой

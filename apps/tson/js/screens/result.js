@@ -7,7 +7,7 @@
    blob-URL самого PDF зарегистрирован в trackBlobUrl() — иначе файл
    пережил бы приём в памяти вкладки, сколько бы раз мы ни чистили DOM.
    ============================================================ */
-import { h, mount, icon, toast } from '../ui.js';
+import { h, mount, icon, copyButton, toast, demoRow, errTone, toneIcon } from '../ui.js';
 import { t, errText, serviceTitle } from '../i18n.js';
 import { getState, patchSession, dispatch, trackBlobUrl, STEP } from '../store.js';
 import { qrSvg } from '/design-system/js/qr.js';
@@ -28,7 +28,7 @@ export function renderResult(host) {
 
   const bodyEl = h('div', { class: 's-result__body', 'aria-live': 'polite' });
   const title = h('h1', { class: 'page-title s-result__title' });
-  const finish = h('button', { onClick: () => endVisit() }, t('session.end'), h('kbd', { class: 'kbd' }, 'F9'));
+  const finish = h('button', { title: 'F9', 'aria-keyshortcuts': 'F9', onClick: () => endVisit() }, t('session.end'));
 
   mount(host,
     h('div', { class: 'canvas s-result' },
@@ -38,26 +38,20 @@ export function renderResult(host) {
         h('span', { class: 'tnum' }, `№ ${app.no}`),
         h('span', { class: 'ink-faint' }, '·'),
         h('span', { class: 'tnum ink-2' }, `${fmtDate(app.at)} ${fmtTime(app.at)}`),
-        h('button', {
-          class: 'btn btn--ghost btn--icon btn--s', 'aria-label': t('common.copy'),
-          onClick: async () => {
-            try {
-              await navigator.clipboard.writeText(app.no);
-              toast(t('common.copied'), 'success', 2000);
-            } catch { toast(t('common.copyFailed'), 'error'); }
-          },
-        }, icon('copy', { size: 20 }))),
+        copyButton(app.no, { cls: 'btn btn--ghost btn--icon btn--s', size: 20 })),
 
       bodyEl,
 
-      h('div', { class: 'row center g-3 s-result__foot' }, finish,
-        h('button', { class: 'btn btn--ghost btn--l', onClick: again }, t('result.again')))));
+      h('div', { class: 's-result__foot' },
+        h('button', { class: 'btn btn--secondary', onClick: again }, t('result.again')),
+        h('span', { class: 'spacer' }),
+        finish)));
 
   draw();
 
   function draw() {
     title.textContent = t(app.issued ? 'visit.result.issued' : svc.instant ? 'result.accepted' : 'desk.' + app.status);
-    finish.className = 'btn btn--l btn--' + (!app.issued && app.status === 'ready' ? 'secondary' : 'primary');
+    finish.className = 'btn btn--' + (!app.issued && app.status === 'ready' ? 'secondary' : 'primary');
     if (app.status === 'ready') instant();
     else if (app.status === 'payment') payment();
     else deferred();
@@ -65,16 +59,11 @@ export function renderResult(host) {
 
   function simulation() {
     const paying = app.status === 'payment';
-    return h('div', { class: 'demo-row' },
-      h('span', {}, paying ? t('desk.paymentDemoNote') : t('identify.demoBadge')),
-      h('button', {
-        class: 'btn btn--ghost btn--s',
-        onClick: () => {
-          app = application.advance(app.no);
-          patchSession({ application: app });
-          draw();
-        },
-      }, t(paying ? 'desk.payDemo' : 'desk.readyDemo')));
+    return demoRow(t(paying ? 'desk.payDemo' : 'desk.readyDemo'), () => {
+      app = application.advance(app.no);
+      patchSession({ application: app });
+      draw();
+    }, paying ? { note: t('desk.paymentDemoNote') } : {});
   }
 
   function payment() {
@@ -104,7 +93,7 @@ export function renderResult(host) {
   async function instant() {
     mount(bodyEl, h('div', { class: 'panel stack g-4' },
       h('div', { class: 'skel skel--title' }),
-      h('div', { class: 'skel', style: { height: '220px' } })));
+      h('div', { class: 'skel s-result__skel' })));
 
     try {
       const pdf = await result.pdf({ no: app.no, serviceId: svc.id });
@@ -120,13 +109,13 @@ export function renderResult(host) {
 
       const handover = h('button', { class: 'btn btn--primary', onClick: delivered }, t('desk.handover'));
       const print = h('button', { class: svc.instant ? 'btn btn--primary' : 'btn btn--secondary', onClick: doPrint },
-        icon('doc', { size: 20 }), t('result.print'));
+        t('result.print'));
 
       const send = h('button', { class: 'btn btn--secondary', onClick: doSend },
-        icon('arrow-ur', { size: 20 }), t('result.toApp'));
+        t('result.toApp'));
 
       mount(bodyEl, h('div', { class: 'panel stack g-4' },
-        h('h2', { class: 'h3' }, svc.name),
+        h('h2', { class: 'h3' }, serviceTitle(svc)),
         !svc.instant && !app.issued ? h('p', { class: 'small ink-2 s-result__instruction' }, t('desk.verifyIssue')) : null,
         h('div', { class: 's-result__grid' },
           preview(pdf.url, sheet),
@@ -134,13 +123,13 @@ export function renderResult(host) {
             !svc.instant && !app.issued ? handover : null, print, send,
             h('a', {
               class: 'btn btn--ghost', href: pdf.url, download: `${app.no}.pdf`,
-            }, icon('download', { size: 20 }), t('result.download'))))));
+            }, t('result.download'))))));
 
       function delivered() {
         if (svc.instant || dead) return;
         application.issue(app.no);
         title.textContent = t('visit.result.issued');
-        finish.className = 'btn btn--primary btn--l';
+        finish.className = 'btn btn--primary';
         handover.hidden = true;
         bodyEl.querySelector('.s-result__instruction')?.remove();
         app = { ...app, issued: true };
@@ -155,7 +144,7 @@ export function renderResult(host) {
         } catch (e) {
           if (dead) return;
           // §7 — «Принтер не печатает: тост-ошибка, повтор, fallback Скачать».
-          toast(`${errText(e)} — ${t('result.printFallback')}`, 'error', 6000);
+          toast(errText(e), 'error', t('result.printFallback'));
         } finally { if (!dead) setLoading(print, false); }
       }
 
@@ -220,7 +209,7 @@ export function renderResult(host) {
 
     return h('button', {
       class: 'doc-thumb',
-      title: t('result.openPdf'), 'aria-label': `${t('result.preview')} — ${t('result.openPdf')}`,
+      title: t('result.openPdf'), 'aria-label': `${t('result.preview')}: ${t('result.openPdf')}`,
       onClick: () => window.open(url, '_blank', 'noopener'),
     },
       h('div', { class: 'doc-page' },
@@ -229,7 +218,7 @@ export function renderResult(host) {
           h('span', {}, t('doc.org')),
           h('span', { class: 'spacer' }),
           h('span', { class: 'tnum' }, app.no)),
-        h('h3', { class: 'doc-page__title' }, svc.name),
+        h('h3', { class: 'doc-page__title' }, serviceTitle(svc)),
         h('div', { class: 'doc-page__rows' },
           // Профиль есть у всех 12 услуг, но офлайн (§7) может оставить срез
           // пустым — лист печатаем без значения, а не падаем на .replace.
@@ -260,7 +249,7 @@ export function renderResult(host) {
 
   function deferred() {
     mount(bodyEl, h('div', { class: 'panel stack g-4' },
-      h('h2', { class: 'h3' }, svc.name),
+      h('h2', { class: 'h3' }, serviceTitle(svc)),
       h('div', { class: 'timeline' },
         node(true, t('result.stAccepted', { t: fmtTime(app.at) })),
         h('span', { class: 'timeline__line' }),
@@ -273,7 +262,7 @@ export function renderResult(host) {
   /* §6/S8 — «ошибка… red hero + Повторить, данные не теряются». */
   function failed(e, retry) {
     mount(bodyEl, h('div', { class: 'panel stack g-4 center-text' },
-      h('div', { class: 'row center' }, h('div', { class: 'hero-mark hero-mark--error' }, icon('info'))),
+      h('div', { class: 'row center' }, h('div', { class: `hero-mark hero-mark--${errTone(e)}` }, icon(toneIcon(errTone(e))))),
       h('h2', { class: 'h3' }, t('result.failed')),
       h('p', { class: 'small' }, errText(e)),
       h('div', { class: 'row center' },

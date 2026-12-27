@@ -38,8 +38,8 @@ for (const item of cases) {
   }
 }
 
-test('TSON keeps login usable below 1280px, then explains the workstation minimum', async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
+test('TSON keeps login usable below 960px, then explains the workstation minimum', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 768 });
   await page.goto('/tson/?present=1&theme=light&lang=ru');
   await expect(page.locator('body')).toHaveClass(/is-too-small/);
   await expect(page.locator('.login')).toBeVisible();

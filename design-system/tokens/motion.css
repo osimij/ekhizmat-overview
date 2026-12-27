@@ -15,6 +15,7 @@
   --t-color: 300ms;
   --t-theme: 300ms;
   --t-draw: 400ms;
+  --t-toast: 400ms;
   --t-carousel: 500ms;
   --t-gesture: 900ms;
 }
@@ -71,6 +72,7 @@
     --t-color: 0ms;
     --t-theme: 0ms;
     --t-draw: 0ms;
+    --t-toast: 0ms;
     --t-carousel: 0ms;
     --t-gesture: 0ms;
   }

@@ -89,7 +89,8 @@ async function press(key) {
   const button = await until(() => {
     const layered = all('#layers button');
     const found = (layered.length ? layered : all('button')).filter(free);
-    return found.find(b => words(b.textContent) === name) || found.find(b => words(b.textContent).startsWith(name));
+    return found.find(b => words(b.textContent) === name) || found.find(b => b.getAttribute('aria-label') === name)
+      || found.find(b => words(b.textContent).startsWith(name));
   }, `кнопка «${name}»`);
   button.click();
 }
@@ -215,12 +216,12 @@ async function enrollCode(phone = '905550001', { desk = false } = {}) {
 async function passport(from) {
   await enrollCode(undefined, from);
   await code('123456');
-  await see('.scan-bed');
+  await see('.scanner');
 }
 async function scanPassport(from) {
   await passport(from);
   await press('enroll.scan');
-  await see('.s-enroll__preview');
+  await see('.s-enroll__stage .scanner[data-state="shot"]');
   await settle();
   await click('.s-enroll__page', 1);
   await press('enroll.scan');
@@ -347,10 +348,14 @@ async function docs(service, index = 0) {
   if (index) await click('.s-docs__item', index);
   await settle();
 }
-async function scanDoc() {
-  await docs('marriage', 1);
+async function scanDoc({ service = 'marriage', index = 1, pages = 1 } = {}) {
+  await docs(service, index);
   await press('docs.scan');
-  await see('.s-docs__preview');
+  await see('.s-docs__stage .scanner[data-state="shot"]');
+  for (let n = 2; n <= pages; n += 1) {
+    await click('.thumb--add');
+    await until(() => all('.thumb').length === n + 1, `страница ${n}`);
+  }
   await settle();
 }
 async function submit(trouble = {}) {
@@ -362,9 +367,9 @@ async function submit(trouble = {}) {
 }
 async function result(service, { advance = 0, ...trouble } = {}) {
   await docs(service);
-  if (all('.s-docs__empty-acts').length) {      // доступа к документам услуга не просит — паспорт сканируют
+  if (all('.s-docs__stage .scanner[data-state="empty"]').length) {      // доступа к документам услуга не просит — паспорт сканируют
     await press('docs.scan');
-    await see('.s-docs__preview');
+    await see('.s-docs__stage .scanner[data-state="shot"]');
     await settle();
   }
   hinder('result', 'pdf', trouble);
@@ -377,7 +382,8 @@ async function priorCase(service) {
   await result(service);
   await again(service);
 }
-async function endVisit() { await click('.sessionbar .btn--danger'); }
+// На итоге приём завершает кнопка внизу экрана, на остальных шагах — в шапке.
+async function endVisit() { await click('.topbar__finish:not([hidden]), .s-result__foot .btn--primary'); }
 async function finish({ ticket = true, ...trouble } = {}) {
   await form('fam-cert', { ticket });
   if (trouble.freeze) freeze();

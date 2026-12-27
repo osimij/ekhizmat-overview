@@ -90,29 +90,114 @@ body.has-ekh-modal { overflow: hidden; padding-right: var(--ekh-scrollbar, 0); }
 .ekh-dialog__actions { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-6); }
 
 .ekh-toast-region { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: var(--z-toast); display: grid; gap: var(--s-2); justify-items: end; pointer-events: none; }
-/* Верхний угол — для консолей, где главное действие приколото к низу экрана
-   (липкие футеры формы и документов в ЦОН): всплывающий снизу тост накрывал бы
-   именно ту кнопку, ради которой оператор и смотрит вниз. */
-.ekh-toast-region--top { top: var(--s-4); bottom: auto; right: var(--s-4); }
+/* Нейтральная карточка: слова читаются обычными чернилами, а исход называет
+   один цветной знак слева. Залитый тинтом тост спорил с тем, что на экране, и
+   рядом с кнопками читался ещё одной кнопкой. */
 .ekh-toast {
+  --tone: var(--ink-2);
+  --tone-soft: var(--hover);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  max-width: min(380px, calc(100vw - 40px));
+  max-width: min(420px, calc(100vw - 2 * var(--s-4)));
   padding: var(--s-3) var(--s-4);
-  border-radius: var(--r-m);
-  background: var(--ink);
-  color: var(--bg);
+  border: 1px solid var(--line-in);
+  border-radius: var(--r-l);
+  background: var(--layer, var(--raised));
+  color: var(--ink);
+  font-size: var(--fs-15);
+  line-height: 1.35;
   box-shadow: var(--shadow-layer);
   pointer-events: auto;
 }
-.ekh-toast > svg { flex: none; width: 20px; height: 20px; }
-/* Статусные тинты — из ЦОН, где тост чаще всего сообщает исход действия
-   («Скопировано», «Не удалось отправить»), а не нейтральную новость. Текст
-   всегда на *-ink паре: на тинте сырой --green/--amber не добирает 4.5:1 (§9). */
-.ekh-toast--success { background: var(--green-tint); color: var(--green-ink); }
-.ekh-toast--error   { background: var(--red-tint);   color: var(--red-ink); }
-.ekh-toast--warn    { background: var(--amber-tint); color: var(--amber-ink); }
+.ekh-toast > svg { flex: none; width: 20px; height: 20px; color: var(--tone); }
+/* Знак всегда на *-ink паре: на тинте сырой --green/--amber не добирает (§9). */
+.ekh-toast--success { --tone: var(--green-ink); --tone-soft: var(--green-tint); }
+.ekh-toast--error   { --tone: var(--red-ink);   --tone-soft: var(--red-tint); }
+.ekh-toast--warn    { --tone: var(--amber-ink); --tone-soft: var(--amber-tint); }
+
+.ekh-toast__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+:is(.ekh-toast__mark, .ekh-toast__close) > svg {
+  width: 16px; height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ekh-toast__body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ekh-toast__title { font-weight: 600; text-wrap: balance; }
+.ekh-toast__text { color: var(--ink-3); font-size: var(--fs-14); text-wrap: pretty; }
+.ekh-toast:has(.ekh-toast__text) { align-items: flex-start; }
+
+/* Стопка (design-system/js/toast.js). Место и масштаб карточки считает скрипт,
+   здесь — только путь: вход и выход одной дорогой, из-за своего края экрана.
+   data-side="top" — для консолей, где главное действие приколото к низу; место
+   под своей шапкой приложение задаёт само (--toast-top, --toast-edge). */
+.ekh-toast-region--pile {
+  display: block;
+  width: min(420px, calc(100vw - 2 * var(--s-4)));
+}
+.ekh-toast-region--pile[data-side="top"] {
+  top: var(--toast-top, var(--s-4));
+  bottom: auto;
+  right: var(--toast-edge, var(--s-4));
+}
+.ekh-toast-region--pile > .ekh-toast {
+  --from: calc(100% + var(--s-6));
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: max-content;
+  min-width: 220px;
+  transform-origin: 50% 0;
+  transform: translate(calc(var(--x, 0px) + var(--dx, 0px)), calc(var(--y, 0px) + var(--dy, 0px))) scale(var(--scale, 1));
+  transition: transform var(--t-toast) var(--ease-out), opacity var(--t-layer) var(--ease-out);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ekh-toast-region--pile[data-side="top"] > .ekh-toast {
+  --from: calc(-1 * var(--s-5));
+  inset: 0 0 auto;
+  margin-inline: auto var(--toast-end, 0px);
+  transform-origin: 50% 100%;
+}
+@starting-style {
+  .ekh-toast-region--pile > .ekh-toast { opacity: 0; transform: translateY(var(--from)); }
+}
+.ekh-toast-region--pile > .ekh-toast[data-swiping] { transition: none; }
+.ekh-toast-region--pile > .ekh-toast[data-hidden] { opacity: 0; pointer-events: none; }
+.ekh-toast-region--pile > .ekh-toast[data-behind] > * { opacity: 0; }
+.ekh-toast-region--pile > .ekh-toast > * { transition: opacity var(--t-layer) var(--ease-out); }
+/* Уйти быстрее, чем прийти. */
+.ekh-toast-region--pile > .ekh-toast[data-state] {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--t-layer);
+}
+.ekh-toast-region--pile > .ekh-toast[data-state="out"] { transform: translateY(var(--from)); }
+/* Мост между раскрытыми карточками: курсор не выпадает из стопки в зазоре. */
+.ekh-toast-region--pile[data-open] > .ekh-toast::after { content: ''; position: absolute; inset: calc(-1 * var(--s-2)) 0; z-index: -1; }
+/* Галочка дорисовывается, когда карточка уже почти на месте. */
+.ekh-toast-region--pile .ekh-toast--success .ekh-toast__mark path {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset var(--t-draw) var(--ease-out) var(--t-fast);
+  stroke-dashoffset: 0;
+}
+@starting-style {
+  .ekh-toast-region--pile .ekh-toast--success .ekh-toast__mark path { stroke-dashoffset: 1; }
+}
 
 /* Stacked toast region (Ministry workstation). The plain region drops a toast
    in and out; a console that can fire several in a row (request sent, answer
@@ -128,7 +213,7 @@ body.has-ekh-modal { overflow: hidden; padding-right: var(--ekh-scrollbar, 0); }
   transition: grid-template-rows var(--t-exit) var(--ease), opacity var(--t-exit) var(--ease);
 }
 .ekh-toast-slot.is-out { grid-template-rows: 0fr; opacity: 0; }
-.ekh-toast-slot__inner { min-height: 0; overflow: hidden; padding-bottom: var(--s-2); }
+.ekh-toast-slot__inner { min-height: 0; overflow: clip; overflow-clip-margin: var(--s-10); padding-bottom: var(--s-2); }
 .ekh-toast-region--stack .ekh-toast {
   min-width: 280px;
   opacity: 0;
@@ -145,13 +230,17 @@ body.has-ekh-modal { overflow: hidden; padding-right: var(--ekh-scrollbar, 0); }
   place-items: center;
   width: 28px; height: 28px;
   flex: none;
-  margin: calc(-1 * var(--s-1));
-  border-radius: var(--r-s);
-  color: currentColor;
-  opacity: .72;
+  margin: calc(-1 * var(--s-1)) calc(-1 * var(--s-2)) calc(-1 * var(--s-1)) 0;
+  border-radius: 50%;
+  corner-shape: round;
+  color: var(--ink-3);
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), scale var(--t-fast) var(--ease-out);
 }
-.ekh-toast__close:hover,
-.ekh-toast__close:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); opacity: 1; }
+.ekh-toast__close:active { scale: .94; }
+.ekh-toast__close:focus-visible { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .ekh-toast__close:hover { background: var(--hover); color: var(--ink); }
+}
 .ekh-toast__close .icon { width: 16px; height: 16px; }
 
 /* ============ FILTER DROPDOWN (the canon filter, design-guide §3/§6) ============
@@ -468,7 +557,7 @@ body:has(.login) #topbar {
 .login__form--credentials .login__heading { margin-bottom: var(--s-6); }
 .login__fields { display: grid; gap: var(--s-3); }
 .login__fields .field { margin-bottom: 0; }
-.panel.login__card .login__fields .field__error { font-size: var(--fs-15); }
+.panel.login__card .field__error { font-size: var(--fs-15); }
 .panel.login__card .field { gap: var(--s-1); }
 .panel.login__card .login-field--floating {
   /* Legend-on-border float: idle label sits inside the pill; on focus/fill

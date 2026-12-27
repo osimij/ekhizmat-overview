@@ -11,11 +11,13 @@
    wipe(). Мок-сканы приходят data-url'ами и revoke не требуют, но правило
    одно: URL, созданный из данных гражданина, регистрируется всегда.
    ============================================================ */
-import { h, mount, icon, scene, toast, modal, confirmDanger } from '../ui.js';
-import { t, plural, errText } from '../i18n.js';
+import { h, mount, icon, scene, toast, modal, confirmDanger, note, errTone } from '../ui.js';
+import { t, plural, errText, serviceTitle } from '../i18n.js';
 import { getState, patchSession, dispatch, trackBlobUrl, STEP } from '../store.js';
 import { docs as api, application, sim } from '../mock/api.js';
 import { setLoading } from '../fields.js';
+import { scanner } from '../scanner.js';
+import { kindOf, SHAPE } from '../document-art.js';
 import { SERVICE, FORM_STUB } from '../mock/data.js';
 import { isExpired, fmtTerm, fmtFee } from '../format.js';
 
@@ -24,6 +26,7 @@ export function renderDocs(host) {
   let activeDoc = null;
   let activePage = 0;
   let sending = false;
+  let scanning = false;
 
   const st = getState();
   const svc = SERVICE[st.session?.service];
@@ -36,24 +39,27 @@ export function renderDocs(host) {
   items.push(...extra.map(id => ({ id, name: t('docs.other'), required: false, custom: true })));
   activeDoc = items[0]?.id ?? null;
 
-  const listEl = h('div', { class: 'stack g-2' });
-  const stageEl = h('div', { class: 's-docs__stage panel' });
+  /* Слева список без своей подложки: он принадлежит странице, а карточка на
+     экране одна — та, где работают. Справа сцена: стекло сканера всегда одного
+     размера и на одном месте, под ним одна строка «что это» и «что сделать».
+     Пусто, съёмка, снимок — меняется содержимое, а не раскладка. */
+  const listEl = h('div', { class: 's-docs__groups' });
+  const stageEl = h('section', { class: 's-docs__stage panel', 'aria-label': t('step.docs') });
   const banner = h('div', {});
+  const glass = scanner({ label: t('step.docs') });
+  const rail = h('div', { class: 's-docs__rail', role: 'group', 'aria-label': t('docs.pages') });
+  const caption = h('div', { class: 's-docs__caption', role: 'status' });
+  const acts = h('div', { class: 's-docs__acts' });
+  glass.el.append(rail);
 
-  /* Язык иконок (§10 правило 6, одна иконка — одно значение). До правки
-     `refresh` означал сразу три разных действия: «отсканировать», «повернуть»
-     и «пересканировать». Захват — всегда `card` (тот же жест, что на S2b),
-     поворот остаётся `refresh`, удаление — `trash`. */
-  const scanBtn = h('button', { class: 'btn btn--primary', onClick: scan },
-    icon('card', { size: 20 }), t('docs.scan'));
+  const scanBtn = h('button', { class: 'btn btn--primary', onClick: scan }, t('docs.scan'));
 
   const fileInput = h('input', {
     type: 'file', hidden: true, accept: 'application/pdf,image/jpeg,image/png',
     onChange: e => upload(e.target.files[0]),
   });
 
-  const uploadBtn = h('button', { class: 'btn btn--secondary', onClick: () => fileInput.click() },
-    icon('upload', { size: 20 }), t('docs.upload'));
+  const uploadBtn = h('button', { class: 'btn btn--secondary', onClick: () => fileInput.click() }, t('docs.upload'));
 
   const submitBtn = h('button', { class: 'btn btn--primary', onClick: confirmSubmit }, h('span', {}, t('desk.review')));
 
@@ -61,23 +67,19 @@ export function renderDocs(host) {
      её title. Подсказка стояла на disabled-кнопке, а `.btn:disabled` гасит
      pointer-events: hover до неё физически не доходил, и объяснение было
      недостижимо ни мышью, ни клавиатурой (§6, §9). */
-  const submitWhy = h('span', { class: 'small ink-2 s-docs__why' });
+  const submitWhy = h('span', { class: 'small ink-2 s-docs__why', id: 'docs-why' });
 
-  const progress = h('span', { class: 'small ink-2 tnum', role: 'status' });
   mount(host,
     h('div', { class: 'canvas s-docs' },
-      h('header', { class: 'row between' }, h('h1', { class: 'page-title' }, t('step.docs')), progress),
+      h('h1', { class: 'page-title' }, t('step.docs')),
       banner,
       h('div', { class: 's-docs__cols' },
-        svc.docs.length ? h('div', { class: 's-docs__list panel stack g-4' },
-          h('h2', { class: 'label' }, t('docs.required')),
+        svc.docs.length ? h('div', { class: 's-docs__list' },
           listEl,
-          // Левая колонка — только чеклист и «иной документ». Кнопки захвата
-          // переехали в сцену, к тому документу, который сейчас открыт: пока
-          // они стояли и здесь, и внутри сцены, оператор видел «Сканировать»
-          // дважды и не знал, какая из них про выбранный пункт (правило 7).
-          h('button', { class: 'btn btn--ghost btn--s s-docs__add', onClick: addOther },
-            icon('plus', { size: 20 }), t('docs.addOther')),
+          // Строка той же анатомии, что документы над ней: плюс стоит в
+          // колонке их кружков.
+          h('button', { class: 's-docs__item s-docs__add', onClick: addOther },
+            h('span', { class: 's-docs__mark' }, icon('plus', { size: 20 })), t('docs.addOther')),
           fileInput) : null,
         stageEl),
       h('div', { class: 's-docs__foot' },
@@ -90,7 +92,7 @@ export function renderDocs(host) {
         submitBtn)));
 
   const unsubSim = sim.onChange(() => {
-    if (!dead) drawBanner();
+    if (!dead) { drawBanner(); drawStage(); }
   });
 
   /* ---------- данные ----------
@@ -122,6 +124,8 @@ export function renderDocs(host) {
   const done = d => byRegistry(d) || pages(d.id).length > 0;
   const complete = () => items.filter(d => d.required).every(done);
 
+  const rows = new Map();     // id → строка списка: узлы живут, меняется состояние
+
   if (svc.docs.length) dropZone(stageEl);
   draw();
 
@@ -142,12 +146,9 @@ export function renderDocs(host) {
     drawStage();
     drawBanner();
     const ok = complete();
-    const required = items.filter(d => d.required);
-    progress.textContent = required.length ? t('desk.progress', { done: required.filter(done).length, total: required.length }) : '';
     submitBtn.disabled = !ok || sending;
     if (ok) submitBtn.removeAttribute('aria-describedby');
     else submitBtn.setAttribute('aria-describedby', 'docs-why');
-    submitWhy.id = 'docs-why';
     submitWhy.textContent = ok ? '' : t('docs.missing', {
       list: items.filter(d => d.required && !done(d)).map(d => d.name).join(', '),
     });
@@ -156,65 +157,68 @@ export function renderDocs(host) {
   function drawBanner() {
     const nodes = [];
     if (sim.faults.network) {
-      nodes.push(h('div', { class: 'banner banner--warn banner--sticky' },
-        icon('info'), h('span', { class: 'banner__text' }, t('err.offline'))));
+      nodes.push(h('div', { class: 'banner banner--warn' },
+        icon('warn'), h('span', { class: 'banner__text' }, t('err.offline'))));
     }
     if (svc.docs.length && sim.faults.scanner) {
       // §7 — «сканер недоступен: банер + путь через загрузку файла».
       nodes.push(h('div', { class: 'banner banner--warn' },
-        icon('info'), h('span', { class: 'banner__text' }, t('docs.noScanner'))));
+        icon('warn'), h('span', { class: 'banner__text' }, t('docs.noScanner'))));
     }
     mount(banner, ...nodes);
     scanBtn.disabled = sim.faults.scanner;
   }
 
+  /* Три группы, и заголовок отвечает за всех сразу: что обязательно и сколько
+     уже есть, что по желанию, что добавил сам оператор. Подпись «ожидает» под
+     каждой строкой повторяла пустой кружок рядом с ней. */
   function drawList() {
-    const required = items.filter(d => !d.custom);
-    const others = items.filter(d => d.custom);
+    const required = items.filter(d => d.required);
+    const group = (title, list, count) => (list.length
+      ? h('section', { class: 's-docs__group' },
+          h('div', { class: 's-docs__grouphead' }, h('h2', { class: 'label' }, title), count),
+          ...list.map(itemRow))
+      : null);
 
     mount(listEl,
-      ...required.map(itemRow),
-      others.length
-        ? h('h2', { class: 'label s-docs__sub' }, t('docs.additional'))
-        : null,
-      ...others.map(itemRow));
+      group(t('docs.required'), required, h('span', { class: 'small ink-2 tnum', role: 'status' },
+        t('docs.progress', { done: required.filter(done).length, total: required.length }))),
+      group(t('docs.optional'), items.filter(d => !d.required && !d.custom)),
+      group(t('docs.additional'), items.filter(d => d.custom)));
   }
 
   function itemRow(d) {
+    if (!rows.has(d.id)) {
+      const mark = h('span', { class: 's-docs__mark', 'aria-hidden': 'true' });
+      const note = h('span', { class: 'small ink-2' });
+      const state = h('span', { class: 'sr-only' });
+      const el = h('button', { class: 's-docs__item', onClick: () => { activeDoc = d.id; activePage = 0; draw(); } },
+        mark, h('span', { class: 's-docs__name' }, d.name, state, note));
+      rows.set(d.id, { el, mark, note, state });
+    }
+    const row = rows.get(d.id);
     const n = pages(d.id).length;
     const registry = byRegistry(d) && !n;
 
     // Закрытый реестром пункт отмечаем щитом, а не галочкой: галочка означает
-    // «оператор это сделал», щит — «система за это ручается». Разница видна
-    // на одном взгляде по списку и объясняет, почему пункт зелёный, хотя
-    // сканов под ним нет.
-    const mark = registry ? 'shield' : done(d) ? 'check' : 'clock';
-
-    return h('button', {
-      class: `s-docs__item${d.id === activeDoc ? ' is-active' : ''}`,
-      'aria-current': d.id === activeDoc ? 'true' : null,
-      onClick: () => { activeDoc = d.id; activePage = 0; draw(); },
-    },
-      // `dash` из §4.3 — это dashboard (сетка), а не прочерк: имя обманывает.
-      // Ожидание показываем часами, они читаются без легенды.
-      icon(mark, { size: 20, cls: done(d) ? 'green-ink' : 'ink-faint' }),
-      h('span', { class: 'grow s-docs__itemname' },
-        h('span', {}, d.name),
-        h('span', { class: 'small ink-faint' },
-          registry ? t('docs.fromRegistry')
-            : n ? `${n} ${plural(n, 'plural.pages')} · ${t('docs.scanned')}`
-            : d.required ? t('docs.waiting') : t('catalog.optional'))));
+    // «оператор это сделал», щит — «система за это ручается».
+    // Нечёткий снимок приложен, но пункт им ещё не закрыт на вид: янтарный знак
+    // и слова вместо зелёной галочки.
+    const blurry = pages(d.id).some(p => p.blurry);
+    mount(row.mark, icon(registry ? 'shield' : blurry ? 'bang' : 'check', { size: 16 }));
+    row.el.classList.toggle('is-done', done(d) && !blurry);
+    row.el.classList.toggle('is-blurry', blurry);
+    row.el.classList.toggle('is-active', d.id === activeDoc);
+    if (d.id === activeDoc) row.el.setAttribute('aria-current', 'true'); else row.el.removeAttribute('aria-current');
+    row.note.textContent = registry ? t('docs.fromRegistry') : blurry ? t('docs.blurryShort') : n ? `${n} ${plural(n, 'plural.pages')}` : '';
+    row.state.textContent = done(d) ? '' : `, ${t('docs.waiting')}`;
+    return row.el;
   }
 
   function drawStage() {
     const list = pages(activeDoc);
     const d = items.find(x => x.id === activeDoc);
 
-    // §6/S2b — паспорт уже сверен, сканировать нечего. Показываем НЕ пустоту,
-    // а сам документ из реестра: оператор всё равно смотрит в паспорт на
-    // столе, и ему нужно, с чем сверить номер. Возможность приложить скан
-    // остаётся — паспорт могли заменить после регистрации, и упереться в
-    // «система знает лучше» было бы худшим ответом на живой документ в руке.
     if (!d) {
       mount(stageEl, h('div', { class: 'empty', role: 'status' },
         scene('account-my-applications'),
@@ -222,90 +226,101 @@ export function renderDocs(host) {
         h('p', { class: 'empty__hint' }, t('desk.noDocsHint'))));
       return;
     }
-    if (byRegistry(d) && !list.length) {
-      const p = verifiedPassport();
-      mount(stageEl,
-        h('div', { class: 'banner banner--ok' },
-          icon('shield'),
-          h('span', { class: 'banner__text' },
-            t('docs.verifiedAt', { at: p.verified.at, by: p.verified.by }))),
 
-        h('div', { class: 'def' },
-          sumRow(t('docs.docType'), p.type),
-          sumRow(t('docs.docNo'), p.no),
-          sumRow(t('docs.docIssued'), `${p.issued} · ${p.by}`),
-          p.expires ? sumRow(t('docs.docExpires'), p.expires) : null),
+    // §6/S2b — паспорт уже сверен, сканировать нечего. Показываем НЕ пустоту,
+    // а сам документ из реестра: оператор всё равно смотрит в паспорт на
+    // столе, и ему нужно, с чем сверить номер. Возможность приложить скан
+    // остаётся — паспорт могли заменить после регистрации, и упереться в
+    // «система знает лучше» было бы худшим ответом на живой документ в руке.
+    const registry = byRegistry(d) && !list.length && !scanning;
+    const p = registry ? verifiedPassport() : null;
+    // Во время съёмки на стекле лежит лист, а не прежний снимок.
+    const page = scanning ? null : list[Math.min(activePage, list.length - 1)] || null;
 
-        h('p', { class: 'small ink-faint' }, t('docs.verifiedHint')),
+    if (!stageEl.contains(glass.el)) mount(stageEl, glass.el, h('div', { class: 's-docs__bar' }, caption, acts));
+    glass.el.querySelector('.s-docs__facts')?.remove();
+    stageEl.classList.toggle('is-registry', registry);
+    glass.show({
+      kind: kindOf(d), n: page?.n || activePage + 1,
+      values: p && { number: p.no, issued: p.issued, expires: p.expires },
+      scan: page || (registry ? {} : null),
+      alt: `${d.name}. ${t('docs.previewAlt', { n: activePage + 1 })}`,
+    });
 
-        h('div', { class: 'row wrap g-2' },
-          // Только «всё равно отсканировать»: второй «Загрузить файл» здесь
-          // повторял кнопку, которая уже есть в пустом состоянии (правило 7).
-          h('button', { class: 'btn btn--secondary btn--s', onClick: scan },
-            icon('card', { size: 20 }), t('docs.scanAnyway'))));
-      return;
+    if (registry) {
+      glass.el.append(h('dl', { class: 's-docs__facts' },
+        fact(t('docs.docType'), p.type),
+        fact(t('docs.docNo'), p.no),
+        fact(t('docs.docIssued'), `${p.issued} · ${p.by}`),
+        p.expires ? fact(t('docs.docExpires'), p.expires) : null));
     }
 
-    if (!list.length) {
-      // Пустое состояние (§5.3) — с инструкцией, а не с извинением.
-      mount(stageEl, h('div', { class: 'empty' },
-        scene('account-my-documents'),
-        h('span', { class: 'empty__title' }, t('docs.emptyTitle')),
-        h('span', { class: 'empty__hint' }, t('docs.emptyHint', { name: d?.name || '' })),
-        // Действие стоит под подсказкой, которая его объясняет (§6: пустое
-        // состояние отвечает «что делать дальше»).
-        h('div', { class: 'row g-2 s-docs__empty-acts' }, scanBtn, uploadBtn)));
-      return;
-    }
-
-    const page = list[Math.min(activePage, list.length - 1)];
-
-    mount(stageEl,
-      page.blurry
-        ? h('div', { class: 'banner banner--warn' },
-            icon('info'),
-            h('span', { class: 'banner__text' }, t('docs.blurry')),
-            h('button', { class: 'btn btn--ghost btn--s', onClick: rescan }, t('docs.rescan')))
-        : null,
-
-      h('div', { class: 's-docs__preview' },
-        h('img', {
-          src: page.url, alt: t('docs.previewAlt', { n: activePage + 1 }),
-          style: { transform: `rotate(${page.rot || 0}deg)` },
-        })),
-
-      h('div', { class: 'row wrap g-2 s-docs__actions' },
-        h('button', { class: 'btn btn--secondary btn--s', onClick: rotate },
-          icon('refresh', { size: 20 }), t('docs.rotate')),
-        h('button', { class: 'btn btn--secondary btn--s', onClick: rescan },
-          icon('card', { size: 20 }), t('docs.rescan')),
-        h('button', { class: 'btn btn--danger btn--s', onClick: remove },
-          icon('trash', { size: 20 }), t('docs.delete'))),
-
-      attachTo(),
-
-      h('div', { class: 'stack g-2' },
-        h('span', { class: 'label' }, t('docs.pages')),
-        h('div', { class: 'thumbs' },
-          ...list.map((p, i) => h('button', {
-            class: 'thumb', 'aria-selected': String(i === activePage),
-            'aria-label': t('docs.previewAlt', { n: i + 1 }),
-            onClick: () => { activePage = i; drawStage(); },
-          }, String(i + 1))),
-          h('button', { class: 'thumb', 'aria-label': t('docs.addPage'), onClick: scan },
-            icon('plus', { size: 20 })))));
+    drawRail(list);
+    drawCaption(d, list, page, p);
+    drawActs(d, page, registry);
   }
 
-  /* «Прикрепить к: [Паспорт ▾]» (§6/S7) — скан мог лечь не в тот пункт,
-     и пересканировать из-за этого документ было бы издевательством. */
-  function attachTo() {
-    const sel = h('select', { class: 'field__input' },
-      ...items.map(d => h('option', { value: d.id, selected: d.id === activeDoc }, d.name)));
+  /* Что лежит на стекле. Имя документа — заголовок, под ним одна строка:
+     сколько страниц, чем плох снимок или что делать. */
+  function drawCaption(d, list, page, p) {
+    const [title, about] =
+      scanning ? [t('docs.scanning'), d.name]
+      : p ? [t('docs.verified'), t('docs.verifiedHint', { at: p.verified.at, by: p.verified.by })]
+      : !page && sim.faults.scanner ? [t('docs.uploadTitle'), t('docs.uploadHint')]
+      : !page ? [t('docs.emptyTitle'), t('docs.emptyHint')]
+      : [d.name, page.blurry ? t('docs.blurry') : page.name || t('docs.pageOf', { n: activePage + 1, total: list.length })];
+
+    mount(caption,
+      h('p', { class: 's-docs__title', title }, title),
+      h('p', { class: 'small ink-2' }, about));
+  }
+
+  function drawActs(d, page, registry) {
+    if (registry) {
+      return mount(acts, h('button', { class: 'btn btn--secondary', onClick: scan }, t('docs.scanAnyway')));
+    }
+    // Без сканера остаётся один путь, и он же главный: мёртвой синей кнопки нет.
+    if (!page) {
+      uploadBtn.className = `btn btn--${sim.faults.scanner ? 'primary' : 'secondary'}`;
+      return sim.faults.scanner ? mount(acts, uploadBtn) : mount(acts, uploadBtn, scanBtn);
+    }
+
+    const tool = (name, label, onClick, cls = 'btn--secondary') => h('button', {
+      class: `btn ${cls} btn--icon`, 'aria-label': label, title: label, onClick,
+    }, icon(name, { size: 20 }));
+
+    mount(acts,
+      items.length > 1 ? moveTo() : null,
+      tool('refresh', t('docs.rotate'), rotate),
+      tool('trash', t('docs.delete'), remove, 'btn--danger'),
+      h('button', { class: `btn ${page.blurry ? 'btn--primary' : 'btn--secondary'} s-docs__again`, onClick: rescan }, t('docs.rescan')));
+  }
+
+  /* Страницы — миниатюрами на самом стекле, как в просмотрщике: видно, что
+     снято, а не только сколько. */
+  function drawRail(list) {
+    rail.style.setProperty('--ratio', SHAPE[kindOf(items.find(d => d.id === activeDoc))].ratio);
+    mount(rail, ...(list.length ? [
+      ...list.map((p, i) => h('button', {
+        class: 'thumb', 'aria-pressed': String(i === activePage),
+        'aria-label': t('docs.previewAlt', { n: i + 1 }),
+        onClick: () => { activePage = i; drawStage(); },
+      }, p.type === 'application/pdf' ? String(i + 1) : h('img', { src: p.url, alt: '' }))),
+      h('button', { class: 'thumb thumb--add', 'aria-label': t('docs.addPage'), title: t('docs.addPage'), onClick: scan },
+        icon('plus', { size: 20 })),
+    ] : []));
+  }
+
+  /* «Перенести» (§6/S7) — скан мог лечь не в тот пункт, и пересканировать
+     из-за этого документ было бы издевательством. Список нативный: он умеет
+     клавиатуру и скринридер, а кнопкой он только выглядит. */
+  function moveTo() {
+    const sel = h('select', { 'aria-label': t('docs.attachTo'), title: t('docs.attachTo') },
+      h('option', { value: '', selected: true, disabled: true, hidden: true }, t('docs.move')),
+      ...items.filter(d => d.id !== activeDoc).map(d => h('option', { value: d.id }, d.name)));
 
     sel.addEventListener('change', () => {
       const from = activeDoc, to = sel.value;
-      if (from === to) return;
-
       const list = [...pages(from)];
       const [moved] = list.splice(activePage, 1);
       setPages(from, list);
@@ -313,50 +328,55 @@ export function renderDocs(host) {
 
       activeDoc = to;
       activePage = pages(to).length - 1;
-      toast(t('docs.moved', { name: items.find(d => d.id === to).name }), 'success', 2000);
+      toast(t('docs.moved'), 'success', items.find(d => d.id === to).name);
       draw();
     });
 
-    return h('label', { class: 'field s-docs__attach' },
-      h('span', { class: 'field__label' }, t('docs.attachTo')),
-      h('span', { class: 'field__wrap' }, sel,
-        h('span', { class: 'field__affix' }, icon('chev-d', { size: 20 }))));
+    return h('span', { class: 'btn btn--ghost s-docs__move' }, t('docs.move'), icon('chev-d', { size: 16 }), sel);
   }
 
   /* ---------- действия ---------- */
-  async function scan() {
-    setLoading(scanBtn, true);
-    const id = activeDoc;
-    stageEl.classList.add('is-scanning');     // луч по листу (§6/S7)
-    try {
-      const page = await api.scan(pages(activeDoc).length + 1);
-      if (dead) return;
-      setPages(id, [...pages(id), page]);
-      if (activeDoc === id) activePage = pages(id).length - 1;
-      draw();
-    } catch (e) {
-      if (dead) return;
-      toast(errText(e), 'error');
-      drawBanner();
-    } finally {
-      if (!dead) { setLoading(scanBtn, false); stageEl.classList.remove('is-scanning'); }
-    }
-  }
+  function scan() { return shoot(pages(activeDoc).length); }
+  function rescan() { return shoot(activePage); }
 
-  async function rescan() {
-    const id = activeDoc, index = activePage;
-    const list = [...pages(id)];
-    if (!list.length) return scan();
+  /* Одна съёмка на «сканировать», «пересканировать» и «ещё страница»: разница
+     только в том, на какое место ляжет снимок. */
+  async function shoot(index) {
+    if (scanning) return;
+    const id = activeDoc;
+    const byKeyboard = stageEl.contains(document.activeElement);
+    const before = pages(id)[index];
+    scanning = true;
+    activePage = index;
+    drawStage();
     setLoading(scanBtn, true);
+    stageEl.classList.add('is-scanning');
+    if (listEl.parentElement) listEl.parentElement.inert = true;   // секунда съёмки: документ на стекле не меняется
+    glass.scanning(true);
+    let got = false;
     try {
-      const page = await api.scan(activePage + 1);
-      if (dead) return;
-      if (list[index] !== pages(id)[index]) return;
+      const page = { ...await api.scan(index + 1, kindOf(items.find(d => d.id === id))), n: index + 1 };
+      if (dead || pages(id)[index] !== before) return;
+      const list = [...pages(id)];
       list[index] = page;
       setPages(id, list);
-      draw();
-    } catch (e) { if (!dead) toast(errText(e), 'error'); }
-    finally { if (!dead) setLoading(scanBtn, false); }
+      got = true;
+    } catch (e) {
+      if (!dead) toast(errText(e), 'error');
+    } finally {
+      scanning = false;
+      if (!dead) {
+        setLoading(scanBtn, false);
+        stageEl.classList.remove('is-scanning');
+        if (listEl.parentElement) listEl.parentElement.inert = false;
+        if (activeDoc === id) activePage = Math.max(0, Math.min(index, pages(id).length - 1));
+        draw();
+        glass.scanning(false);
+        // Кнопка съёмки ушла вместе с пустым стеклом. Фокус идёт туда, куда
+        // идёт работа: к следующему недостающему документу или к проверке.
+        if (got && byKeyboard) (rows.get(items.find(d => d.required && !done(d))?.id)?.el || submitBtn).focus({ preventScroll: true });
+      }
+    }
   }
 
   async function upload(file) {
@@ -378,7 +398,7 @@ export function renderDocs(host) {
 
   function rotate() {
     const list = [...pages(activeDoc)];
-    list[activePage] = { ...list[activePage], rot: ((list[activePage].rot || 0) + 90) % 360 };
+    list[activePage] = { ...list[activePage], rot: (list[activePage].rot || 0) + 90 };
     setPages(activeDoc, list);
     drawStage();
   }
@@ -433,7 +453,7 @@ export function renderDocs(host) {
       const n = pages(d.id).length;
       return sumRow(d.name, n ? n + ' ' + plural(n, 'plural.pages') : t('docs.fromRegistry'));
     });
-    const aloud = h('input', { class: 'check__input', type: 'checkbox' });
+    const aloud = h('input', { class: 'check__input', type: 'checkbox', 'data-focus': '' });
 
     let close = () => {};
     const ok = h('button', { class: 'btn btn--primary', disabled: true, onClick: () => { close(); send(); } },
@@ -448,7 +468,7 @@ export function renderDocs(host) {
       body: h('div', { class: 'stack g-4' },
         h('div', { class: 's-review__details stack g-4', tabindex: '0' },
           h('div', { class: 'def' },
-            sumRow(t('docs.sumService'), svc.name),
+            sumRow(t('docs.sumService'), serviceTitle(svc)),
             sumRow(t('catalog.term'), fmtTerm(svc)),
             sumRow(t('catalog.fee'), fmtFee(svc))),
           ...summary,
@@ -482,14 +502,15 @@ export function renderDocs(host) {
       if (dead) return;
       const missing = e.code === 'DOCS_REQUIRED' && e.missing?.map(d => d.name).join(', ');
       const error = missing ? t('docs.missing', { list: missing }) : errText(e);
-      mount(banner, h('p', { class: 'banner banner--error', role: 'alert' }, icon('info'),
-        h('span', {}, error + ' ' + t('desk.retry'))));
+      mount(banner, note(errTone(e), `${error.replace(/[.!?]$/, '')}. ${t('desk.retry')}`));
     } finally {
       sending = false;
       if (!dead) setLoading(submitBtn, false);
     }
   }
 }
+
+const fact = (k, v) => h('div', {}, h('dt', {}, k), h('dd', {}, v));
 
 function sumRow(k, v) {
   return h('div', { class: 'def__row' },

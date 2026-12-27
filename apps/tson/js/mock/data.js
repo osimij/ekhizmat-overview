@@ -251,7 +251,7 @@ export const PASSPORT_FIELDS = [
   { id: 'expires',    label: 'Действителен до',   group: 'doc',    type: 'date',   zone: 'mrz',    page: 1, required: true },
   { id: 'issuedBy',   label: 'Кем выдан',         group: 'doc',    type: 'text',   zone: 'visual', page: 1, required: true },
   { id: 'inn',        label: 'ИНН',               group: 'doc',    type: 'inn',    zone: 'visual', page: 1, required: true,
-    help: '9 цифр — из паспорта или свидетельства о присвоении' },
+    help: '9 цифр из паспорта или свидетельства о присвоении' },
 
   { id: 'address',    label: 'Адрес регистрации', group: 'contact', type: 'text',  zone: 'visual', page: 2, required: true,
     help: 'Со страницы регистрации (прописки)' },
@@ -369,8 +369,7 @@ const FORM_FAM_CERT = {
         { id: 'full',  label: 'ФИО',     type: 'text',  from: 'profile.full', required: true },
         { id: 'inn',   label: 'ИНН',     type: 'inn',   from: 'profile.inn',  required: true },
         { id: 'birth', label: 'Дата рождения', type: 'date', from: 'profile.birth', required: true },
-        { id: 'phone', label: 'Телефон', type: 'phone', from: 'profile.phone', required: true,
-          help: 'Для уведомления о готовности' },
+        { id: 'phone', label: 'Телефон для уведомлений', type: 'phone', from: 'profile.phone', required: true },
       ],
     },
     {
@@ -401,8 +400,8 @@ const FORM_MARRIAGE = {
         { id: 'g_full',  label: 'ФИО',           type: 'text',  from: 'profile.full',  required: true },
         { id: 'g_inn',   label: 'ИНН',           type: 'inn',   from: 'profile.inn',   required: true },
         { id: 'g_birth', label: 'Дата рождения', type: 'date',  from: 'profile.birth', required: true },
-        { id: 'g_addr',  label: 'Адрес',         type: 'text',  from: 'address.value', required: true },
         { id: 'g_phone', label: 'Телефон',       type: 'phone', from: 'profile.phone', required: true },
+        { id: 'g_addr',  label: 'Адрес',         type: 'text',  from: 'address.value', required: true },
       ],
     },
     {
@@ -454,15 +453,13 @@ export const FORM_STUB = {
         { id: 'full',  label: 'ФИО',           type: 'text',  from: 'profile.full',  required: true },
         { id: 'inn',   label: 'ИНН',           type: 'inn',   from: 'profile.inn',   required: true },
         { id: 'birth', label: 'Дата рождения', type: 'date',  from: 'profile.birth', required: true },
-        { id: 'phone', label: 'Телефон',       type: 'phone', from: 'profile.phone', required: true,
-          help: 'Для уведомления о готовности' },
+        { id: 'phone', label: 'Телефон для уведомлений', type: 'phone', from: 'profile.phone', required: true },
       ],
     },
     {
       title: 'Заявление',
       fields: [
-        { id: 'note', label: 'Комментарий', type: 'textarea',
-          help: 'Уточнения по заявлению — при необходимости' },
+        { id: 'note', label: 'Комментарий', type: 'textarea', placeholder: 'Уточнения по заявлению' },
       ],
     },
   ],
@@ -521,7 +518,7 @@ export const CATALOG = [
     name: 'Регистрация брака',
     cat: 'family',
     synonyms: ['заключение брака', 'бракосочетание', 'загс'],
-    about: 'Приём заявления о заключении брака. Регистрация — не ранее месяца со дня подачи.',
+    about: 'Приём заявления о заключении брака. Регистрация не ранее месяца со дня подачи.',
     instant: false, term: { d: 30 }, fee: 45,
     scopes: ['profile', 'documents', 'family'],
     docs: [
@@ -696,33 +693,23 @@ export const TSON_DASHBOARD = {
     ],
   },
   network: {
-    /* Подписи и контекст живут в словарях (dash.network.kpi.*), здесь только
-       значения: фикстура — источник чисел, а не второй словарь. Пока подписи
-       лежали тут, таджикский дашборд подписывал русские KPI. */
-    kpis:[
-      { id:'visits', value:'2 486' },
-      { id:'sla',    value:'92,6%' },
-      { id:'wait',   value:'08:14' },
-      { id:'active', value:'42/45' },
-      { id:'csat',   value:'4,6/5' },
-    ],
-    trend:[2010,2180,2265,2190,2370,2415,2486],
-    /* `regionId` — латинский код региона, `region` — то, что видит человек.
-       Код нужен потому, что выбранный регион уезжает в адрес (§7), а роутер
-       ЦОН вычищает из хеша любую кириллицу как возможные ПД (router.js): без
-       кода фильтр сам себя стирал бы при первой же перерисовке. */
+    /* Здесь только числа по центрам: итоги, доли и динамика складываются из
+       этих же строк (dashboard-leadership.js), поэтому карточки, графики и
+       таблица не расходятся ни при одном фильтре. Подписи, города и регионы
+       живут в словарях (dash.network.*, dash.city.*, dash.region.*).
+       `visits` за неделю, `days` — доля дня недели (пн..вс), `mix` — доли
+       аудиторий: граждане, бизнес, гости. */
+    days:[0.126, 0.137, 0.142, 0.138, 0.149, 0.152, 0.156],
+    monthFactor:4.2,
+    /* Регион уезжает в адрес кодом (§7): роутер ЦОН вычищает из хеша любую
+       кириллицу как возможные ПД (router.js). */
     centers:[
-      { id:'dushanbe-3', name:'ЦОН №3, Душанбе', regionId:'dushanbe', region:'Душанбе', visits:512, sla:'91,2%', wait:'10:48', load:'94%', status:'warning' },
-      { id:'khujand-1', name:'ЦОН №1, Худжанд', regionId:'sughd', region:'Согд', visits:474, sla:'96,4%', wait:'06:20', load:'82%', status:'normal' },
-      { id:'bokhtar-2', name:'ЦОН №2, Бохтар', regionId:'khatlon', region:'Хатлон', visits:421, sla:'93,8%', wait:'07:45', load:'78%', status:'normal' },
-      { id:'dushanbe-1', name:'ЦОН №1, Душанбе', regionId:'dushanbe', region:'Душанбе', visits:398, sla:'95,1%', wait:'06:58', load:'81%', status:'normal' },
-      { id:'tursunzoda-1', name:'ЦОН №1, Турсунзаде', regionId:'rrp', region:'РРП', visits:361, sla:'86,7%', wait:'16:12', load:'103%', status:'danger' },
-      { id:'khorugh-1', name:'ЦОН №1, Хорог', regionId:'gbao', region:'ГБАО', visits:320, sla:'92,2%', wait:'08:04', load:'69%', status:'normal' },
-    ],
-    audiences:[
-      { id:'person', label:'ФЛ', value:69 },
-      { id:'business', label:'ЮЛ', value:33 },
-      { id:'guest', label:'Гость', value:16 },
+      { id:'dushanbe-3', no:3, city:'dushanbe', regionId:'dushanbe', visits:3278, sla:91.2, wait:11, load:94, csat:4.4, mix:[56, 30, 14], status:'warning' },
+      { id:'khujand-1', no:1, city:'khujand', regionId:'sughd', visits:3035, sla:96.4, wait:6, load:82, csat:4.8, mix:[61, 27, 12], status:'normal' },
+      { id:'bokhtar-2', no:2, city:'bokhtar', regionId:'khatlon', visits:2695, sla:93.8, wait:8, load:78, csat:4.7, mix:[63, 22, 15], status:'normal' },
+      { id:'dushanbe-1', no:1, city:'dushanbe', regionId:'dushanbe', visits:2548, sla:95.1, wait:7, load:81, csat:4.7, mix:[55, 32, 13], status:'normal' },
+      { id:'tursunzoda-1', no:1, city:'tursunzoda', regionId:'rrp', visits:2311, sla:86.7, wait:16, load:103, csat:4.1, mix:[62, 23, 15], status:'danger' },
+      { id:'khorugh-1', no:1, city:'khorugh', regionId:'gbao', visits:2049, sla:92.2, wait:8, load:69, csat:4.8, mix:[66, 15, 19], status:'normal' },
     ],
   },
 };

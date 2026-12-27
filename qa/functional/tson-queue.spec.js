@@ -81,7 +81,9 @@ test('TSON queue: a called ticket carries the reception from the queue to its re
   expect(list.y + list.height).toBeCloseTo(calledTable.y + calledTable.height - 1, 0);
   const sizes = await win.locator('.visit-actions__btn').evaluateAll(buttons =>
     buttons.map(button => [button.offsetWidth, button.offsetHeight, getComputedStyle(button).fontWeight]));
-  expect(sizes).toEqual(Array(4).fill([290, 44, '600']));
+  const width = await win.locator('.s-window__ticket').evaluate(card => card.offsetWidth);
+  // A low window keeps the main button's size and tightens the other three.
+  expect(sizes).toEqual([44, 36, 36, 36].map(height => [width, height, '600']));
   await expect(win.locator('[data-action="noShow"]')).toHaveAttribute('aria-disabled', 'true');
   await expect(win.locator('.visit-actions__reason')).toHaveText(['Неявку можно отметить после повторного вызова']);
   await expect(page.locator('#live')).toHaveText('Талон A028 вызван к окну 1');
@@ -93,9 +95,11 @@ test('TSON queue: a called ticket carries the reception from the queue to its re
   // identification through consent…
   await page.keyboard.press('F2');
   await expect(page).toHaveURL(/#\/identify/);
-  const bar = page.locator('#sessionbar');
-  const ticket = page.locator('.topbar__ticket');
-  await expect(bar).toBeHidden();
+  const ticket = page.locator('.topbar');
+  const steps = page.locator('.topbar__steps');
+  const citizen = page.locator('.topbar__visit--open');
+  await expect(steps).toBeHidden();
+  await expect(citizen).toHaveCount(0);
   await expect(ticket.locator('.topbar__no')).toHaveText('Талон A028');
   await expect(ticket.locator('.topbar__svc')).toHaveText('Замена паспорта');
   await openDemo(page);
@@ -106,11 +110,27 @@ test('TSON queue: a called ticket carries the reception from the queue to its re
   await demo.getByRole('button', { name: 'Подтвердить согласие', exact: true }).click();
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
 
-  // …into the session, beside the masked citizen.
+  // …into the session: ticket, masked citizen, steps, time and the way out
+  // share the one bar, and nothing is stacked under it.
   await expect(page).toHaveURL(/#\/session\/catalog/);
-  await expect(bar).toBeVisible();
+  await expect(steps).toBeVisible();
   await expect(ticket.locator('.topbar__no')).toHaveText('Талон A028');
-  await expect(bar.locator('.sessionbar__who')).toBeVisible();
+  await expect(citizen.locator('.topbar__who')).toHaveText('К***а А.');
+  const rows = await page.evaluate(() => {
+    const bar = document.querySelector('.topbar').getBoundingClientRect();
+    const inside = ['.topbar__visit', '.topbar__steps', '.topbar__timer', '.topbar__finish'].map(one => {
+      const box = document.querySelector(one).getBoundingClientRect();
+      return box.top >= bar.top && box.bottom <= bar.bottom;
+    });
+    return { inside, screen: document.querySelector('#screen').getBoundingClientRect().top - bar.bottom };
+  });
+  expect(rows).toEqual({ inside: [true, true, true, true], screen: 0 });
+  // The citizen's card opens from the name and gives focus back to it.
+  await citizen.click();
+  await expect(page.locator('.citizen')).toContainText('Объём согласия');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.citizen')).toHaveCount(0);
+  await expect(citizen).toBeFocused();
 
   // Finishing asks for the result; «Заявление принято» needs a registered application.
   await page.keyboard.press('F9');
@@ -132,8 +152,9 @@ test('TSON queue: a called ticket carries the reception from the queue to its re
 
   // Back to the queue: the ticket is closed, the next one is suggested.
   await expect(page).toHaveURL(/#\/idle/);
-  await expect(page.locator('#toasts')).toContainText('A028: консультация');
-  await expect(bar).toBeHidden();
+  await expect(page.locator('#toasts')).toContainText('Приём A028 завершён');
+  await expect(page.locator('#toasts')).toContainText('Консультация');
+  await expect(steps).toBeHidden();
   await expect(queue.locator('[data-ticket="t-A028"]')).toHaveCount(0);
   await expect(queue.locator('[aria-selected="true"]')).toHaveAttribute('data-ticket', 't-A027');
 });
@@ -154,7 +175,7 @@ test('TSON queue: no-show, transfer, an unavailable transfer and the queue state
   await expect(confirm).toHaveCSS('padding-top', '24px');
   await expect(confirm.locator('.modal__title')).toHaveText('Отметить неявку A028?');
   await confirm.getByRole('button', { name: 'Неявка' }).click();
-  await expect(page.locator('#toasts')).toContainText('A028: неявка');
+  await expect(page.locator('#toasts')).toContainText('Талон A028 снят с очереди');
   await expect(queue.locator('[data-ticket="t-A028"]')).toHaveCount(0);
   await expect(queue.locator('[aria-selected="true"]')).toHaveAttribute('data-ticket', 't-A027');
 
@@ -195,7 +216,7 @@ test('TSON queue: no-show, transfer, an unavailable transfer and the queue state
   await expect(queue.getByRole('button', { name: 'Повторить запрос' })).toBeVisible();
   await expect(queue.locator('.s-queue__state')).toHaveCSS('row-gap', '4px');
   const retry = queue.locator('.s-queue__retry');
-  await expect(retry).toHaveCSS('width', '290px');
+  await expect(retry).toHaveCSS('width', '240px');
   await expect(retry).toHaveCSS('height', '44px');
   await expect(retry).toHaveCSS('font-weight', '600');
   await demo.getByRole('link', { name: 'Очередь загружается' }).click();
@@ -260,7 +281,6 @@ test('TSON shift: first visit, no applications and no matches are different stat
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expect(page.locator('.s-idle__kpi').first()).toBeVisible();
   await expect(page.locator('.s-idle__recent')).toContainText('Заявлений пока нет');
-  await expect(page.locator('.s-idle__recent')).toHaveCSS('padding-top', '24px');
   await page.selectOption('#desk-zone', 'registration');
   await expect(page.locator('.s-queue__state')).toContainText('В этой зоне никто не ждёт');
   await page.locator('.s-queue__retry').click();
@@ -273,7 +293,7 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   const click = selector => page.locator(selector).click();
   const grant = async request => {
     await expect(page).toHaveURL(/#\/choose/);
-    await expect(page.locator('.sessionbar__who')).toHaveCount(0);
+    await expect(page.locator('.topbar__visit--open')).toHaveCount(0);
     await expect(page.locator('.topbar__no')).toHaveText('Талон A028');
     await click(request);
     await expect(page.locator('.s-consent__head [role=timer]')).toBeVisible();
@@ -311,27 +331,45 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   await grant('.s-service .btn--primary');
   const name = page.locator('.s-form [name=full]');
   await expect(name).toHaveValue(/\S/);
-  const profile = page.locator('.s-data--compact');
-  await expect(profile.getByRole('tab')).toHaveCount(6);
-  await expect(profile.locator('[data-scope=profile] .def__row').first()).toBeVisible();
-  const tabRows = await profile.getByRole('tab').evaluateAll(tabs => tabs.map(t => t.offsetTop));
-  expect(new Set(tabRows).size).toBe(2);
+  // Registry values are text until the pencil turns one back into a field.
+  await expect(name).toHaveAttribute('readonly', '');
+  await expect(page.locator('.s-form__form .src')).toHaveCount(1);
+  await page.getByRole('button', { name: 'изменить: Телефон' }).click();
+  await expect(page.locator('.s-form [name=phone]')).toBeFocused();
+  await expect(page.locator('.s-form [name=phone]')).not.toHaveAttribute('readonly', '');
+  // The citizen's data waits beside the form, one section open at a time.
+  const sections = page.locator('.s-scopes__row');
+  await expect(sections).toHaveCount(6);
+  await expect(page.locator('.s-data__pane')).toHaveCount(0);
+  await sections.filter({ hasText: 'Профиль' }).click();
+  await expect(page.locator('[data-scope=profile] .def__row').first()).toBeVisible();
+  await sections.filter({ hasText: 'Адрес' }).click();
+  await expect(page.locator('.s-data__pane')).toHaveCount(1);
+  await expect(page.locator('[data-scope=address] .def__row').first()).toBeVisible();
+  // The action bar stands on the bottom edge, so the form never shows under it.
+  const under = await page.locator('.s-form__foot').evaluate(el => innerHeight - el.getBoundingClientRect().bottom);
+  expect(under).toBe(0);
   const fullName = await name.inputValue();
   const comment = page.locator('.s-form textarea');
   await comment.fill('Уточнить адрес');
-  await click('.sessionbar__who');
+  await click('.topbar__visit--open');
+  await click('.citizen .btn');
   await click('.s-data__head .btn');
   await expect(comment).toHaveValue('Уточнить адрес');
-  await click('.s-form__history summary');
-  await expect(page.locator('.s-form__history')).toContainText('Открытых заявлений нет');
   const next = '.s-form__foot .btn--primary';
   const review = '.s-docs__foot .btn--primary';
   await click(next);
   await expect(page.locator(review)).toBeDisabled();
+  const glass = page.locator('.s-docs__stage .scanner');
+  await expect(glass).toHaveAttribute('data-state', 'empty');
   await click('.s-docs__stage .btn--primary');
-  await expect(page.locator('.s-docs__preview').first()).toBeVisible();
+  await expect(glass).toHaveAttribute('data-state', 'scanning');
+  await expect(glass).toHaveAttribute('data-state', 'shot');
+  // The next document lies down on the same glass.
   await page.locator('.s-docs__item').nth(1).click();
+  await expect(glass).toHaveAttribute('data-state', 'empty');
   await click('.s-docs__stage .btn--primary');
+  await expect(glass).toHaveAttribute('data-state', 'shot');
   await click(review);
   await expect(page.locator('.s-review')).toContainText(fullName);
   await expect(page.locator('.s-review')).toContainText('Уточнить адрес');
@@ -354,7 +392,7 @@ test('TSON paid service: consent, review, lock, payment and a return for handove
   await click('.s-result__payment .btn--ghost');
   await click('.s-result__body .btn--ghost');
   await expect(page.locator('.doc-thumb')).toBeVisible();
-  await click('.s-result__foot .btn--ghost');
+  await page.locator('.s-result__foot').getByRole('button', { name: 'Оформить ещё одну услугу' }).click();
   // «Another service» is a deliberate change, so the full catalogue opens.
   const search = page.locator('.s-catalog input').first();
   await search.fill('паспорт');
@@ -423,4 +461,54 @@ test('TSON service step: an unavailable ticket service leads to the catalogue', 
   await expect(page.locator('.s-catalog__cats')).toBeVisible();
   await expect(page.locator('.s-catalog__ticket')).toHaveCount(0);
   await expect(service).toHaveCount(0);
+});
+
+test('TSON demo: every wait for the citizen can be answered on the screen', async ({ page }) => {
+  test.setTimeout(60000);
+  await signIn(page);
+  const answer = page.locator('.demo-row .btn');
+  await page.locator('[data-action=call]').click();
+  await page.locator('[data-action=start]').click();
+  const find = async () => {
+    await page.locator('#identify-by-inn').click();
+    await page.locator('.field--lookup input').fill('123456789');
+    await page.locator('.s-identify__form .btn--primary').click();
+    await expect(page.locator('.qr__code svg')).toBeVisible();
+  };
+  const again = async () => {
+    await expect(page).toHaveURL(/#\/choose/);
+    await page.getByRole('button', { name: 'Отменить приём' }).click();
+    // The ticket stays at the window.
+    await page.getByRole('button', { name: 'Начать приём заново' }).click();
+  };
+
+  // One press is enough from any tab, sent or not.
+  for (const [tab, label] of [
+    ['qr', 'Гражданин отсканировал код'],
+    ['push', 'Гражданин подтвердил вход'],
+    ['otp', 'Гражданин назвал код'],
+  ]) {
+    await find();
+    await page.locator(`#identify-tab-${tab}`).click();
+    await expect(answer).toHaveText(label);
+    await answer.click();
+    await again();
+  }
+
+  // The camera needs no help: it matches, shows the check mark and moves on.
+  await find();
+  await page.getByRole('button', { name: 'Сверить лицо' }).click();
+  await expect(page.locator('.facescan--success')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('.facescan__caption')).toHaveText('Лицо совпало с профилем');
+  await expect(page).toHaveURL(/#\/choose/);
+  await page.locator('.s-service .btn--primary').click();
+  await expect(answer).toHaveText('Гражданин дал согласие');
+  await answer.click();
+
+  // Access the service did not ask for.
+  await page.locator('.s-scopes__row').filter({ hasText: 'Доходы' }).click();
+  await page.locator('.ekh-dialog .btn--primary').click();
+  await expect(answer).not.toBeFocused();
+  await answer.click();
+  await expect(page.locator('[data-scope=income] .def__row').first()).toBeVisible();
 });

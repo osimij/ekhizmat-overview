@@ -3,9 +3,9 @@
    автоблокировка по бездействию (§7), заглушка на узком окне (§7).
    ============================================================ */
 import { initI18n, onLangChange, t } from './i18n.js';
-import { renderTopbar, renderSessionBar, renderStepper, paintTimer } from './shell.js';
+import { renderTopbar, renderStepper, paintTimer } from './shell.js';
 import { start as startRouter, refresh as refreshRoute } from './router.js';
-import { getState, subscribe, dispatch, restoreWorkstation, ST, STEP } from './store.js';
+import { getState, subscribe, dispatch, restoreWorkstation, ST } from './store.js';
 import { bindHardReloadReset, readArm, writeArm, clearArm, idleRoute } from './storage.js';
 import { getRole, setRole } from './role.js';
 import { clearLayers, closeTopLayer, hasLayers } from './ui.js';
@@ -27,7 +27,7 @@ import { initDemo } from './demo.js';
 import { clock } from './clock.js';
 
 const IDLE_LOCK_MS = 3 * 60_000;   // §7 — «Оператор ушёл (idle 3 мин) → LOCKED»
-const MIN_WIDTH = 1280;            // §3.1 — минимум; ниже показываем заглушку (§7)
+const MIN_WIDTH = 960;             // §3.1: минимум; ниже показываем заглушку (§7)
 
 const SCREENS = {
   '#/login': renderLogin,
@@ -96,7 +96,7 @@ async function boot() {
   if (!staged) restoreArm();
 
   bindHotkeys();
-  addEventListener('ekh:tson-role', () => renderTopbar(document.getElementById('topbar')));
+  addEventListener('ekh:tson-role', () => renderTopbar());
   addEventListener('hashchange', persistArm);
   watchIdle();
   watchViewport();
@@ -116,8 +116,7 @@ async function boot() {
   // Шелл перерисовывается на каждое изменение состояния: session bar и
   // stepper обязаны исчезать из DOM в тот же тик, что и данные (P1).
   subscribe(() => {
-    renderTopbar(document.getElementById('topbar'));
-    renderSessionBar(document.getElementById('sessionbar'));
+    renderTopbar();
     renderStepper(document.getElementById('stepper'));
     paintTimer(ttlLeft());     // полосу только что пересобрали — вернём время
     persistArm();
@@ -131,8 +130,7 @@ async function boot() {
   // размонтировать приём. Поэтому пересобираем шелл и перемонтируем экран:
   // текст берётся из нового словаря, состояние остаётся на месте.
   onLangChange(() => {
-    renderTopbar(document.getElementById('topbar'));
-    renderSessionBar(document.getElementById('sessionbar'));
+    renderTopbar();
     renderStepper(document.getElementById('stepper'));
     paintTimer(ttlLeft());
     translateStatic();
@@ -140,7 +138,7 @@ async function boot() {
     refreshRoute();
   });
 
-  renderTopbar(document.getElementById('topbar'));
+  renderTopbar();
   startRouter(renderRoute);
   persistArm();
   demo.redraw();             // панель могли открыть, пока грузился словарь
@@ -259,7 +257,7 @@ function watchIdle() {
 }
 
 /* ---------- узкое окно (§7) ----------
-   «Окно браузера < 1280px → полноэкранная заглушка "Разверните окно"».
+   «Окно браузера < 960px → полноэкранная заглушка "Разверните окно"».
 
    Слушаем И matchMedia, И resize. Дублирование намеренное: под эмуляцией
    вьюпорта (devtools, CDP) событие change у MediaQueryList не диспатчится —

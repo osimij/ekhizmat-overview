@@ -16,14 +16,14 @@
    Каталог остаётся там, где услугу действительно выбирают: справка с главной,
    приём без талона, намеренная смена услуги и талон на услугу, которая сейчас
    не работает. */
-import { h, mount, icon, scene, drawerLayer, closeLayer, toast, statusIcon } from '../ui.js';
-import { t, plural, errText, serviceTitle } from '../i18n.js';
+import { h, mount, icon, scene, drawerLayer, statusIcon } from '../ui.js';
+import { t, errText, serviceTitle } from '../i18n.js';
 import { dispatch, getState, patchSession, STEP, ST } from '../store.js';
 import { catalog } from '../mock/api.js';
 import { searchField } from '../fields.js';
 import { fmtTerm, fmtFee } from '../format.js';
 import { requestScope, missingScopes, SCOPE_ICON } from '../scope.js';
-import { CATEGORIES, CATEGORY, SITUATIONS, SERVICE, FREQUENT, SCOPES } from '../mock/data.js';
+import { CATEGORIES, CATEGORY, SITUATIONS, SERVICE, FREQUENT } from '../mock/data.js';
 
 /* readonly — справочный просмотр каталога вне приёма (§6/S1: «оператор может
    проконсультировать без идентификации», Д-09). Тот же поиск, те же категории
@@ -57,7 +57,7 @@ function renderTicketService(host, svc) {
     serviceHead(svc),
     h('div', { class: 'panel s-service__card' },
       svc.unavailable
-        ? h('div', { class: 'banner banner--warn', role: 'status' }, icon('info'),
+        ? h('div', { class: 'banner banner--warn', role: 'status' }, icon('warn'),
             h('span', { class: 'banner__text' }, t('catalog.unavailableHint')))
         : [
             svc.docs.length ? serviceGroup('catalog.needFromCitizen', svc.docs.map(d =>
@@ -154,7 +154,7 @@ function renderBrowse(host, { readonly = false } = {}) {
             }, icon('chev-l', { size: 20 }), t('catalog.viewBack')))
         : h('header', { class: 'row between' },
             h('h1', { class: 'page-title' }, t('catalog.title')),
-            choosing ? h('button', { class: 'btn btn--ghost btn--s', onClick: () => dispatch('CANCEL') },
+            choosing ? h('button', { class: 'btn btn--ghost s-catalog__cancel', onClick: () => dispatch('CANCEL') },
               t('common.cancelVisit')) : null),
       search.el,
       browse,
@@ -199,7 +199,7 @@ function renderBrowse(host, { readonly = false } = {}) {
     if (s.length < 2) return showBrowse();
 
     // Скелетоны сразу: мок отвечает за 200ms, бэкенд — за сколько ответит.
-    showResults([h('div', { class: 'skel skel--card' }), h('div', { class: 'skel skel--card' })]);
+    showResults([skelRow(), skelRow(), skelRow()]);
 
     try {
       const r = await catalog.search(s);
@@ -273,7 +273,7 @@ function renderBrowse(host, { readonly = false } = {}) {
             h('h2', { class: 'h3' }, t('catalog.situations')),
             h('div', { class: 'row wrap g-2' },
               ...SITUATIONS.map(s => h('button', {
-                class: `chip chip--hue hue-${s.hue} s-catalog__situation`,
+                class: `chip hue-${s.hue} s-catalog__situation`,
                 onClick: () => setFilter({ kind: 'situation', id: s.id, name: s.name }),
               }, icon(s.icon, { size: 16 }), s.name))))),
         h('aside', { class: 'stack g-6' },
@@ -282,7 +282,7 @@ function renderBrowse(host, { readonly = false } = {}) {
             h('h2', { class: 'h3' }, t('catalog.frequent')),
             h('div', { class: 'panel stack g-1 s-catalog__frequent' },
               ...frequent.map(id => h('button', { class: 's-catalog__freq', onClick: () => open(SERVICE[id]) },
-                h('span', { class: 'grow' }, SERVICE[id].name),
+                h('span', { class: 'grow' }, serviceTitle(SERVICE[id])),
                 icon('chev-r', { size: 16, cls: 'ink-faint' }))))))));
   }
 
@@ -291,7 +291,7 @@ function renderBrowse(host, { readonly = false } = {}) {
       h('h2', { class: 'h3' }, t('desk.ticketService')),
       h('div', { class: 'panel stack g-4 s-catalog__ticket' },
         h('div', { class: 'stack g-1' },
-          h('h3', { class: 'h2--card' }, svc.name),
+          h('h3', { class: 'h2--card' }, serviceTitle(svc)),
           h('p', { class: 'small ink-2' }, [fmtTerm(svc), fmtFee(svc)].join(' · '))),
         h('div', { class: 'stack g-2' },
           h('span', { class: 'label' }, t('catalog.needFromCitizen')),
@@ -315,7 +315,7 @@ function renderBrowse(host, { readonly = false } = {}) {
     try { await catalog.list(); } catch (e) {
       if (dead) return;
       browse.prepend(h('div', { class: 'banner banner--warn' },
-        icon('info'), h('span', { class: 'banner__text' }, t('catalog.offline'))));
+        icon('warn'), h('span', { class: 'banner__text' }, t('catalog.offline'))));
     }
   }
 
@@ -328,7 +328,7 @@ function renderBrowse(host, { readonly = false } = {}) {
 
     results = ids.map(id => SERVICE[id]).filter(Boolean);
     cursor = results.length ? 0 : -1;
-    showResults(results.length ? results.map((svc, i) => row(svc, i, '')) : [empty(f.name)]);
+    showResults(results.length ? results.map((svc, i) => row(svc, i, '')) : [emptyCategory()]);
     search.input.value = '';
     search.input.focus();
   }
@@ -351,7 +351,7 @@ function renderBrowse(host, { readonly = false } = {}) {
     },
       h('span', { class: `srv-row__glyph hue-${c.hue}` }, icon(c.icon, { size: 20 })),
       h('span', { class: 'srv-row__body' },
-        h('span', { class: 'srv-row__name' }, ...highlight(svc.name, q)),
+        h('span', { class: 'srv-row__name' }, ...highlight(serviceTitle(svc), q)),
         h('span', { class: 'small ink-faint' },
           `${c.name} · ${t('catalog.no')} `,
           ...highlight(svc.no, q),
@@ -366,6 +366,22 @@ function renderBrowse(host, { readonly = false } = {}) {
         : icon('chev-r', { size: 20, cls: 'ink-faint' }));
 
     return el;
+  }
+
+  /* Та же анатомия, что у готовой строки: значок 40 и две строки текста. */
+  function skelRow() {
+    return h('div', { class: 'panel srv-row srv-row--skel' },
+      h('span', { class: 'skel srv-row__glyph' }),
+      h('span', { class: 'srv-row__body' },
+        h('span', { class: 'skel skel--line' }), h('span', { class: 'skel skel--line' })));
+  }
+
+  function emptyCategory() {
+    return h('div', { class: 'panel empty' },
+      scene('state-nothing-found'),
+      h('span', { class: 'empty__title' }, t('catalog.catEmpty')),
+      h('span', { class: 'empty__hint' }, t('catalog.catEmptyHint')),
+      h('button', { class: 'btn btn--secondary', onClick: () => { filter = null; showBrowse(); } }, t('catalog.allCats')));
   }
 
   function empty(q) {
@@ -388,20 +404,20 @@ function renderBrowse(host, { readonly = false } = {}) {
           class: 'btn btn--primary s-drawer__cta',
           onClick: () => { location.hash = '#/idle'; },
         }, t('catalog.viewBack'))
-      : h('button', {
-          class: 'btn btn--primary s-drawer__cta',
-          disabled: !!svc.unavailable,
-          onClick: () => begin(svc),
-        }, t(choosing ? 'desk.request' : 'catalog.start'));
+      : svc.unavailable
+        // Мёртвой синей кнопки нет: оформить нельзя, зато можно выбрать другую.
+        ? h('button', { class: 'btn btn--secondary s-drawer__cta', onClick: () => closeDrawer() }, t('desk.otherService'))
+        : h('button', { class: 'btn btn--primary s-drawer__cta', onClick: () => begin(svc) },
+            t(choosing ? 'desk.request' : 'catalog.start'));
 
     const node = h('aside', {
       class: 'drawer', role: 'dialog', 'aria-modal': 'false',
-      'aria-label': svc.name,
+      'aria-label': serviceTitle(svc),
     },
       h('div', { class: 'drawer__head' },
         h('div', { class: 'stack g-2' },
           svc.guest ? h('span', { class:'audience-badge audience-badge--guest' }, icon('user', { size:14 }), t('guest.available')) : null,
-          h('h2', { class: 'h2--card' }, svc.name),
+          h('h2', { class: 'h2--card' }, serviceTitle(svc)),
           h('span', { class: 'small ink-faint' },
             `${CATEGORY[svc.cat].name} · ${t('catalog.term')}: ${fmtTerm(svc)}`),
           h('span', { class: 'small ink-faint' }, `${t('catalog.fee')}: ${fmtFee(svc)}`)),
@@ -411,7 +427,7 @@ function renderBrowse(host, { readonly = false } = {}) {
         }, icon('x', { size: 20 }))),
 
       svc.unavailable
-        ? h('div', { class: 'banner banner--warn' }, icon('info'),
+        ? h('div', { class: 'banner banner--warn' }, icon('warn'),
             h('span', { class: 'banner__text' }, t('catalog.unavailableHint')))
         : null,
 
@@ -425,16 +441,16 @@ function renderBrowse(host, { readonly = false } = {}) {
 
       h('section', { class: 'stack g-3' },
         h('h3', { class: 'label' }, t('catalog.needFromCitizen')),
-        h('div', { class: 'check-list' },
-          ...svc.docs.map(d => h('div', { class: 'check-item check-item--todo' },
-            icon('doc'),
-            h('span', {}, d.name + (d.required ? '' : ` · ${t('catalog.optional')}`)))))),
+        h('ul', { class: 'check-list' }, ...svc.docs.map(d =>
+          h('li', { class: 'check-item' }, icon('doc'),
+            h('span', { class: 'grow' }, d.name),
+            d.required ? null : h('span', { class: 'small ink-2' }, t('catalog.optional')))))),
 
       h('hr', { class: 'rule' }),
 
       h('section', { class: 'stack g-3' },
         h('h3', { class: 'label' }, t('catalog.needAccess')),
-        h('div', { class: 'check-list' }, ...scopeRows(svc))),
+        h('ul', { class: 'check-list' }, ...scopeRows(svc))),
 
       h('div', { class: 'drawer__foot' }, start));
 
@@ -442,15 +458,16 @@ function renderBrowse(host, { readonly = false } = {}) {
     start.focus();
   }
 
-  /* «✓ Профиль ✓ Адрес 🔒 Состав семьи — будет запрошен у гражданина» */
+  /* Тот же список, что на карточке услуги из талона. Помечен только открытый
+     раздел: остальные и так стоят под «Потребуется доступ». */
   function scopeRows(svc) {
     const have = getState().session?.scopes || [];
     return (svc.scopes || []).map(id => {
       const ok = have.includes(id);
-      return h('div', { class: `check-item check-item--${ok ? 'done' : 'locked'}` },
-        icon(ok ? 'check' : 'lock'),
-        h('span', {}, SCOPES[id]?.name || id,
-          ok ? null : h('span', { class: 'small ink-faint' }, ` — ${t('catalog.willAsk')}`)));
+      return h('li', { class: 'check-item' },
+        icon(SCOPE_ICON[id] || 'doc'),
+        h('span', { class: 'grow' }, t(`consent.scope.${id}`)),
+        ok ? h('span', { class: 'small ink-2' }, t('catalog.granted')) : null);
     });
   }
 
@@ -472,7 +489,7 @@ async function startService(svc, gone, close = () => {}) {
   // §6/S4 — «Если услуга требует скоуп сверх выданного — CTA сначала
   // триггерит запрос доп. скоупа, после одобрения → S6».
   for (const scope of missingScopes(svc)) {
-    const ok = await requestScope(scope, svc.name);
+    const ok = await requestScope(scope, serviceTitle(svc));
     if (gone() || !ok) return;      // отказ — остаёмся на выборе услуги (§7)
   }
 
@@ -486,7 +503,7 @@ async function startService(svc, gone, close = () => {}) {
 function matchedSynonym(svc, q) {
   const s = (q || '').trim().toLowerCase();
   if (s.length < 2) return null;
-  if (svc.name.toLowerCase().includes(s) || svc.no.toLowerCase().includes(s)) return null;
+  if (serviceTitle(svc).toLowerCase().includes(s) || svc.no.toLowerCase().includes(s)) return null;
 
   const hit = (svc.synonyms || []).find(w => w.includes(s));
   if (!hit) return null;

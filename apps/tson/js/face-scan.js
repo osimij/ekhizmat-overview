@@ -22,6 +22,8 @@ const RING = 1.1;                       // радиус круга, в кото�
 const WIDTH = 0.0275;                   // толщина линии: 2.5px при ширине 240
 const LAP = 3;                          // секунд на круг света
 const DASHES = 11;                      // на столько частей рвётся контур
+const JOINT = 12;                       // на стольких точках шеи сходит сдвиг к щеке
+const GAP = 0.06;                       // просвет между ухом и линиями, которые уходят за него
 const CHECK = [[-0.36, -0.17], [-0.1, -0.43], [0.38, 0.09]];
 
 const near = (from, to, dt, speed) => from + (to - from) * (1 - Math.exp(-dt * speed));
@@ -41,6 +43,60 @@ const circle = i => {
   const a = TAU * (i + 1 / 12) / RIM;
   return [RING * Math.cos(a), MIDDLE + RING * Math.sin(a)];
 };
+
+/* Ближайшая к точке точка замкнутой линии и расстояние до неё; внутри линии
+   расстояние отрицательное. */
+function nearest([x, y], line) {
+  let best = Infinity, at = line[0], inside = false;
+  for (let i = 0, j = line.length - 1; i < line.length; j = i, i += 1) {
+    const [ax, ay] = line[j], [bx, by] = line[i];
+    const dx = bx - ax, dy = by - ay;
+    const k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1));
+    const on = [ax + dx * k, ay + dy * k];
+    const far = Math.hypot(on[0] - x, on[1] - y);
+    if (far < best) { best = far; at = on; }
+    if ((ay > y) !== (by > y) && x < ax + dx * (y - ay) / dy) inside = !inside;
+  }
+  return { at, far: inside ? -best : best };
+}
+
+/* Шея выходит из самой линии щеки. Её начало стоит чуть в стороне, и на стыке
+   был виден уступ: сдвигаем верх на щеку, книзу сдвиг сходит на нет. */
+function join(neck, rim) {
+  const { at, far } = nearest(neck[0], rim);
+  if (far <= 0) return neck;            // начинается за головой, стыка не видно
+  const dx = at[0] - neck[0][0], dy = at[1] - neck[0][1];
+  return neck.map(([x, y], i) => {
+    const k = 1 - smooth(i / JOINT);
+    return [x + dx * k, y + dy * k];
+  });
+}
+
+/* Части линии, где room > 0. Конец стоит ровно на границе, а не на ближайшей
+   точке: иначе при повороте головы он бы прыгал. from — путь до начала части. */
+function parts(points, room, closed = false) {
+  const n = points.length, free = points.map(room), found = [];
+  let part = free[0] > 0 ? { from: 0, points: [points[0]] } : null;
+  let path = 0;
+  for (let i = 0; i < (closed ? n : n - 1); i += 1) {
+    const j = (i + 1) % n, a = points[i], b = points[j];
+    const size = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (free[i] > 0 !== free[j] > 0) {
+      const k = free[i] / (free[i] - free[j]);
+      if (part) { part.points.push(blend(a, b, k)); found.push(part); part = null; }
+      else part = { from: path + size * k, points: [blend(a, b, k)] };
+    }
+    if (free[j] > 0) part.points.push(b);
+    path += size;
+  }
+  if (part) found.push(part);
+  if (closed && found.length === 1 && free.every(v => v > 0)) return [{ from: 0, points }];
+  if (closed && free[0] > 0 && found.length > 1) {
+    const tail = found.pop();
+    found[0] = { from: tail.from - path, points: [...tail.points, ...found[0].points.slice(1)] };
+  }
+  return found;
+}
 
 /* set(state): idle · scanning · success · error · manual (сверил оператор:
    камера ничего не подтвердила — лицо спокойное и серое). */
@@ -163,7 +219,10 @@ export function faceScan() {
     const ears = { R: line('earR'), L: line('earL') };
 
     // Шея и уши — за головой: сначала они, потом голова вырезает своё место.
-    neck.forEach(p => stroke(p, outer, WIDTH, rest * shown));
+    const side = yaw < 0 ? 'R' : 'L';
+    const seen = smooth((Math.abs(yaw) - 0.03) / 0.16) * rest * shown;
+    const clear = p => nearest(p, ears[side]).far - mix(-0.2, GAP, seen);
+    neck.forEach(p => parts(join(p, rim), clear).forEach(part => stroke(part.points, outer, WIDTH, rest * shown)));
     if (rest) {
       const fade = pen.createRadialGradient(0, MIDDLE, 0.96, 0, MIDDLE, 1.3);
       fade.addColorStop(0, 'transparent');
@@ -180,32 +239,25 @@ export function faceScan() {
       const part = length / DASHES;
       pen.setLineDash([part * (1 - 0.4 * broken), part * 0.4 * broken]);
     }
-    stroke(edge, outer, WIDTH, 1, true);
-    pen.setLineDash([]);
-
-    // Повёрнутое к зрителю ухо лежит поверх контура.
-    for (const [name, sign] of [['R', -1], ['L', 1]]) {
-      const seen = smooth((yaw * sign - 0.03) / 0.16) * rest * shown;
-      if (!seen) continue;
-      erase(() => {
-        pen.globalAlpha = seen;
-        pen.lineWidth = WIDTH * 3.4;      // линии за ухом не подходят к нему вплотную
-        trace(ears[name], true);
-        pen.fill();
-        pen.stroke();
-      });
-      stroke(ears[name], outer, WIDTH, seen);
+    // Повёрнутое к зрителю ухо лежит поверх контура, и линии перед ним
+    // расступаются: чем дальше поворот, тем шире просвет.
+    for (const { from, points } of parts(edge, clear, true)) {
+      pen.lineDashOffset = from;
+      stroke(points, outer, WIDTH, 1, points.length === RIM);
     }
+    pen.lineDashOffset = 0;
+    pen.setLineDash([]);
+    if (seen) stroke(ears[side], outer, WIDTH, seen);
 
     pen.save();
     trace(edge, true);
     pen.clip();
-    const seen = rest * shown;
-    if (seen) {
-      eye('R', inner, seen);
-      eye('L', inner, seen);
+    const drawn = rest * shown;
+    if (drawn) {
+      eye('R', inner, drawn);
+      eye('L', inner, drawn);
       // Крючок носа смотрит в сторону от поворота, как у профиля.
-      stroke(face.line('nose', yaw, pitch, Math.tanh((yaw + 0.07) / 0.12)), inner, WIDTH, seen);
+      stroke(face.line('nose', yaw, pitch, Math.tanh((yaw + 0.07) / 0.12)), inner, WIDTH, drawn);
     }
     const grin = smile - broken * 0.95;
     const mouth = line('mouth').map(([x, y], i, all) => {

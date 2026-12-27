@@ -24,11 +24,15 @@ import {
   QUEUE_TICKETS, QUEUE_ZONE_BY_LETTER, WINDOW_ZONES, QUEUE_NORM_MIN, QUEUE_RECALLS,
   QUEUE_KIOSK, VISIT_RESULTS,
 } from './data.js';
-import { passportArt } from '../passport-art.js';
+import { documentArt } from '../document-art.js';
 
 const LATENCY = [300, 900];
 const delay = (ms) => new Promise(r =>
   setTimeout(r, ms ?? LATENCY[0] + Math.random() * (LATENCY[1] - LATENCY[0])));
+
+const FACE_PASS = 3200;      // столько камера сверяет лицо: один круг света по голове
+
+export const DEMO_CODE = '123456';   // код, который «Демо» называет за гражданина
 
 export class ApiError extends Error {
   constructor(code, message, meta = {}) {
@@ -319,7 +323,7 @@ export const identify = {
     net();
     const find = { passport: REGISTRY.byDoc, inn: REGISTRY.byInn }[kind];
     const q = find ? LOOKUP[kind](value) : null;
-    if (!q?.complete) throw new ApiError('BAD_LOOKUP', 'ИНН — 9 цифр, паспорт — A 12 345 678');
+    if (!q?.complete) throw new ApiError('BAD_LOOKUP', 'ИНН: 9 цифр, паспорт: A 12 345 678');
     if (sim.faults.registry) throw new ApiError('LOOKUP_DOWN', 'Реестр не отвечает', { status: 503 });
 
     target = find.call(REGISTRY, q.value);
@@ -453,7 +457,16 @@ export const identify = {
      method прокидывается в ожидание, чтобы демо-панель подписала кнопку «за
      гражданина» тем, что он делает на самом деле (открыл push / посмотрел в
      камеру), а не одним словом на все методы. */
-  wait(method) { return await_('identify', { method }); },
+  wait(method) {
+    const answer = await_('identify', { method });
+    // Камере, в отличие от телефона гражданина, отвечать помогать не нужно:
+    // сверка заканчивается сама, как и на регистрации (enroll.faceMatch).
+    if (method === 'face') {
+      const mine = sim.pending.identify;
+      setTimeout(() => { if (sim.pending.identify === mine) sim.identified(); }, FACE_PASS);
+    }
+    return answer;
+  },
   abort() { abort('identify'); },
 
   /* Экран идентификации ушёл — найденный профиль больше никто не ждёт.
@@ -499,9 +512,9 @@ const OCR_SOURCE = {
   address:    { value: 'г. Душанбе, р-н Фирдавси, ул. Борбад, 7, кв. 33', c: 0.69 },
 };
 
-/* Один проход каретки сканера. Столько же идёт луч на экране (app.css,
-   scan-beam): настоящий сканер быстрее не снимает. */
-const SCAN_PASS = 1450;
+/* Один проход каретки: 200ms лист ложится, 1300ms идёт линия (app.css,
+   .scanner) и миг покоя перед подъёмом. */
+const SCAN_PASS = 1600;
 
 export const enroll = {
   /* Разворот паспорта. Отдельно от docs.scan(): там страница А4 документа
@@ -511,7 +524,7 @@ export const enroll = {
     await delay(SCAN_PASS);
     net();
     if (sim.faults.scanner) throw new ApiError('NO_SCANNER', 'Сканер не отвечает');
-    return { id: rnd(), page, url: passportPng(page), blurry: sim.faults.blurry };
+    return { id: rnd(), page, url: scanPng('passport', page, PASSPORT_PRINT), blurry: sim.faults.blurry };
   },
 
   /* Чтение разворота. Возвращает по полю: значение, уверенность и зону.
@@ -615,7 +628,7 @@ export const enroll = {
     // подделать её нечем. Регистрация без реестра невозможна, и сказать об
     // этом надо прямо, а не сохранить «пока у себя».
     if (sim.faults.registry) {
-      throw new ApiError('REGISTRY_DOWN', 'Реестр не отвечает — регистрация недоступна');
+      throw new ApiError('REGISTRY_DOWN', 'Реестр не отвечает, регистрация недоступна');
     }
 
     const at = new Date().toLocaleDateString('ru-RU');
@@ -640,7 +653,7 @@ export const enroll = {
      как сканер и OCR (§11.5), а не ждёт демо-панели. Отказ — тумблер §7
      «лицо не распознано». */
   async faceMatch() {
-    await delay(2800);
+    await delay(FACE_PASS);
     net();
     if (sim.faults.face) {
       throw new ApiError('FACE_MISMATCH', 'Лицо не совпало с фото в паспорте', { status: 422 });
@@ -861,15 +874,16 @@ export const application = {
    S7 · Сканер (§6/S7)
    ============================================================ */
 export const docs = {
-  /* §6/S7 — мок-захват: один проход луча (1200ms), затем страница. */
-  async scan(page = 1) {
-    await delay(1200);
+  /* §6/S7 — мок-захват: один проход линии, затем страница. kind — форма
+     документа на стекле (document-art.js). */
+  async scan(page = 1, kind = 'page') {
+    await delay(SCAN_PASS);
     net();
     if (sim.faults.scanner) throw new ApiError('NO_SCANNER', 'Сканер не отвечает');
 
     return {
       id: rnd(),
-      url: pagePng(page),
+      url: scanPng(kind, page),
       blurry: sim.faults.blurry,   // §7 — переключается, а не выпадает случайно
     };
   },
@@ -883,7 +897,7 @@ export const docs = {
     if (!/^(application\/pdf|image\/(jpeg|png))$/.test(file.type)) {
       throw new ApiError('BAD_TYPE', 'Только PDF, JPG или PNG');
     }
-    return { id: rnd(), url: URL.createObjectURL(file), blurry: false, name: file.name };
+    return { id: rnd(), url: URL.createObjectURL(file), blurry: false, name: file.name, type: file.type };
   },
 };
 
@@ -1356,7 +1370,7 @@ const rnd = () => Math.random().toString(36).slice(2, 10);
    номер дальше живёт в одном виде, откуда бы его ни набрали. */
 function validContact(contact) {
   const d = digits(contact);
-  if (d.length !== 9) throw new ApiError('BAD_CONTACT', 'Телефон — 9 цифр после +992');
+  if (d.length !== 9) throw new ApiError('BAD_CONTACT', 'Телефон: 9 цифр после +992');
   return d;
 }
 
@@ -1390,53 +1404,13 @@ function docToken(name, fallback) {
   return v || fallback;
 }
 
-/* Страница-плейсхолдер для превью скана: SVG в data-url. Настоящее
-   изображение сюда придёт от драйвера сканера.
-
-   Серые прямоугольники — это не пять разных серых, а одна краска (--doc-ink)
-   с разной прозрачностью: чем плотнее, тем «жирнее» строка на листе. Раньше
-   здесь стояли пять сырых hex, подобранных на глаз, и лист жил своей
-   палитрой мимо токенов «бумаги». */
-function pagePng(n) {
-  const paper = docToken('--doc-paper', 'white');
-  const ink = docToken('--doc-ink', 'black');
-
-  const bar = (x, y, w, h, o, r = 2) =>
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" `
-    + `fill="${ink}" fill-opacity="${o}"/>`;
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297">
-    <rect width="210" height="297" fill="${paper}"/>
-    ${bar(14, 16, 80, 8, 0.16)}
-    ${bar(14, 34, 182, 4, 0.1)}
-    ${bar(14, 44, 182, 4, 0.1)}
-    ${bar(14, 54, 120, 4, 0.1)}
-    ${bar(140, 16, 56, 70, 0.08, 3)}
-    ${bar(14, 80, 110, 4, 0.1)}
-    ${bar(14, 90, 150, 4, 0.1)}
-    ${bar(14, 120, 182, 4, 0.1)}
-    ${bar(14, 130, 182, 4, 0.1)}
-    ${bar(14, 140, 90, 4, 0.1)}
-    <text x="105" y="270" text-anchor="middle"
-          font-size="9" fill="${ink}" fill-opacity="0.32">СТРАНИЦА ${n}</text>
-  </svg>`;
-  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-}
-
-/* Разворот паспорта для превью S2b. Не тот же плейсхолдер, что у документов
-   заявления, и это принципиально: оператор кладёт в сканер РАЗВОРОТ 125×88, а
-   не лист А4, и первое, что он должен увидеть на экране, — что снялось именно
-   то. Отсюда пропорции, окно фотографии и полоса MRZ внизу: по ним разворот
-   узнаётся с расстояния, без подписи.
-
-   Страница 2 — регистрация (прописка): те же токены бумаги, но вместо MRZ
-   рамки штампов. Именно с неё берётся адрес, и пустая она означает, что
-   адресу в форме взяться неоткуда. */
-function passportPng(page = 1) {
-  const svg = passportArt(page, {
+/* Снимок — тот же рисунок, что лежал на стекле (document-art.js), только с
+   напечатанными значениями, если они у документа есть. */
+function scanPng(kind, page = 1, values) {
+  const svg = documentArt(kind, {
+    page, values,
     paper: docToken('--doc-paper', 'white'),
     ink: docToken('--doc-ink', 'black'),
-    values: PASSPORT_PRINT,
   });
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }

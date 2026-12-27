@@ -14,10 +14,10 @@
      не должен превращаться в невозможность их поправить.
    ============================================================ */
 import { h, mount, icon, scene, toast } from '../ui.js';
-import { t, plural, errText } from '../i18n.js';
+import { t, plural, serviceTitle } from '../i18n.js';
 import { getState, patchSession, rememberForm, dispatch, subscribe, STEP, ST } from '../store.js';
 import { citizen, application } from '../mock/api.js';
-import { field, maskedField, selectField, textareaField, radioGroup, setLoading } from '../fields.js';
+import { field, maskedField, selectField, textareaField, radioGroup, sourceChip } from '../fields.js';
 import { renderDataPanel } from './data.js';
 import { fmtTime } from '../format.js';
 import { SERVICE, SCOPES, FORM_STUB } from '../mock/data.js';
@@ -28,7 +28,7 @@ export function renderForm(host) {
   let dead = false;
   let saveTimer = null;
   let edited = false;
-  let destroyPanel = () => {};
+  let panel = null;             // данные гражданина справа
 
   const st = getState();
   const svc = SERVICE[st.session?.service];
@@ -59,6 +59,7 @@ export function renderForm(host) {
   }
 
   const fields = new Map();     // id → api поля
+  const marks = [];             // «из профиля» в заголовках секций
   const summary = h('div', { class: 's-form__summary', hidden: true, tabindex: '-1' });
   const savedMark = h('span', { class: 'small ink-faint s-form__saved' });
   const banner = h('div', {});
@@ -78,23 +79,22 @@ export function renderForm(host) {
       icon('chev-r', { size: 20 })));
 
   const next = h('button', {
-    class: 'btn btn--primary', type: 'submit',
-  }, t('form.next'), h('kbd', { class: 'kbd' }, 'Ctrl+↵'));
+    class: 'btn btn--primary', type: 'submit', title: 'Ctrl+Enter', 'aria-keyshortcuts': 'Control+Enter',
+  }, t('form.next'));
 
   const saveBtn = h('button', {
     class: 'btn btn--secondary', type: 'button',
-    onClick: () => save(true),
+    onClick: () => save(),
   // Без иконки: «скачать» — не «сохранить черновик», а других подходящих
   // глифов у действия нет. Текст и подсказка Ctrl+S называют его точнее.
   }, t('form.saveDraft'));
 
   // Футер — ВНУТРИ <form>. Снаружи кнопка type="submit" ничего не отправляет:
-  // она не связана с формой, и «Далее — документы» просто не работает.
+  // она не связана с формой, и «К документам» просто не работает.
   const form = h('form', {
     class: 's-form__col s-form__form', novalidate: true,
     onSubmit: e => { e.preventDefault(); submit(); },
   },
-    h('h1', { class: 'page-title' }, svc.name),
     ...priorCases,
     banner,
     summary,
@@ -110,7 +110,8 @@ export function renderForm(host) {
     if (event === 'SESSION_PATCH' && !dead) drawRequirements();
   });
 
-  mount(host, h('div', { class: 'canvas s-form' }, form, context));
+  mount(host, h('div', { class: 'canvas s-form' },
+    h('h1', { class: 'page-title' }, serviceTitle(svc)), form, context));
 
   // Хелперы ниже — только function declaration: всё, что стоит после return,
   // обязано подниматься. Стрелка в const здесь навсегда осталась бы в TDZ,
@@ -129,7 +130,7 @@ export function renderForm(host) {
   const onKey = e => {
     if (getState().app !== ST.SESSION || !(e.ctrlKey || e.metaKey)) return;
     if (e.key === 'Enter') { e.preventDefault(); submit(); }
-    if (e.key.toLowerCase() === 's') { e.preventDefault(); save(true); }
+    if (e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
   };
   addEventListener('keydown', onKey);
 
@@ -137,36 +138,48 @@ export function renderForm(host) {
     dead = true;
     if (edited) rememberForm(svc.id, values());
     clearTimeout(saveTimer);
-    destroyPanel();
+    panel?.destroy();
     unsubReq();
     removeEventListener('keydown', onKey);
   };
 
   /* ---------- построение формы из описания услуги ---------- */
   function build() {
-    mount(sections, ...formSpec.sections.map(sec =>
-      h('section', { class: 'panel stack g-4' },
-        // §6/S6 — «Секции формы = H3 + 32px до следующей».
-        h('h2', { class: 'h3' }, sec.title),
-        h('div', { class: 's-form__grid' }, ...sec.fields.map(build1)))));
+    mount(sections, ...formSpec.sections.map(sec => {
+      // Источник назван один раз, у секции: чип и «изменить» у каждого поля
+      // повторяли одно и то же четыре раза подряд (§10.6).
+      const mark = sec.fields.some(f => f.from) ? sourceChip('profile') : null;
+      if (mark) marks.push({ mark, ids: sec.fields.map(f => f.id) });
+
+      // Секция из одного свободного текста — это само поле: его имя и есть
+      // заголовок карточки. Раньше «Заявление», «Комментарий» и подсказка
+      // называли одно и то же трижды.
+      const [first] = sec.fields;
+      const note = sec.fields.length === 1 && first.type === 'textarea';
+      const el = h('section', { class: `panel s-form__sec${note ? ' s-form__sec--note' : ''}` },
+        h('div', { class: 's-form__head' },
+          h('h2', { class: 'h3' }, note ? first.label : sec.title),
+          mark,
+          note && !first.required ? h('span', { class: 'small ink-faint' }, t('form.optional')) : null),
+        h('div', { class: 'tiles' }, ...sec.fields.map(build1)));
+      if (note) fields.get(first.id).api.labelEl.classList.add('sr-only');
+      return el;
+    }));
 
     // Контекст справа: данные гражданина (те же вкладки, §6/S6) + требования.
     if (st.session.guest) return;
     const panelHost = h('div', {});
-    const history = !priorCases.length ? h('details', { class: 'panel s-form__history' },
-      h('summary', { class: 'row between' }, t('desk.history'), icon('chev-d', { size: 16 })),
-      h('div', { class: 'empty' }, scene('account-my-applications'),
-        h('p', { class: 'empty__title' }, t('desk.noCases')),
-        h('p', { class: 'empty__hint' }, t('desk.noPrior')))) : null;
-    mount(context, history, panelHost, reqHost);
-    destroyPanel = renderDataPanel(panelHost);
+    mount(context, reqHost, panelHost);
+    panel = renderDataPanel(panelHost);
     drawRequirements();
   }
 
-  /* Чеклист требований перерисовывается на выдачу скоупа (Д-15). Раньше он
-     строился один раз: оператор выдавал «Состав семьи» из панели справа,
-     панель оживала, а строка «Скоуп: семья» рядом продолжала висеть с замком —
-     два соседних блока об одном и том же говорили разное. */
+  function drawMarks() {
+    for (const { mark, ids } of marks) mark.hidden = !ids.some(id => fields.get(id).api.input.readOnly);
+  }
+
+  /* Список перерисовывается на выдачу скоупа (Д-15): доступ, выданный из
+     панели ниже, сразу уходит из требований. */
   function drawRequirements() {
     mount(reqHost, requirements());
   }
@@ -175,8 +188,7 @@ export function renderForm(host) {
     const api = make(f);
     fields.set(f.id, { api, spec: f });
 
-    // Помечаем только исключение — значение из реестра (см. SRC в fields.js).
-    api.source(f.from ? 'profile' : null);
+    if (f.from) api.loading();
     if (f.value) api.set(f.value);
 
     // Валидация на blur (§6/S6). На вводе — только гасим ошибку: ругаться на
@@ -185,7 +197,7 @@ export function renderForm(host) {
     api.input.addEventListener('input', () => { api.input.dataset.touched = 'yes'; api.error(''); touch(); });
     api.input.addEventListener('change', touch);
 
-    if (f.type === 'textarea' || f.id.endsWith('full') || f.id.endsWith('addr')) api.el.classList.add('s-form__wide');
+    if (f.type === 'textarea' || f.id.endsWith('addr')) api.el.classList.add('tiles__wide');
     return api.el;
   }
 
@@ -193,7 +205,7 @@ export function renderForm(host) {
     const base = { label: f.label, help: f.help, name: f.id, value: f.value };
     if (f.type === 'select') return selectField({ ...base, options: f.options });
     if (f.type === 'radio') return radioGroup({ ...base, options: f.options });
-    if (f.type === 'textarea') return textareaField(base);
+    if (f.type === 'textarea') return textareaField({ ...base, placeholder: f.placeholder });
     if (f.type === 'inn' || f.type === 'phone' || f.type === 'date') {
       return maskedField({ ...base, kind: f.type });
     }
@@ -202,20 +214,25 @@ export function renderForm(host) {
 
   /* ---------- требования услуги (правая колонка, §6/S6) ---------- */
   function requirements() {
+    // Уже открытый доступ не требование: его показывает строка сессии. Здесь
+    // остаётся только то, что ещё предстоит получить у гражданина.
     const have = getState().session?.scopes || [];
+    const missing = svc.scopes.filter(id => !have.includes(id));
+    const docs = svc.docs.filter(d => d.required);
+    if (!missing.length && !docs.length) return null;
     return h('section', { class: 'panel stack g-3' },
-      h('h2', { class: 'label' }, t('form.requirements')),
+      h('h2', { class: 'h3' }, t('form.requirements')),
       h('div', { class: 'check-list' },
         // «Скоуп: семья» и «Форма 040-У → ③» — язык разработчика: оператор
         // не говорит «скоуп», а «③» не называет ни шага, ни момента. Строки
         // называют то же самое словами, которыми оператор объясняет это
         // гражданину вслух (§9: понятность — часть локализации).
-        ...svc.scopes.map(id => h('div', { class: `check-item check-item--${have.includes(id) ? 'done' : 'locked'}` },
-          icon(have.includes(id) ? 'check' : 'lock'),
+        ...missing.map(id => h('div', { class: 'check-item check-item--locked' },
+          icon('lock'),
           h('span', {}, t('form.scopeRow', { name: SCOPES[id].name })))),
-        ...svc.docs.filter(d => d.required).map(d => h('div', { class: 'check-item check-item--todo' },
+        ...docs.map(d => h('div', { class: 'check-item' },
           icon('doc'),
-          h('span', {}, t('form.docRow', { name: d.name }))))));
+          h('span', {}, d.name)))));
   }
 
   /* ---------- автозаполнение из скоупов (§6/S6) ---------- */
@@ -256,16 +273,13 @@ export function renderForm(host) {
 
     for (const [id, { api, spec }] of fields) {
       if (!spec.from || api.input.dataset.touched) continue;
+      api.unlock();
       const [scope, key] = spec.from.split('.');
 
-      // Скоуп не доехал (офлайн/403). Поле остаётся ручным — и чип обязан
-      // это сказать: пустое поле с чипом «из профиля» и без банера читается
-      // как «реестр вернул пустоту», а не «данных не спрашивали» (Д-14).
+      // Раздел не доехал: поле остаётся ручным и говорит почему (Д-14). Когда
+      // молчит весь реестр, причину один раз называет банер над формой.
       if (failed.has(scope)) {
-        // Чипа больше нет — причину называет строка-подсказка под полем, и
-        // одного канала на один факт достаточно (§10 правило 6).
-        api.source(null);
-        api.el.append(h('span', { class: 'field__hint field__hint--warn' },
+        if (!offline) api.el.append(h('span', { class: 'field__hint field__hint--warn' },
           icon('info', { size: 16 }), t('form.noAutofillField')));
         continue;
       }
@@ -276,25 +290,24 @@ export function renderForm(host) {
       // §7 — «Реестр-источник недоступен → поля без автозаполнения → ручной
       // ввод». Непроверенный снимок в официальное заявление не переносим:
       // показать его в S5 с пометкой честно, а вписать молча — нет.
-      if (data[scope].stale) {
-        api.source(null);
-        api.el.append(h('span', { class: 'field__hint field__hint--warn' },
-          icon('info', { size: 16 }), t('form.staleField')));
-        continue;
-      }
+      if (data[scope].stale) continue;
 
       api.set(fmtValue(value, spec.type));
-      api.lock(() => conflictWatch(id, fmtValue(value, spec.type)));
+      api.lock(drawMarks);
     }
+    drawMarks();
+    // Автозаполнения нет — снимок профиля справа открыт сразу: с него
+    // оператор и перенесёт данные, сверив их с гражданином.
+    if (offline || stale) panel?.open('profile');
 
     if (offline) {
       // §7 «Сеть пропала»: объясняем, почему форма пустая, — иначе оператор
       // решит, что реестр не знает гражданина, и начнёт искать причину не там.
       mount(banner, h('div', { class: 'banner banner--warn' },
-        icon('info'), h('span', { class: 'banner__text' }, t('form.offlineRegistry'))));
+        icon('warn'), h('span', { class: 'banner__text' }, t('form.offlineRegistry'))));
     } else if (stale) {
       mount(banner, h('div', { class: 'banner banner--warn' },
-        icon('info'), h('span', { class: 'banner__text' }, t('form.staleRegistry'))));
+        icon('warn'), h('span', { class: 'banner__text' }, t('form.staleRegistry'))));
     }
 
     // Свой черновик накатываем молча: оператор возвращается с S7 к тому, что
@@ -319,6 +332,7 @@ export function renderForm(host) {
       if (f.spec.from && reg && v && reg !== v) { conflict(f.api, reg, v); }
       f.api.set(v);
     }
+    drawMarks();
     if (announce) {
       edited = true;
       toast(t('form.draftRestored'), 'success');
@@ -342,39 +356,38 @@ export function renderForm(host) {
 
   function conflict(api, registryValue, draftValue) {
     api.el.querySelector('.field__hint')?.remove();
+    api.unlock();              // в поле уже не значение реестра
     api.el.append(h('span', { class: 'field__hint field__hint--warn' },
       icon('info', { size: 16 }),
       h('span', { class: 'grow' }, t('form.conflict', { v: registryValue })),
       h('button', {
         class: 'btn btn--ghost btn--s', type: 'button',
-        onClick: e => { api.set(registryValue); e.currentTarget.closest('.field__hint').remove(); },
+        onClick: e => {
+          e.currentTarget.closest('.field__hint').remove();
+          api.set(registryValue); api.lock(drawMarks); drawMarks();
+        },
       }, t('form.useRegistry'))));
-  }
-
-  /* Оператор сам поправил реестровое поле — сверяем при следующем заходе. */
-  function conflictWatch(id, registryValue) {
-    fields.get(id).registryValue = registryValue;
   }
 
   function touch() {
     edited = true;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => save(false), AUTOSAVE_MS);
+    saveTimer = setTimeout(() => save(), AUTOSAVE_MS);
   }
 
-  async function save(explicit) {
+  async function save() {
     clearTimeout(saveTimer);
     try {
       const draft = await application.draft({ serviceId: svc.id, values: values() });
       if (dead) return;
       patchSession({ draft });
       savedMark.textContent = t('form.savedAt', { t: fmtTime(draft.savedAt) });
-      if (explicit) toast(t('form.draftSaved'), 'success', 2000);
     } catch (e) {
       if (dead) return;
       // Офлайн — не теряем введённое (§7): черновик просто не уехал.
-      savedMark.textContent = t('form.saveFailed');
-      if (explicit) toast(errText(e), 'error');
+      // Одна подпись у кнопок и для автосохранения, и для кнопки: тост рядом
+      // повторял бы её.
+      mount(savedMark, icon('info', { size: 16, cls: 's-form__save-mark' }), t('form.saveFailed'));
     }
   }
 
@@ -398,18 +411,17 @@ export function renderForm(host) {
       // фокус при сабмите, иначе клавиатурный оператор о ней не узнает.
       mount(summary,
         h('div', { class: 'banner banner--error' },
-          icon('info'),
-          h('span', { class: 'banner__text' },
-            t('form.errors', { n: bad.length, word: plural(bad.length, 'plural.fieldsBad') })),
-          h('div', { class: 'row wrap g-2' },
-            ...bad.map(id => h('button', {
+          icon('alert'),
+          h('div', { class: 'banner__text' },
+            t('form.errors', { n: bad.length, word: plural(bad.length, 'plural.fieldsBad') }),
+            h('div', { class: 's-form__bad' }, ...bad.map(id => h('button', {
               class: 'btn btn--ghost btn--s', type: 'button',
               onClick: () => {
                 const el = fields.get(id).api.input;
                 el.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 el.focus();
               },
-            }, fields.get(id).spec.label)))));
+            }, fields.get(id).spec.label))))));
 
       summary.hidden = false;
       summary.focus();
@@ -417,7 +429,7 @@ export function renderForm(host) {
     }
 
     summary.hidden = true;
-    save(false);
+    save();
     patchSession({ draft: { savedAt: Date.now(), serviceId: svc.id, values: values() } });
     dispatch('GOTO', { step: STEP.DOCS });
   }

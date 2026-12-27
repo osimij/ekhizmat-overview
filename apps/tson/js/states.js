@@ -125,7 +125,7 @@ export const GROUPS = [
     state('transfer-loading', 'Окна для перевода загружаются', 'wait', async s => { await s.transfer({ freeze: true }); }),
     state('transfer-error', 'Окна для перевода не загрузились', 'error', async s => {
       await s.transfer({ fault: 'network' });
-      await s.see('.ekh-dialog .banner--error');
+      await s.see('.ekh-dialog .banner');
     }),
     state('shift-registered', 'Гражданин зарегистрирован в IMZO', 'normal', s => s.registered()),
     state('shift-help', 'Справка и клавиши', 'dialog', async s => {
@@ -146,10 +146,10 @@ export const GROUPS = [
       await s.press('shell.logout');
       await s.see('.ekh-dialog');
     }),
-    state('window-narrow', 'Окно уже 1280 px', 'error', async s => {
+    state('window-narrow', 'Окно уже 960 px', 'error', async s => {
       await s.idle({ ready: false });
       await s.see('.too-small');
-    }, { width: 1024 }),
+    }, { width: 800 }),
   ] },
 
   { id: 'identify', title: 'Поиск и вход гражданина', routes: ['#/identify'], states: [
@@ -227,7 +227,7 @@ export const GROUPS = [
       await s.found();
       s.fault('face');
       await s.press('identify.checkFace');
-      await s.see('.s-identify__banner .banner');
+      await s.see('.facescan--error');
     }),
   ] },
 
@@ -255,7 +255,7 @@ export const GROUPS = [
       await s.passport();
       s.freeze();
       await s.press('enroll.scan');
-      await s.see('.scan-bed.is-scanning');
+      await s.see('.scanner[data-state="scanning"]');
     }),
     state('enroll-read', 'Паспорт распознан, есть что проверить', 'normal', s => s.scanPassport()),
     state('enroll-blurry', 'Скан размыт', 'error', async s => {
@@ -274,12 +274,12 @@ export const GROUPS = [
     state('enroll-no-scanner', 'Сканер не отвечает', 'error', async s => {
       await s.passport();
       s.fault('scanner');
-      await s.see('.s-enroll__banner .banner');
+      await s.see('.s-enroll__note .banner');
     }),
     state('enroll-offline', 'Нет связи', 'error', async s => {
       await s.passport();
       s.fault('network');
-      await s.see('.s-enroll__banner .banner');
+      await s.see('.s-enroll__note .banner');
     }),
     state('enroll-manual', 'Ввод вручную', 'normal', async s => { await s.passport(); await s.press('enroll.manual'); }),
     state('enroll-required', 'Поля не заполнены', 'error', async s => {
@@ -296,7 +296,7 @@ export const GROUPS = [
     }),
     state('enroll-delete-scan', 'Удаление скана', 'dialog', async s => {
       await s.scanPassport();
-      await s.click('.s-enroll__del');
+      await s.press('enroll.delete');
       await s.see('.ekh-dialog');
     }),
     state('enroll-face', 'Шаг 3: сверка лица', 'wait', async s => { await s.enrollFace({ freeze: true }); }),
@@ -373,7 +373,7 @@ export const GROUPS = [
       await s.verified();
       s.fault('network');
       s.dispatch('ID_SENT', { service: 'fam-cert', scopes: ['profile', 'address', 'family'] });
-      await s.see('.hero-mark--error');
+      await s.see('.hero-mark--warn');
     }),
   ] },
 
@@ -383,9 +383,9 @@ export const GROUPS = [
     state('data-loading', 'Данные загружаются', 'wait', async s => { await s.data(null, { freeze: true }); await s.see('.s-data__pane .skel'); }),
     state('data-empty', 'Записей нет', 'empty', async s => { s.fault('noDocuments'); await s.data('documents'); await s.see('.s-data__pane .empty'); }),
     state('data-stale', 'Данные могли устареть', 'error', async s => { s.fault('registry'); await s.data(); await s.see('.s-data__pane .banner--warn'); }),
-    state('data-error', 'Данные не загрузились', 'error', async s => { s.fault('network'); await s.data(); await s.see('.s-data__pane .banner--error'); }),
+    state('data-error', 'Данные не загрузились', 'error', async s => { s.fault('network'); await s.data(); await s.see('.s-data__pane .banner'); }),
     state('data-locked', 'Нет доступа к разделу', 'empty', async s => { await s.data('income'); await s.see('.s-data__pane .empty'); }),
-    state('access', 'Выданный доступ', 'dialog', async s => { await s.data(); await s.click('.sessionbar .chip'); await s.see('.popover'); }),
+    state('access', 'Выданный доступ', 'dialog', async s => { await s.data(); await s.click('.topbar__visit--open'); await s.see('.citizen'); }),
     state('scope-ask', 'Запрос доступа', 'dialog', s => s.scope()),
     state('scope-waiting', 'Ждём разрешение', 'wait', s => s.scope({ send: true })),
     state('scope-granted', 'Доступ выдан', 'normal', async s => {
@@ -395,12 +395,12 @@ export const GROUPS = [
       await s.see('.s-scope .hero-mark');
     }),
     state('scope-denied', 'В доступе отказано', 'error', async s => { await s.scope({ send: true }); s.sim.scopeDenied(); await s.see('.s-scope .hero-mark--error'); }),
-    state('scope-timeout', 'Гражданин не ответил', 'error', async s => { await s.scope({ send: true }); s.skip(61_000); await s.see('.s-scope .hero-mark--error'); }),
+    state('scope-timeout', 'Гражданин не ответил', 'error', async s => { await s.scope({ send: true }); s.skip(61_000); await s.see('.s-scope .hero-mark--warn'); }),
     state('scope-failed', 'Запрос доступа не отправлен', 'error', async s => {
       await s.scope();
       s.fault('network');
       await s.press('scope.send');
-      await s.see('.s-scope .banner--error');
+      await s.see('.hero-mark--warn');
     }),
   ] },
 
@@ -408,7 +408,7 @@ export const GROUPS = [
     state('form', 'Поля заполнены из реестра', 'normal', s => s.form('fam-cert')),
     state('form-long', 'Длинная форма', 'normal', s => s.form('marriage')),
     state('form-loading', 'Данные подтягиваются', 'wait', async s => { s.freeze(); await s.session('fam-cert'); await s.see('.s-form__form'); }),
-    state('form-history', 'Прошлых обращений нет', 'empty', async s => { await s.form('fam-cert'); await s.click('.s-form__history summary'); }),
+    state('form-data', 'Открыт раздел данных', 'normal', async s => { await s.form('fam-cert'); await s.click('.s-scopes__row[aria-expanded]:not([aria-expanded="true"])'); await s.see('.s-data__pane .def__row'); }),
     state('form-prior', 'Есть заявление в работе', 'normal', async s => { await s.priorCase('no-crime'); await s.see('.s-form__prior'); }),
     state('form-errors', 'Ошибки в полях', 'error', async s => {
       await s.form('marriage');
@@ -425,7 +425,7 @@ export const GROUPS = [
       s.fault('network');
       await s.session('fam-cert');
       await s.see('.s-form__form > div > .banner--warn');
-      await s.see('.s-data__pane .banner--error');
+      await s.see('.s-data__pane .banner');
     }),
     state('form-draft', 'Найден черновик', 'normal', s => s.draft()),
     state('form-conflict', 'Черновик расходится с реестром', 'error', async s => {
@@ -453,10 +453,12 @@ export const GROUPS = [
     state('docs-none', 'Документы не нужны', 'empty', async s => { await s.guestForm(); s.dispatch('GOTO', { step: 'docs' }); await s.see('.s-docs__stage .empty'); }),
     state('docs-scanning', 'Идёт сканирование', 'wait', async s => { await s.docs('marriage', 1); s.freeze(); await s.press('docs.scan'); await s.see('.s-docs__stage.is-scanning'); }),
     state('docs-scanned', 'Документ отсканирован', 'normal', s => s.scanDoc()),
-    state('docs-blurry', 'Скан размыт', 'error', async s => { s.fault('blurry'); await s.scanDoc(); await s.see('.s-docs__stage .banner--warn'); }),
+    state('docs-passport', 'Паспорт отсканирован', 'normal', s => s.scanDoc({ index: 0, pages: 2 })),
+    state('docs-photo', 'Фотография отсканирована', 'normal', s => s.scanDoc({ service: 'passport-replace', index: 1 })),
+    state('docs-blurry', 'Скан размыт', 'error', async s => { s.fault('blurry'); await s.scanDoc(); await s.see('.s-docs__item.is-blurry'); }),
     state('docs-no-scanner', 'Сканер не отвечает', 'error', async s => { await s.docs('marriage', 1); s.fault('scanner'); await s.see('.s-docs .banner--warn'); }),
     state('docs-offline', 'Нет связи', 'error', async s => { await s.docs('marriage', 1); s.fault('network'); await s.see('.s-docs .banner--warn'); }),
-    state('docs-extra', 'Дополнительный документ', 'normal', async s => { await s.docs('no-crime'); await s.press('docs.addOther'); await s.see('.s-docs__sub'); }),
+    state('docs-extra', 'Дополнительный документ', 'normal', async s => { await s.docs('no-crime'); await s.press('docs.addOther'); await s.see('.s-docs__item:nth-of-type(1)'); }),
     state('docs-delete', 'Удаление скана', 'dialog', async s => { await s.scanDoc(); await s.press('docs.delete'); await s.see('.ekh-dialog'); }),
     state('review', 'Проверка перед отправкой', 'dialog', async s => { await s.docs('no-crime'); await s.press('desk.review'); await s.see('.s-review'); }),
     state('submitting', 'Заявление отправляется', 'wait', async s => { await s.docs('no-crime'); await s.submit({ freeze: true }); }),
@@ -466,7 +468,7 @@ export const GROUPS = [
   { id: 'result', title: 'Результат', routes: ['#/session/result'], also: ['finish'], states: [
     state('result', 'Справка готова сразу', 'normal', async s => { await s.result('fam-cert'); await s.see('.doc-page'); }),
     state('result-loading', 'Справка готовится', 'wait', async s => { await s.result('fam-cert', { freeze: true }); await s.see('.s-result__body .skel'); }),
-    state('result-failed', 'Справка не сформирована', 'error', async s => { await s.result('fam-cert', { fault: 'network' }); await s.see('.hero-mark--error'); }),
+    state('result-failed', 'Справка не сформирована', 'error', async s => { await s.result('fam-cert', { fault: 'network' }); await s.see('.hero-mark--warn'); }),
     state('result-print-failed', 'Принтер не печатает', 'error', async s => {
       await s.result('fam-cert');
       s.fault('printer');
@@ -485,8 +487,8 @@ export const GROUPS = [
     state('finish', 'Завершение приёма', 'dialog', async s => { await s.finish(); await s.see('.s-finish__opt'); }),
     state('finish-accepted', 'Завершение с заявлением', 'dialog', async s => { await s.result('no-crime'); await s.endVisit(); await s.see('.s-finish__opt'); }),
     state('finish-loading', 'Варианты загружаются', 'wait', async s => { await s.finish({ freeze: true }); await s.see('.s-finish__skel'); }),
-    state('finish-error', 'Варианты не загрузились', 'error', async s => { await s.finish({ fault: 'network' }); await s.see('.ekh-dialog .banner--error'); }),
-    state('finish-no-ticket', 'Приём без талона', 'dialog', async s => { await s.finish({ ticket: false }); await s.see('.end__list'); }),
+    state('finish-error', 'Варианты не загрузились', 'error', async s => { await s.finish({ fault: 'network' }); await s.see('.ekh-dialog .banner'); }),
+    state('finish-no-ticket', 'Приём без талона', 'dialog', async s => { await s.finish({ ticket: false }); await s.see('.modal__foot'); }),
     state('finish-done', 'Приём завершён', 'normal', async s => {
       await s.finish();
       await s.click('.s-finish__opt:not(.is-off) input');
@@ -496,7 +498,7 @@ export const GROUPS = [
       await s.see('.s-idle__main');
       s.freeze();
     }),
-    state('time-warning', 'Осталось меньше 5 минут', 'error', async s => { await s.form('fam-cert'); s.skip(26 * MINUTE); await s.see('.sessionbar--warn'); }),
+    state('time-warning', 'Осталось меньше 5 минут', 'error', async s => { await s.form('fam-cert'); s.skip(25 * MINUTE); await s.see('.topbar__timer.is-warn'); }),
     state('time-extend', 'Продлить приём?', 'dialog', s => s.extend()),
     state('time-extend-waiting', 'Продление: ждём гражданина', 'wait', s => s.extend({ send: true })),
     state('time-extend-denied', 'В продлении отказано', 'error', async s => { await s.extend({ send: true }); s.sim.consentDenied(); await s.see('.ekh-dialog .hero-mark--error'); }),

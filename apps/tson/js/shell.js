@@ -1,17 +1,22 @@
 /* ============================================================
-   shell.js — анатомия шелла (§3.2): topbar 60 · session bar 48 · stepper 44.
+   shell.js — шапка АРМ, одна строка 60px.
 
-   Session bar и stepper существуют только в сессии — не «скрыты», а
-   отсутствуют в DOM (P1: «Нет сессии — в интерфейсе физически нет данных
-   (не скрыты, а отсутствуют в DOM и памяти)»).
+   Слева — чем занято окно: вне приёма бренд и окно, в приёме талон, услуга и
+   гражданин. Посередине — шаги оформления. Справа — время, «Завершить приём»
+   и оператор. Раньше это были три полосы друг над другом (шапка, строка
+   сессии, степпер): 152px и три места, где искать ответ.
+
+   Данные гражданина, шаги и время существуют только в сессии — не «скрыты», а
+   отсутствуют в DOM (P1).
    ============================================================ */
-import { h, mount, icon, maskName, maskInn, mmss, openLayer, closeTopLayer, confirmDanger } from './ui.js';
+import { h, mount, icon, stepper, maskName, maskInn, mmss, openLayer, closeTopLayer, confirmDanger } from './ui.js';
 import { t, getLang, setLang, bindTsonName, serviceTitle } from './i18n.js';
 import { getState, dispatch, __reset, ST, STEP } from './store.js';
 import { endVisit } from './session.js';
 import { getThemeChoice, setTheme } from '/design-system/js/preferences.js';
 import { fmtTime } from './format.js';
-import { SCOPES, SERVICE } from './mock/data.js';
+import { SERVICE } from './mock/data.js';
+import { SCOPE_ICON } from './scope.js';
 import { consent, shift } from './mock/api.js';
 import { ROLE, getRole, roleLabel, setRole, resetRole } from './role.js';
 
@@ -22,70 +27,116 @@ import { ROLE, getRole, roleLabel, setRole, resetRole } from './role.js';
    и то, что сохранённый выбор был не виден общей библиотеке. Предотрисовку
    делает инлайновый скрипт в tson/index.html (§7). */
 
-/* ---------- topbar (§3.2) ----------
-   Приём начат по талону → талон и услуга стоят здесь, в той же строке: на
-   воротах (S2), при регистрации, в ожидании согласия и в самой сессии, всегда
-   на одном месте. Оператор в любой момент видит, кого он обслуживает и зачем
-   человек пришёл. Своей полосы талону не нужно: пустая строка ради одного
-   номера отнимала бы высоту у экрана. */
+/* ---------- шапка (§3.2) ---------- */
 const VISIT_STATES = new Set([ST.IDENTIFY, ST.ENROLL, ST.CHOOSE, ST.CONSENT_WAIT, ST.SESSION]);
 
-export function renderTopbar(host) {
+/* Шапка перерисовывается, только когда меняется то, что она показывает. Store
+   шлёт событие на каждое автосохранение, и безусловный рендер каждые десять
+   секунд терял бы фокус с её кнопок и сбрасывал таймер на «30:00». */
+let drawn = null;
+
+export function renderTopbar() {
   const st = getState();
+  const inVisit = VISIT_STATES.has(st.app) && (st.ticket || st.session);
+  const session = st.app === ST.SESSION ? st.session : null;
+  const service = SERVICE[session?.service || st.identify?.service] || st.ticket?.service;
 
-  // Привязка кликабельна → смена привязки (§3.2). Смена привязки без
-  // перезахода — отдельный сценарий, которого нет в §6; поэтому здесь она
-  // ведёт туда же, куда и «выйти»: перезайти и выбрать другое окно.
-  //
-  // Вне IDLE перезаход недопустим (у окна сидит гражданин), и раньше клик
-  // просто молча ничего не делал при живой на вид кнопке (Д-24). Теперь
-  // кнопка честно disabled и объясняет причину в title.
+  const key = JSON.stringify([st.app, getLang(), getRole(), st.bind, st.operator?.name, st.ticket?.no,
+    serviceTitle(service), session && [session.startedAt, st.step === STEP.RESULT, session.guest, session.citizen?.profile?.full]]);
+  if (key === drawn) return;
+  drawn = key;
+
+  mount(document.getElementById('topbar-lead'), ...(inVisit ? visitLead(st, session, service) : homeLead(st)));
+  mount(document.getElementById('topbar-end'),
+    session ? timer() : null,
+    // На итоге та же кнопка стоит главной внизу экрана: вторая в шапке лишняя.
+    session && st.step !== STEP.RESULT ? h('button', {
+      class: 'btn btn--danger btn--s topbar__finish', title: 'F9', 'aria-keyshortcuts': 'F9',
+      onClick: () => endVisit(),
+    }, t('session.end')) : null,
+    // §3 «Top bar»: тема и язык живут в поповере оператора (правило 12). До
+    // входа карточки оператора нет, поэтому там остаётся одна тихая иконка с
+    // теми же настройками: сменить язык до логина оператор обязан уметь (§9).
+    st.operator ? operatorMenu(st, inVisit) : preferencesButton());
+}
+
+/* Вне приёма: чей это АРМ и какое окно. */
+function homeLead(st) {
+  // Привязка кликабельна → смена привязки (§3.2): перезайти и выбрать другое
+  // окно. Вне IDLE это недопустимо, и кнопка честно объясняет причину в title.
   const rebindable = st.app === ST.IDLE;
-  const bind = st.bind
-    ? h('button', {
-        class: 'topbar__bind btn btn--ghost btn--s',
-        title: rebindable ? t('shell.rebind') : t('shell.rebindBusy'),
-        disabled: !rebindable,
-        onClick: () => location.reload(),
-      },
-        icon('building', { size: 20 }),
-        t('shell.window', { n: st.bind.window, tson: bindTsonName(st.bind) }))
-    : null;
-
-  // Значок роли — только когда роль не подразумевается (§10 правила 4 и 6).
-  // «Оператор» на каждом экране пересказывал умолчание: девять смен из десяти
-  // это и есть оператор, и подпись не отвечала ни на один вопрос. Роль
-  // руководителя или руководства, наоборот, объясняет, почему на экране
-  // дашборд, — её показываем.
+  // Роль — только когда она не подразумевается (§10 правила 4 и 6): девять
+  // смен из десяти это и есть оператор.
   const badge = st.operator && getRole() !== ROLE.OPERATOR
     ? h('span', { class: 'review-badge review-badge--stage' }, roleLabel())
     : null;
 
-  // Услуга — та, что сейчас оформляется; до выбора в каталоге — та, что
-  // гражданин назвал терминалу. Один факт: «по какой услуге идёт приём».
-  const ticket = st.ticket && VISIT_STATES.has(st.app)
-    ? ticketTag(st.ticket, SERVICE[st.session?.service || st.identify?.service])
-    : null;
-
-  mount(host,
+  return [
     h('div', { class: 'topbar__brand' },
       icon('logo'),
       h('strong', {}, t('app.name')),
       h('span', { class: 'ink-faint' }, '·'),
       h('span', { class: 'ink-2' }, t('app.arm')),
       badge),
-    bind,
-    ticket ? h('span', { class: 'topbar__rule', 'aria-hidden': 'true' }) : null,
-    ticket,
-    h('span', { class: 'spacer' }),
-    // §3 «Top bar»: справа только слот роли. Тема и язык переехали в поповер
-    // оператора (§3 «Global preferences», правило 12) — их ставят раз в смену,
-    // и постоянное место в раме они не окупали. До входа карточки оператора
-    // нет, поэтому там остаётся одна тихая иконка с теми же настройками:
-    // сменить язык до логина оператор обязан уметь (§9). Ghost (синий)
-    // здесь нельзя: blue на воротах — действие «Продолжить», а не шестерёнка.
-    st.operator ? operatorMenu(st) : preferencesButton());
+    st.bind && getRole() === ROLE.OPERATOR ? h('button', {
+      class: 'topbar__bind btn btn--ghost btn--s',
+      title: rebindable ? t('shell.rebind') : t('shell.rebindBusy'),
+      disabled: !rebindable,
+      onClick: () => location.reload(),
+    },
+      icon('building', { size: 20 }),
+      t('shell.window', { n: st.bind.window, tson: bindTsonName(st.bind) })) : null,
+  ];
 }
+
+/* В приёме: талон и услуга, а с согласия — и сам гражданин, в той же строке.
+   Номер талона не двигается с первого экрана до результата: его сверяют с
+   бумажкой в руке человека. Окно и ЦОН в приёме не меняются — они остаются в
+   меню оператора, а в шапке уступают место тому, кого обслуживают.
+
+   ИНН, объём доступа и переход к данным — за нажатием на имя (`citizenCard`):
+   раньше они занимали четыре отдельных контрола целой полосы. */
+function visitLead(st, session, service) {
+  const title = serviceTitle(service);
+  const who = !session ? null
+    : session.guest ? t('guest.badge')
+    : maskName(session.citizen?.profile?.full);
+
+  const lines = [
+    h('span', { class: 'topbar__line' },
+      st.ticket ? h('span', { class: 'topbar__no' }, t('visit.ticket'), ' ', h('b', { class: 'tnum' }, st.ticket.no)) : null,
+      st.ticket && who ? h('span', { class: 'ink-faint', 'aria-hidden': 'true' }, '·') : null,
+      who ? h('span', { class: 'topbar__who' }, who) : null),
+    title ? h('span', { class: 'topbar__svc', title }, title) : null,
+  ];
+
+  let closeCard = null;
+  const visit = session && !session.guest
+    ? h('button', {
+        class: 'topbar__visit topbar__visit--open', type: 'button',
+        'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+        onClick: e => {
+          if (closeCard) { closeCard(); return; }
+          closeCard = citizenCard(e.currentTarget, () => { closeCard = null; });
+        },
+      }, h('span', { class: 'topbar__lines' }, ...lines), icon('chev-d', { size: 16 }))
+    : h('span', {
+        class: 'topbar__visit', role: 'group',
+        'aria-label': st.ticket ? t('visit.barAria', { no: st.ticket.no, svc: title }) : title,
+        title: session?.guest ? t('guest.noPersonal') : null,
+      }, h('span', { class: 'topbar__lines' }, ...lines));
+
+  return [
+    h('span', { class: 'topbar__mark', role: 'img', 'aria-label': `${t('app.name')} ${t('app.arm')}` }, icon('logo')),
+    h('span', { class: 'topbar__rule', 'aria-hidden': 'true' }),
+    visit,
+  ];
+}
+
+const timer = () => h('span', {
+  class: 'topbar__timer tnum', role: 'timer', 'aria-live': 'off',
+  'aria-label': t('session.ttl'), title: t('session.ttl'),
+}, mmss(30 * 60_000));
 
 /* Кнопка настроек на экране входа. Тот же поповер, только без личной карточки
    и действий смены — их не к чему привязать, пока никто не вошёл.
@@ -235,16 +286,19 @@ function openLangFlyout(row, onClose) {
    В Ф1 кнопка просто блокировала: меню было не из чего строить. Теперь оно
    нужно и по §3.2, и по §6/S1 («конец дня — подсказка "Завершить смену" в
    меню оператора»). */
-function operatorMenu(st) {
+function operatorMenu(st, compact) {
   let closeMenu = null;
+  // В приёме строка принадлежит гражданину: от оператора остаётся одна иконка,
+  // имя стоит первой строкой в меню.
   const btn = h('button', {
-    class: 'btn btn--ghost btn--s topbar__operator', 'aria-label': t('shell.operatorMenu'),
+    class: `btn btn--ghost btn--s topbar__operator${compact ? ' btn--icon' : ''}`, 'aria-label': t('shell.operatorMenu'),
+    title: compact ? st.operator.name : null,
     'aria-haspopup': 'menu', 'aria-expanded': 'false',
     onClick: () => {
       if (closeMenu) { closeMenu(); return; }
       closeMenu = openOperatorMenu(btn, st, () => { closeMenu = null; });
     },
-  }, icon('role', { size: 20 }), st.operator.name, icon('chev-d', { size: 16 }));
+  }, icon('role', { size: 20 }), compact ? null : st.operator.name, compact ? null : icon('chev-d', { size: 16 }));
   return btn;
 }
 
@@ -307,7 +361,7 @@ function openOperatorMenu(anchor, st, onClose) {
 
   function switchRole(next) {
     setRole(next);
-    renderTopbar(document.getElementById('topbar'));
+    renderTopbar();
     location.hash = next === ROLE.SUPERVISOR ? '#/dashboard-center'
       : next === ROLE.LEADERSHIP ? '#/dashboard-leadership' : '#/idle';
   }
@@ -345,180 +399,94 @@ function leave() {
   location.hash = '#/login';
 }
 
-/* ---------- session bar (§3.2) ----------
-   Данные гражданина и время сессии: маскированные ФИО и ИНН (§2.3.5), объём
-   доступа, таймер и «Завершить приём». Полоса появляется вместе с согласием
-   (SESSION) и исчезает вместе с ним; талон приёма — выше, в topbar. Полные
-   значения живут только в рабочей зоне. */
-export function renderSessionBar(host) {
-  const st = getState();
-
-  if (st.app !== ST.SESSION || !st.session) {
-    host.replaceChildren();
-    host.hidden = true;
-    host.classList.remove('sessionbar--warn', 'sessionbar--danger');
-    return;
-  }
-  host.hidden = false;
-
-  if (st.session.guest) {
-    mount(host,
-      h('span', { class:'audience-badge audience-badge--guest' }, icon('user', { size:16 }), t('guest.badge')),
-      h('span', { class:'small ink-2' }, t('guest.noPersonal')),
-      h('span', { class:'spacer' }),
-      h('span', { class:'sessionbar__timer tnum', role:'timer', 'aria-live':'off', 'aria-label':t('session.ttl') }, mmss(30 * 60_000)),
-      h('button', { class:'btn btn--danger btn--s', onClick:() => endVisit() }, t('session.end')));
-    return;
-  }
-
-  const c = st.session.citizen?.profile || {};
-  const n = st.session.scopes.length;
-
-  mount(host,
-    h('span', { class: 'dot green-ink' }),
-
-    // §6/S9a — «Клик по имени → S5».
-    h('button', {
-      class: 'sessionbar__who',
-      onClick: () => dispatch('GOTO', { step: STEP.DATA }),
-      title: t('session.data'),
-    }, maskName(c.full)),
-
-    h('span', { class: 'ink-faint' }, '·'),
-    h('span', { class: 'tnum' }, t('session.inn', { v: maskInn(c.inn) })),
-
-    // §6/S9a — «Клик по чипу скоупов → поповер со списком».
-    h('button', { class: 'chip', onClick: e => scopePopover(e.currentTarget, st) },
-      icon('shield', { size: 16 }),
-      t('session.access', { n }),
-      icon('chev-d', { size: 16 })),
-
-    h('button', {
-      class: 'btn btn--ghost btn--s',
-      onClick: () => dispatch('GOTO', { step: STEP.DATA }),
-    }, icon('user-add', { size: 20 }), t('session.data')),
-
-    h('span', { class: 'spacer' }),
-
-    h('span', {
-      class: 'sessionbar__timer tnum', role: 'timer', 'aria-live': 'off',
-      'aria-label': t('session.ttl'),
-    }, mmss(30 * 60_000)),
-
-    h('button', { class: 'btn btn--danger btn--s', onClick: () => endVisit() },
-      t('session.end')));
-}
-
-/* «Талон A027 · Справка о составе семьи». Номер — tabular и на ступень
-   весомее: его оператор сверяет с бумажкой в руке гражданина. Длинное
-   название услуги обрезается, но целиком остаётся в title и в имени для
-   скринридера. */
-function ticketTag(ticket, chosenService) {
-  const service = serviceTitle(chosenService || ticket.service);
-  return h('span', {
-    class: 'topbar__ticket',
-    role: 'group',
-    'aria-label': t('visit.barAria', { no: ticket.no, svc: service }),
-  },
-    h('span', { class: 'topbar__no' }, t('visit.ticket'), ' ', h('b', { class: 'tnum' }, ticket.no)),
-    service ? h('span', { class: 'ink-faint', 'aria-hidden': 'true' }, '·') : null,
-    service ? h('span', { class: 'topbar__svc', title: service }, service) : null);
-}
-
 /* Таймер обновляет session.js (он один знает, сколько осталось), а рисует
-   шелл — здесь же, где полоса и её пороги (§3.2). */
+   шелл — здесь же, где шапка и пороги времени (§3.2). */
 export function paintTimer(leftMs) {
-  const bar = document.getElementById('sessionbar');
-  const el = bar?.querySelector('.sessionbar__timer');
+  const el = document.querySelector('.topbar__timer');
   if (!el) return;
 
   el.textContent = mmss(leftMs);
-  bar.classList.toggle('sessionbar--warn', leftMs <= 5 * 60_000 && leftMs > 60_000);
-  bar.classList.toggle('sessionbar--danger', leftMs <= 60_000);
+  el.classList.toggle('is-warn', leftMs <= 5 * 60_000 && leftMs > 60_000);
+  el.classList.toggle('is-danger', leftMs <= 60_000);
 }
 
-/* §6/S9a — «скоуп · время выдачи · кем подтверждён». */
-function scopePopover(anchor, st) {
+/* Карточка гражданина (§6/S9a): кто у окна, какие разделы он открыл и когда,
+   и переход ко всем данным. */
+function citizenCard(anchor, onClose) {
+  const st = getState();
   const rect = anchor.getBoundingClientRect();
+  const c = st.session.citizen?.profile || {};
+  // «Кем подтверждён»: согласие приходит нажатием в приложении (§6/S3) или
+  // личной явкой с паспортом (§6/S2b), и подпись обязана назвать именно тот путь.
+  const enrolled = consent.via() === 'enrollment';
+  // Время одно, у «сервера» (Д-16): начало доступа, а не строка на раздел.
+  const granted = consent.grantedAt(st.session.scopes[0]) ?? st.session.startedAt;
+  let close = () => {};
 
   const node = h('div', {
-    class: 'popover', role: 'dialog', 'aria-label': t('session.scopes'),
+    class: 'popover citizen', role: 'dialog', 'aria-label': t('session.data'),
     style: {
       top: `${rect.bottom + 8}px`,
       left: `${rect.left}px`,
-      transformOrigin: 'top left',   // §8 — растёт из чипа, а не из себя
+      transformOrigin: 'top left',   // §8 — растёт из имени, а не из себя
     },
   },
-    h('span', { class: 'label' }, t('session.scopes')),
-    h('div', { class: 'stack g-3 popover__list' },
-      // Время берём у «сервера» по каждому скоупу (Д-16): прогрессивно
-      // выданный показывал чужое — момент начала сессии. Фолбэк на startedAt
-      // остаётся на случай, когда сервер времени не знает.
-      ...st.session.scopes.map(id => h('div', { class: 'stack g-1' },
-        h('div', { class: 'row g-2' },
-          icon('check', { size: 16, cls: 'green-ink' }),
-          h('span', { class: 'grow' }, SCOPES[id]?.name || id)),
-        // Подпись под каждым скоупом обязана совпадать с подписью под всем
-        // поповером: «подтверждён гражданином» над строкой «получено при
-        // личной явке» — это два разных ответа на один вопрос в одном окне.
-        h('span', { class: 'small ink-faint' },
-          t(consent.via() === 'enrollment' ? 'session.grantedAtEnrollment' : 'session.grantedAt',
-            { t: fmtTime(consent.grantedAt(id) ?? st.session.startedAt) }))))),
-    // §6/S9a — «кем подтверждён». Согласие приходит двумя путями: нажатием в
-    // приложении (§6/S3) или личной явкой с паспортом (§6/S2b). Одна подпись
-    // на оба означала бы, что поповер, существующий ради прозрачности, врёт
-    // ровно про то, что должен объяснять.
-    h('p', { class: 'small ink-faint' },
-      t(consent.via() === 'enrollment' ? 'session.byEnrollment' : 'session.byCitizen')));
+    h('div', { class: 'citizen__head' },
+      h('strong', {}, maskName(c.full)),
+      h('span', { class: 'ink-2 tnum' }, t('session.inn', { v: maskInn(c.inn) }))),
+    h('div', { class: 'citizen__access' },
+      h('span', { class: 'label' }, t('session.scopes')),
+      h('ul', {},
+        ...st.session.scopes.map(id => h('li', {},
+          icon(SCOPE_ICON[id] || 'doc', { size: 20, cls: 'ink-3' }),
+          h('span', { class: 'grow' }, t(`consent.scope.${id}`))))),
+      h('p', { class: 'small ink-2' }, t(enrolled ? 'session.byEnrollment' : 'session.byCitizen', { t: fmtTime(granted) }))),
+    h('button', {
+      class: 'btn btn--secondary', type: 'button',
+      onClick: () => { close(); dispatch('GOTO', { step: STEP.DATA }); },
+    }, t('session.openData')));
 
-  openLayer(node);
+  close = openAnchoredPopover(anchor, node, { onClose });
+  return close;
 }
 
-/* ---------- stepper (§3.2) ----------
-   Только на шагах оформления. Пройденные кликабельны, будущие disabled. */
+/* ---------- шаги (§3.2) ----------
+   Только на шагах оформления. Пройденные кликабельны, будущие нет. Узлы
+   живут между шагами: меняется состояние, а не разметка, поэтому галочка и
+   линия успевают дорисоваться, пока меняется экран. */
 const STEPS = [
   { id: STEP.CATALOG, key: 'step.service' },
   { id: STEP.FORM,    key: 'step.form' },
   { id: STEP.DOCS,    key: 'step.docs' },
   { id: STEP.RESULT,  key: 'step.result' },
 ];
+let steps = null;
 
 export function renderStepper(host) {
   const st = getState();
-  const i = st.app === ST.CHOOSE ? 0 : STEPS.findIndex(s => s.id === st.step);
+  // Согласие — часть выбора услуги: полоса шагов не исчезает, пока его ждут.
+  const choosing = st.app === ST.CHOOSE || st.app === ST.CONSENT_WAIT;
+  const i = choosing ? 0 : STEPS.findIndex(s => s.id === st.step);
 
   // data — параллельный просмотр, а не шаг маршрута: степпер на нём не рисуем.
-  if (st.app !== ST.CHOOSE && (st.app !== ST.SESSION || i === -1)) {
+  if (!choosing && (st.app !== ST.SESSION || i === -1)) {
     host.replaceChildren();
     host.hidden = true;
+    steps = null;
     return;
   }
   host.hidden = false;
+  if (!steps) { steps = stepper(); mount(host, steps.el); }
 
-  const nodes = [];
-  STEPS.forEach((s, k) => {
-    const done = k < i, active = k === i;
-
+  steps.draw(t('step.aria'), STEPS.map((s, k) => ({
+    label: t(s.key),
+    state: k < i ? 'done' : k === i ? 'active' : 'todo',
     // Назад с результата не ходят: заявление уже зарегистрировано, и «шаг
     // назад» означал бы правку принятого документа. §6/S8 предлагает вместо
     // этого «оформить ещё одну услугу».
-    const clickable = done && st.step !== STEP.RESULT;
-
-    nodes.push(h('button', {
-      class: `step ${done ? 'step--done' : active ? 'step--active' : 'step--todo'}`,
-      disabled: !clickable,
-      'aria-current': active ? 'step' : null,
-      onClick: () => {
-        if (!clickable) return;
-        if (s.id === STEP.CATALOG && !st.session.guest) dispatch('CHANGE_SERVICE');
-        else dispatch('GOTO', { step: s.id });
-      },
-    },
-      h('span', { class: 'step__dot' }, done ? icon('check', { size: 16 }) : String(k + 1)),
-      h('span', { class: 'step__label' }, t(s.key))));
-
-    if (k < STEPS.length - 1) nodes.push(h('span', { class: 'step__line' }));
-  });
-
-  mount(host, h('nav', { class: 'stepper', 'aria-label': t('step.aria') }, ...nodes));
+    onClick: k < i && st.step !== STEP.RESULT ? () => {
+      if (s.id === STEP.CATALOG && !getState().session.guest) dispatch('CHANGE_SERVICE');
+      else dispatch('GOTO', { step: s.id });
+    } : null,
+  })));
 }

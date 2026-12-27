@@ -14,10 +14,10 @@
    поэтому отозвать доступ мимо этого кода нельзя: даже переход, дёрнутый
    руками из демо-панели, приведёт api.session.end() в исполнение.
    ============================================================ */
-import { h, mount, icon, toast, modal, openLayer, ring, mmss, maskName } from './ui.js';
-import { t, errText } from './i18n.js';
+import { h, mount, icon, toast, modal, outcome, openLayer, ring, demoRow, mmss, maskName, errTone, toneIcon } from './ui.js';
+import { t, errText, serviceTitle } from './i18n.js';
 import { getState, subscribe, dispatch, patchSession, ST } from './store.js';
-import { session as api, consent } from './mock/api.js';
+import { session as api, consent, sim } from './mock/api.js';
 import { stopwatch, countdown } from './clock.js';
 import { openFinish } from './visit.js';
 import { SERVICE } from './mock/data.js';
@@ -104,7 +104,7 @@ function begin() {
 
     if (left <= DANGER_MS && threshold < 2) {
       threshold = 2;
-      announce(t('session.ttlDanger'));
+      say(t('session.ttlDanger'));   // окно продления говорит то же самое, тост был бы вторым
       offerExtend();
     } else if (left <= WARN_MS && threshold < 1) {
       threshold = 1;
@@ -131,16 +131,18 @@ function finish(event) {
   // два разных события.
   const done = finished;
   finished = null;
-  toast(done
-    ? t('visit.finish.toast', { no: done.no, result: t(`visit.result.${done.result}.short`) })
-    : t('end.note'), 'success', 6000);
+  toast(done ? t('visit.finish.toast', { no: done.no }) : t('end.done'), 'success',
+    [done && t(`visit.result.${done.result}`), t('end.wiped')].filter(Boolean).join('. '));
 }
 
 /* §9 — таймер объявляется только на порогах, не каждую секунду. */
-function announce(text) {
+function say(text) {
   const host = document.getElementById('live');
   if (host) host.textContent = text;
-  toast(text, 'warn', 6000);
+}
+function announce(text) {
+  say(text);
+  toast(text, 'warn');
 }
 
 /* ---------- завершение приёма (§6/S9b) ----------
@@ -161,7 +163,7 @@ export function endVisit() {
   openFinish(ticket, Number(st.bind?.window) || 1, {
     inSession: true,
     guest: !!st.session?.guest,
-    serviceName: SERVICE[st.session?.service]?.name || null,
+    serviceName: SERVICE[st.session?.service] ? serviceTitle(SERVICE[st.session.service]) : null,
     onDone: result => {
       if (getState().app !== ST.SESSION) return;
       finished = { no: ticket.no, result };
@@ -180,15 +182,13 @@ function endWithoutTicket() {
     title: t('end.title'),
     body: h('div', { class: 'stack g-3' },
       h('p', {}, t('end.who', { name: maskName(name) })),
-      h('ul', { class: 'stack g-2 end__list' },
-        ...['end.p1', 'end.p2', 'end.p3'].map(k =>
-          h('li', { class: 'row-start g-2' }, icon('check', { size: 20, cls: 'ink-faint' }), t(k))))),
+      h('p', { class: 'small ink-2' }, t('visit.finish.wipe'))),
     actions: [
       h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('common.cancel')),
       h('button', {
-        class: 'btn btn--danger',
+        class: 'btn btn--primary',
         onClick: () => { close(); dispatch('END_CONFIRMED'); },
-      }, t('end.confirm')),
+      }, t('visit.finish.confirm')),
     ],
   });
 }
@@ -218,9 +218,11 @@ function offerExtend() {
   extendShown = true;
 
   let close = () => {};
-  const body = h('div', { class: 'stack g-4' });
+  let stopRing = () => {};
+  const body = h('div', { class: 's-scope stack g-4', tabindex: '-1' });
 
-  close = modal({ title: t('extend.title'), body, actions: [] });
+  // Закрыли окно — запрос больше никого не ждёт.
+  close = modal({ title: t('extend.title'), body, actions: [], onClose: () => { stopRing(); consent.abort(); } });
 
   ask();
 
@@ -231,7 +233,7 @@ function offerExtend() {
       h('div', { class: 'row g-3 s-scope__foot' },
         h('span', { class: 'spacer' }),
         h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('extend.no')),
-        h('button', { class: 'btn btn--primary', onClick: send }, icon('bell', { size: 20 }), t('extend.yes'))));
+        h('button', { class: 'btn btn--primary', onClick: send }, t('extend.yes'))));
   }
 
   /* Продление = тот же разговор с гражданином, что и согласие (§6/S9c),
@@ -239,11 +241,15 @@ function offerExtend() {
      доступ продлевает человек, а не кнопка оператора. */
   async function send() {
     const r = ring({ size: 's', label: mmss(60_000), frac: 1 });
-    let stopRing = () => {};
+    const demo = demoRow(t('desk.grant'), () => sim.consentGranted(), { disabled: true });
 
-    mount(body,
-      h('div', { class: 'row center' }, r),
-      h('p', { class: 'body center-text' }, t('extend.waiting')));
+    outcome(body, {
+      mark: r,
+      title: t('extend.waiting'),
+      actions: [h('button', { class: 'btn btn--secondary', type: 'button', onClick: () => close() }, t('common.cancel'))],
+      extra: [demo],
+    });
+    body.focus({ preventScroll: true });
 
     try {
       const req = await api.extend();
@@ -253,7 +259,9 @@ function offerExtend() {
         (left, frac) => r.update(frac, mmss(left), left <= 10_000 ? 'danger' : ''),
         () => { stopRing(); denied(true); });
 
-      const res = await consent.wait();
+      const reply = consent.wait();
+      demo.querySelector('button').disabled = false;
+      const res = await reply;
       if (!res) return;                    // модал закрыли
       stopRing();
 
@@ -261,11 +269,13 @@ function offerExtend() {
       denied(false);
     } catch (e) {
       stopRing();
-      mount(body,
-        h('div', { class: 'banner banner--error' }, icon('info'), h('span', { class: 'banner__text' }, errText(e))),
-        h('div', { class: 'row g-3 s-scope__foot' },
-          h('span', { class: 'spacer' }),
-          h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('common.close'))));
+      outcome(body, {
+        mark: h('div', { class: `hero-mark hero-mark--${errTone(e)}` }, icon(toneIcon(errTone(e)))),
+        title: t('extend.failed'), hint: errText(e),
+        actions: [
+          h('button', { class: 'btn btn--secondary', type: 'button', onClick: () => close() }, t('common.close')),
+          h('button', { class: 'btn btn--primary', type: 'button', onClick: send }, t('common.retry'))],
+      });
     }
   }
 
@@ -280,19 +290,17 @@ function offerExtend() {
   }
 
   function denied(byTimeout) {
-    mount(body,
-      h('div', { class: 'row center' },
-        h('div', { class: 'hero-mark hero-mark--error' }, icon(byTimeout ? 'clock' : 'x'))),
-      h('p', { class: 'body center-text' }, t(byTimeout ? 'extend.timeout' : 'extend.denied')),
-      h('p', { class: 'small ink-faint center-text' }, t('extend.deniedHint')),
-      h('div', { class: 'row g-3 s-scope__foot' },
-        h('span', { class: 'spacer' }),
-        h('button', { class: 'btn btn--secondary', onClick: () => close() }, t('common.close'))));
+    outcome(body, {
+      mark: h('div', { class: `hero-mark hero-mark--${byTimeout ? 'warn' : 'error'}` }, icon(byTimeout ? 'clock' : 'x')),
+      title: t(byTimeout ? 'extend.timeout' : 'extend.denied'),
+      hint: t('extend.deniedHint'),
+      actions: [h('button', { class: 'btn btn--secondary', type: 'button', onClick: () => close() }, t('common.close'))],
+    });
   }
 }
 
 /* ---------- отзыв согласия (§7) ----------
-   «Отзыв согласия гражданином в любой момент → немедленный wipe + красный
+   «Отзыв согласия гражданином в любой момент → немедленный wipe +
    full-screen интерстишл → S1». Wipe уже случился в dispatch — интерстишл
    объясняет оператору, почему у него только что исчез экран. Без него это
    выглядело бы как падение АРМ. */

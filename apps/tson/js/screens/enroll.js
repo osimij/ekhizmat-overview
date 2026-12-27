@@ -52,17 +52,17 @@
       копию паспорта в памяти вкладки после того, как она больше не нужна, —
       ровно та утечка, от которой §2.3 обещает избавить.
    ============================================================ */
-import { h, mount, icon, scene, toast, modal, confirmDanger, makeTablist } from '../ui.js';
+import { h, mount, icon, scene, stepper, toast, modal, confirmDanger, makeTablist, demoRow, note as message, errTone } from '../ui.js';
 import { t, errText, bindTsonName } from '../i18n.js';
 import { getState, dispatch, trackBlobUrl } from '../store.js';
-import { enroll, identify, docs as fileApi, sim } from '../mock/api.js';
-import { field, selectField, maskedField, lookupField, otpInput, setLoading, resendCooldown } from '../fields.js';
+import { enroll, identify, docs as fileApi, sim, DEMO_CODE } from '../mock/api.js';
+import { field, selectField, maskedField, lookupField, otpInput, setLoading, resendCooldown, errorLine } from '../fields.js';
 import { faceScan } from '../face-scan.js';
 import { loadFace } from '../face-model.js';
-import { passportArt } from '../passport-art.js';
+import { scanner } from '../scanner.js';
 import { isExpired } from '../format.js';
 import {
-  LOOKUP, PASSPORT_FIELDS, PASSPORT_GROUPS, PASSPORT_PAGES, OCR_TRUST, BASE_SCOPES, SCOPES,
+  LOOKUP, PASSPORT_FIELDS, PASSPORT_GROUPS, PASSPORT_PAGES, OCR_TRUST, BASE_SCOPES,
 } from '../mock/data.js';
 
 const STEPS = ['phone', 'passport', 'face'];
@@ -84,8 +84,8 @@ export function renderEnroll(host) {
   // а не дырка в данных.
   let active = PASSPORT_PAGES[0].page;
   let read = false;      // распознавание уже отработало (успешно или нет)
+  let shooting = false;  // идёт съёмка: на стекле лист, а не прежний снимок
   let opened = false;    // шаг «паспорт» раскрыт: есть снимок или ручной ввод
-  let bed = null;        // стекло сканера на экране — по нему идёт луч
 
   /* Чем кончилось распознавание: число полей под проверку, 'ocr' (не
      распознал), 'manual' (ручной ввод) или null.
@@ -120,7 +120,15 @@ export function renderEnroll(host) {
     onSelect: btn => showPage(PASSPORT_PAGES[[...pages.children].indexOf(btn)].page),
   });
   const intake = h('div', { class: 's-enroll__gate' });
-  const stage = h('div', { class: 's-enroll__stage', id: 'enroll-stage', role: 'tabpanel' });
+  // До первого снимка сообщения стоят под вопросом, как на шагах «телефон» и
+  // «лицо»; у мастерской для них своя строка над колонками.
+  const gateNote = h('div', { class: 's-enroll__note', 'aria-live': 'polite' });
+  // Два стекла: первое — рисунок шага, второе — левая колонка сверки. Внутри
+  // колонки стекло одно на оба разворота, меняется только то, что под ним.
+  const intakeGlass = scanner({ label: t('enroll.passport') });
+  const glass = scanner({ label: t('enroll.passport') });
+  const under = h('div', { class: 's-enroll__under' });
+  const stage = h('div', { class: 's-enroll__stage', id: 'enroll-stage', role: 'tabpanel' }, glass.el, under);
   const groups = h('div', { class: 'stack g-8' });
 
   // Две кнопки съёмки, а не одна переодевающаяся: пока разворота нет, съёмка —
@@ -136,7 +144,7 @@ export function renderEnroll(host) {
   // «переснять», refresh — «повернуть».
   const rescanBtn = h('button', {
     class: 'btn btn--secondary btn--s', type: 'button', onClick: () => shoot(active),
-  }, icon('card', { size: 20 }), t('enroll.rescan'));
+  }, t('enroll.rescan'));
 
   const fileInput = h('input', {
     type: 'file', hidden: true, accept: 'application/pdf,image/jpeg,image/png',
@@ -152,9 +160,9 @@ export function renderEnroll(host) {
   // «Далее», а не «Зарегистрировать»: после паспорта остаётся сверка лица, и
   // кнопка не должна обещать запись в реестр, которой этот шаг не делает.
   const nextBtn = h('button', { class: 'btn btn--primary', type: 'button', onClick: toFace },
-    t('enroll.next'), icon('chev-r', { size: 20 }));
+    t('enroll.next'));
 
-  const stepper = h('nav', { class: 'stepper s-enroll__stepper', 'aria-label': t('enroll.stepsAria') });
+  const steps = stepper('s-enroll__stepper');
   const phonePane = h('div', { class: 's-enroll__gate' });
   const facePane = h('div', { class: 's-enroll__gate' });
   const cols = h('div', { class: 's-enroll__cols', hidden: true },
@@ -171,7 +179,7 @@ export function renderEnroll(host) {
     // прыгающая между шагами, читалась бы как переход на другой экран.
     h('header', { class: 's-enroll__head' },
       h('h1', { class: 'page-title' }, t('enroll.title')),
-      stepper),
+      steps.el),
     phonePane,
     passportPane,
     facePane);
@@ -186,7 +194,7 @@ export function renderEnroll(host) {
 
   // Сбои переключаются на ходу (§7) — кнопка сканера обязана слушаться
   // тумблера, а не своего состояния на момент отрисовки.
-  const unsubSim = sim.onChange(() => { if (!dead) drawBanner(); });
+  const unsubSim = sim.onChange(() => { if (dead) return; if (!opened) drawIntake(); drawBanner(); });
 
   // Esc = отмена приёма (§6/S2 hotkeys). defaultPrevented — не перестраховка:
   // глобальный обработчик (app.js) тем же Esc закрывает верхний слой, и без
@@ -214,7 +222,7 @@ export function renderEnroll(host) {
     mount(groups, ...PASSPORT_GROUPS.map(g =>
       h('section', { class: 's-enroll__group' },
         h('h2', { class: 's-enroll__group-title' }, t(`enroll.group.${g.id}`)),
-        h('div', { class: 's-enroll__grid' },
+        h('div', { class: 'tiles' },
           ...PASSPORT_FIELDS.filter(f => f.group === g.id).map(make)))));
   }
 
@@ -366,43 +374,37 @@ export function renderEnroll(host) {
      ============================================================ */
   function scanFor(page) { return scans.find(s => s.page === page); }
 
-  /* Стекло сканера. Внутри либо рисунок страницы (съёмки ещё не было), либо
-     сам снимок. Луч проходит сверху вниз; у рисунка за лучом бумага белеет —
-     два одинаковых слоя, и верхний открывается вместе с ним. */
-  function scanBed(...content) {
-    bed = h('div', { class: 'scan-bed' }, ...content, h('span', { class: 'scan-bed__beam', 'aria-hidden': 'true' }));
-    return bed;
-  }
-  function emptyBed(page) {
-    const sheet = (cls, paper, ink) => h('div', {
-      class: `scan-bed__sheet ${cls}`, 'aria-hidden': 'true', html: passportArt(page, { paper, ink }),
-    });
-    return scanBed(
-      sheet('scan-bed__sheet--idle', 'var(--scan-paper)', 'var(--ink)'),
-      sheet('scan-bed__sheet--lit', 'var(--doc-paper)', 'var(--doc-ink)'));
-  }
-
   /* Паспорт ещё не сняли: на экране только стекло и три дороги к данным —
      снять, приложить файл, ввести руками. */
   function drawIntake() {
+    const down = sim.faults.scanner;
+    intakeGlass.show({ kind: 'passport', n: active });
     mount(intake,
-      stepView({ art: emptyBed(active), title: t('enroll.emptyTitle'), lead: t('enroll.scanFirst') },
-        h('div', { class: 's-enroll__act' }, scanBtn),
-        h('div', { class: 's-enroll__aux' }, uploadBtn, manualBtn)),
+      stepView({
+        art: intakeGlass.el,
+        title: t(down ? 'enroll.fileTitle' : 'enroll.emptyTitle'), lead: t('enroll.scanFirst'),
+      },
+        gateNote,
+        // Сканер не отвечает — главной становится дорога, которая работает.
+        h('div', { class: 's-enroll__act' }, down ? intakeUpload('primary btn--l') : scanBtn),
+        h('div', { class: 's-enroll__aux' }, down ? null : intakeUpload('ghost btn--s'), manualBtn)),
       exits());
+  }
+  function intakeUpload(cls) {
+    return h('button', { class: `btn btn--${cls}`, type: 'button', onClick: () => fileInput.click() }, t('enroll.upload'));
   }
 
   /* Паспорт есть (или его решили вводить руками) — стекло становится левой
      колонкой, рядом открывается форма. Обратно экран не сворачивается:
      заполненное уже есть с чем сверять. */
-  function open() {
+  function open(draw = true) {
     if (opened) return;
     opened = true;
     intake.hidden = true;
     cols.hidden = false;
     foot.hidden = false;
     root.dataset.view = 'workspace';
-    showPage(active);
+    if (draw) showPage(active);
   }
 
   function showPage(page) {
@@ -412,46 +414,39 @@ export function renderEnroll(host) {
   }
 
   function drawStage() {
-    const s = scanFor(active);
+    const s = shooting ? null : scanFor(active);
+    glass.show({ kind: 'passport', n: active, scan: s, alt: t('enroll.previewAlt', { n: active }) });
 
     if (!s) {
       // Страница не снята: то же стекло с рисунком именно этой страницы и та
       // же кнопка. Ручной ввод здесь уже не нужен — поля рядом открыты.
-      mount(stage,
-        h('div', { class: 's-enroll__empty' },
-          emptyBed(active),
-          h('div', { class: 's-enroll__ask' },
-            h('h2', { class: 's-enroll__ask-title' }, t(`enroll.page.${active}`)),
-            h('p', { class: 's-enroll__ask-lead' }, t(`enroll.pageHint.${active}`))),
-          scanBtn,
-          uploadBtn));
+      mount(under,
+        h('div', { class: 's-enroll__ask' },
+          h('h2', { class: 's-enroll__ask-title' }, t(`enroll.page.${active}`)),
+          h('p', { class: 's-enroll__ask-lead' }, t(`enroll.pageHint.${active}`))),
+        scanBtn,
+        uploadBtn);
       return;
     }
 
-    mount(stage,
+    mount(under,
       // Нерезкий разворот — состояние снимка, и кнопки в банере нет: та самая
       // пересъёмка стоит строкой ниже, дублировать её нечем (§10.7).
       s.blurry
         ? h('div', { class: 'banner banner--warn' },
-            icon('info'),
+            icon('warn'),
             h('span', { class: 'banner__text' }, t('enroll.blurry')))
         : null,
-
-      h('div', { class: `s-enroll__preview${s.blurry ? ' s-enroll__preview--blurry' : ''}` },
-        scanBed(h('img', {
-          class: 'scan-bed__shot', src: s.url, alt: t('enroll.previewAlt', { n: s.page }),
-          style: { transform: `rotate(${s.rot || 0}deg)` },
-        }))),
 
       h('div', { class: 's-enroll__tools' },
         rescanBtn,
         h('span', { class: 'spacer' }),
         h('button', {
-          class: 'btn btn--ghost btn--icon btn--s', type: 'button',
+          class: 'btn btn--secondary btn--icon btn--s', type: 'button',
           'aria-label': t('enroll.rotate'), title: t('enroll.rotate'), onClick: rotate,
         }, icon('refresh', { size: 20 })),
         h('button', {
-          class: 'btn btn--ghost btn--icon btn--s s-enroll__del', type: 'button',
+          class: 'btn btn--danger btn--icon btn--s', type: 'button',
           'aria-label': t('enroll.delete'), title: t('enroll.delete'), onClick: () => remove(s),
         }, icon('trash', { size: 20 }))));
   }
@@ -470,7 +465,7 @@ export function renderEnroll(host) {
         !s ? h('span', { class: 's-enroll__page-todo', 'aria-hidden': 'true' })
           : icon(s.blurry ? 'info' : 'check', { size: 16, cls: s.blurry ? 's-enroll__page-warn' : 's-enroll__page-done' }),
         t(`enroll.tab.${p.page}`),
-        missing ? h('span', { class: 'sr-only s-enroll__page-state' }, ` — ${t(missing)}`) : null);
+        missing ? h('span', { class: 'sr-only s-enroll__page-state' }, `, ${t(missing)}`) : null);
     });
     stage.setAttribute('aria-labelledby', `enroll-page-${active}`);
     pageTabs.sync();
@@ -481,16 +476,16 @@ export function renderEnroll(host) {
     const nodes = [];
 
     if (sim.faults.network) {
-      nodes.push(h('div', { class: 'banner banner--warn banner--sticky' },
-        icon('info'), h('span', { class: 'banner__text' }, t('err.offline'))));
+      nodes.push(h('div', { class: 'banner banner--warn' },
+        icon('warn'), h('span', { class: 'banner__text' }, t('err.offline'))));
     }
     if (sim.faults.scanner) {
       nodes.push(h('div', { class: 'banner banner--warn' },
-        icon('info'), h('span', { class: 'banner__text' }, t('enroll.noScanner'))));
+        icon('warn'), h('span', { class: 'banner__text' }, t('enroll.noScanner'))));
     }
     if (reason === 'ocr') {
       nodes.push(h('div', { class: 'banner banner--warn' },
-        icon('info'), h('span', { class: 'banner__text' }, t('enroll.ocrFailed'))));
+        icon('warn'), h('span', { class: 'banner__text' }, t('enroll.ocrFailed'))));
     }
     if (reason === 'manual') {
       nodes.push(h('div', { class: 'banner banner--info' },
@@ -502,10 +497,11 @@ export function renderEnroll(host) {
       // документ, прежде чем нажать «Зарегистрировать». Это же число заменяет
       // собой чипы доверия на спокойных полях.
       nodes.push(h('div', { class: 'banner banner--warn' },
-        icon('info'), h('span', { class: 'banner__text' }, t('enroll.checkFields', { n: reason }))));
+        icon('warn'), h('span', { class: 'banner__text' }, t('enroll.checkFields', { n: reason }))));
     }
 
-    mount(banner, ...nodes);
+    mount(opened ? banner : gateNote, ...nodes);
+    (opened ? gateNote : banner).replaceChildren();
     scanBtn.disabled = sim.faults.scanner;
     rescanBtn.disabled = sim.faults.scanner;
   }
@@ -513,8 +509,9 @@ export function renderEnroll(host) {
   async function shoot(page = nextPage()) {
     setLoading(scanBtn, true);
     setLoading(rescanBtn, true);
-    const glass = bed;
-    glass.classList.add('is-scanning');
+    const bed = opened ? glass : intakeGlass;
+    if (opened) { shooting = true; drawStage(); }   // прежний снимок ложится обратно на стекло
+    bed.scanning(true);
     try {
       const s = await enroll.scan(page);
       if (dead) return;
@@ -527,8 +524,9 @@ export function renderEnroll(host) {
       if (i !== -1) { URL.revokeObjectURL(scans[i].url); scans[i] = s; }
       else scans.push(s);
       active = page;
+      shooting = false;
 
-      showShot(glass);
+      showShot();
       await extract();
     } catch (e) {
       if (dead) return;
@@ -537,7 +535,8 @@ export function renderEnroll(host) {
       if (!dead) {
         setLoading(scanBtn, false);
         setLoading(rescanBtn, false);
-        glass.classList.remove('is-scanning');
+        if (shooting) { shooting = false; drawStage(); }
+        bed.scanning(false);
         // Возвращает не только банер, но и disabled кнопок съёмки: setLoading
         // снимает блокировку безусловно, а тумблер «сканер недоступен» мог
         // остаться включённым (§7).
@@ -562,41 +561,61 @@ export function renderEnroll(host) {
       else scans.push({ ...r, page, blurry: false });
       active = page;
 
-      showShot(bed);
+      showShot();
       await extract();
     } catch (e) {
       if (!dead) toast(errText(e), 'error');
     }
   }
 
-  /* Снимок встаёт на место рисунка. При первом раскрытии экрана он приезжает
-     в левую колонку оттуда, где лежал под лучом: тот же документ, а не новая
-     картинка. */
-  function showShot(glass) {
-    const from = glass.getBoundingClientRect();
-    open();
-    showPage(active);
-    const to = bed.getBoundingClientRect();
+  /* Снимок поднимается со стекла. При первом раскрытии экрана лист заодно
+     переезжает из середины шага в левую колонку: тот же документ, а не новая
+     картинка. Путь — свойства translate и scale, подъём — transform, поэтому
+     они складываются в одно движение и не спорят. */
+  function showShot() {
+    if (opened) { showPage(active); glass.scanning(false); return; }
+
+    const head = root.querySelector('.s-enroll__head');
+    const headTop = head.getBoundingClientRect().top;
+    const from = intakeGlass.page.getBoundingClientRect();
+    glass.show({ kind: 'passport', n: active });
+    glass.read();
+    open(false);
+    const to = glass.page.getBoundingClientRect();   // лист уже лежит в колонке
+    drawPages();
+    drawStage();
     if (!from.width || !to.width || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const dx = from.left + from.width / 2 - to.left - to.width / 2;
-    const dy = from.top + from.height / 2 - to.top - to.height / 2;
-    if (Math.abs(dx) + Math.abs(dy) < 8) return;
-    bed.animate([
-      { transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` },
-      { transform: 'none' },
-    ], { duration: 520, easing: getComputedStyle(root).getPropertyValue('--ease-out').trim() || 'ease-out' });
+
+    const css = getComputedStyle(root);
+    const timing = {
+      duration: parseFloat(css.getPropertyValue('--t-carousel')) || 500,
+      easing: css.getPropertyValue('--ease-out').trim() || 'ease-out',
+    };
+    root.classList.add('is-flying');
+    // Рабочий вид плотнее, и заголовок стоит выше: он доезжает, а не прыгает.
+    head.animate([{ translate: `0 ${headTop - head.getBoundingClientRect().top}px` }, { translate: '0 0' }], timing);
+    glass.page.animate([
+      {
+        translate: `${from.left + from.width / 2 - to.left - to.width / 2}px ${from.top + from.height / 2 - to.top - to.height / 2}px`,
+        scale: from.width / to.width,
+      },
+      { translate: '0 0', scale: 1 },
+    ], timing).finished.finally(() => root.classList.remove('is-flying')).catch(() => {});
   }
 
   /* Распознавание идёт по ВСЕМ снятым разворотам сразу, а не по последнему:
      адрес живёт на второй странице, ФИО на первой, и поле, прочитанное
      минуту назад, не должно обнуляться от того, что оператор доснял прописку. */
   async function extract() {
-    groups.classList.add('is-reading');
+    // Ждут только пустые поля: прочитанное с прошлого разворота на месте.
+    const waiting = [...F.values()].filter(f => !read || !String(f.api.value() || '').trim());
+    for (const f of waiting) f.api.el.classList.add('is-reading');
     try {
       const res = await enroll.extract(scans);
       if (dead) return;
 
       read = true;
+      for (const f of waiting) f.api.el.classList.remove('is-reading');
       lockFields(false);
       const flagged = fill(res.fields);
       drawBanner(flagged);
@@ -613,7 +632,7 @@ export function renderEnroll(host) {
       if (e.code === 'OCR_FAILED') return openFields('ocr');
       toast(errText(e), 'error');
     } finally {
-      if (!dead) groups.classList.remove('is-reading');
+      for (const f of waiting) f.api.el.classList.remove('is-reading');
     }
   }
 
@@ -625,7 +644,7 @@ export function renderEnroll(host) {
   function rotate() {
     const s = scanFor(active);
     if (!s) return;
-    s.rot = ((s.rot || 0) + 90) % 360;
+    s.rot = (s.rot || 0) + 90;
     drawStage();
   }
 
@@ -752,20 +771,11 @@ export function renderEnroll(host) {
      регистрацией, а не кнопкой «назад». */
   function drawStepper() {
     const i = STEPS.indexOf(step);
-    mount(stepper, ...STEPS.flatMap((id, k) => {
-      const done = k < i, active = k === i;
-      const back = done && id === 'passport';
-      const node = h(back ? 'button' : 'span', {
-        class: `step ${done ? 'step--done' : active ? 'step--active' : 'step--todo'}`,
-        type: back ? 'button' : null,
-        'aria-current': active ? 'step' : null,
-        onClick: back ? () => go('passport') : null,
-      },
-        h('span', { class: 'step__dot' }, done ? icon('check', { size: 16 }) : String(k + 1)),
-        h('span', { class: 'step__label' }, t(`enroll.step.${id}`)),
-        done ? h('span', { class: 'sr-only' }, t('enroll.stepDone')) : null);
-      return k < STEPS.length - 1 ? [node, h('span', { class: 'step__line' })] : [node];
-    }));
+    steps.draw(t('enroll.stepsAria'), STEPS.map((id, k) => ({
+      label: t(`enroll.step.${id}`),
+      state: k < i ? 'done' : k === i ? 'active' : 'todo',
+      onClick: k < i && id === 'passport' ? () => go('passport') : null,
+    })));
   }
 
   /* Шаг: рисунок, вопрос с одной строкой пояснения и действие. Всё на одной
@@ -867,12 +877,13 @@ export function renderEnroll(host) {
 
     mount(phonePane,
       stepView({ art: scene('account-messages'), title: t('enroll.codeTitle'), lead }, note,
-        h('div', { class: 's-enroll__code' }, cells.el, err, confirmBtn, resend)),
+        h('div', { class: 's-enroll__code' }, cells.el, err, confirmBtn, resend,
+          demoRow(t('identify.demo.otp'), () => cells.set(DEMO_CODE)))),
       exits());
     cells.focus();
 
     async function confirm(code) {
-      err.hidden = true;
+      errorLine(err);
       cells.error(false);
       setLoading(confirmBtn, true);
       try {
@@ -884,8 +895,7 @@ export function renderEnroll(host) {
       } catch (e2) {
         if (!alive) return;
         cells.error(true);
-        err.hidden = false;
-        err.textContent = errText(e2);
+        errorLine(err, errText(e2));
         cells.clear();
       } finally { if (alive) setLoading(confirmBtn, false); }
     }
@@ -896,7 +906,7 @@ export function renderEnroll(host) {
       icon('user'),
       h('span', { class: 'banner__text' }, t(desk ? 'enroll.deskTaken' : 'enroll.phoneTaken')),
       h('button', {
-        class: 'btn btn--secondary btn--s', type: 'button', onClick: leaveToProfile,
+        class: 'btn btn--ghost btn--s', type: 'button', onClick: leaveToProfile,
       }, t(desk ? 'catalog.viewBack' : 'enroll.findProfile')));
   }
 
@@ -940,8 +950,14 @@ export function renderEnroll(host) {
     const note = h('div', { class: 's-enroll__note' });
 
     registerBtn = h('button', {
-      class: 'btn btn--primary btn--l', type: 'button', disabled: true, onClick: confirmSubmit,
+      class: 'btn btn--primary btn--l', type: 'button', disabled: true, onClick: () => press(),
     }, t('enroll.submit'));
+    let press = confirmSubmit;
+    const main = (fn, key, disabled = false) => {
+      press = fn;
+      registerBtn.textContent = t(key);
+      registerBtn.disabled = disabled;
+    };
 
     // Сверка глазами — редкий путь, поэтому тихая кнопка под главной, а не
     // второе действие в банере: банер говорит, что случилось, и
@@ -966,6 +982,7 @@ export function renderEnroll(host) {
       tile.classList.add('facescan--scanning');
       ring.set('scanning');
       manualBtn.hidden = true;
+      main(confirmSubmit, 'enroll.submit', true);
       title.textContent = t('enroll.faceMatching');
       caption.textContent = t('enroll.faceGuide');
       try {
@@ -980,8 +997,10 @@ export function renderEnroll(host) {
         ring.set('error');
         title.textContent = t('enroll.faceInterrupted');
         caption.textContent = t(e.code === 'FACE_MISMATCH' ? 'enroll.faceLook' : 'enroll.faceGuide');
-        mount(note, errorNote(e,
-          h('button', { class: 'btn btn--secondary btn--s', type: 'button', onClick: match }, t('enroll.faceRetry'))));
+        // Сбой связи говорит сообщение, отказ сверки — сама подпись под головой.
+        // Повтор стоит на месте главной кнопки: другого шага сейчас нет.
+        if (e.code !== 'FACE_MISMATCH') mount(note, errorNote(e));
+        main(match, 'enroll.faceRetry');
         manualBtn.hidden = faceFails < 2;
       }
     }
@@ -989,8 +1008,7 @@ export function renderEnroll(host) {
     function manual() {
       manualBtn.hidden = true;
       accept({ manual: true }, 'enroll.faceManualDone');
-      mount(note, h('div', { class: 'banner banner--info' },
-        icon('info'), h('span', { class: 'banner__text' }, t('enroll.faceManualNote'))));
+      mount(note, message('info', t('enroll.faceManualNote')));
     }
 
     function accept(result, captionKey) {
@@ -1001,7 +1019,7 @@ export function renderEnroll(host) {
       title.textContent = t(result.matched ? 'enroll.faceSuccess' : 'enroll.faceByOperator');
       caption.textContent = t(captionKey);
       if (result.matched) note.replaceChildren();
-      registerBtn.disabled = false;
+      main(confirmSubmit, 'enroll.submit');
       registerBtn.focus();
     }
   }
@@ -1046,9 +1064,9 @@ export function renderEnroll(host) {
         h('section', { class: 'stack g-3 s-enroll-confirm__consent' },
           h('h3', { class: 's-enroll-confirm__consent-title' }, t('enroll.consentTitle')),
           h('div', { class: 'check-list' },
-            ...BASE_SCOPES.map(id => h('div', { class: 'check-item check-item--done' },
+            ...BASE_SCOPES.map(id => h('div', { class: 'check-item' },
               icon('check'),
-              h('span', {}, SCOPES[id]?.name || id)))),
+              h('span', {}, t(`consent.scope.${id}`))))),
           h('p', { class: 'small ink-2' }, t('enroll.consentBody')),
           h('p', { class: 'small ink-faint' }, t('enroll.consentNote'))),
 
@@ -1092,7 +1110,7 @@ export function renderEnroll(host) {
 
       if (!desk) return void dispatch('ENROLLED');
       dispatch('REGISTERED');
-      toast(t('enroll.done'), 'success');
+      toast(t('enroll.done'), 'success', t('enroll.doneText'));
     } catch (e) {
       if (dead) return;
       if (e.code === 'DUPLICATE_INN') {
@@ -1113,19 +1131,14 @@ export function renderEnroll(host) {
     confirmDanger({
       title: t('enroll.cancelTitle'),
       body: h('p', {}, t('enroll.cancelBody')),
-      confirmText: cancelText,
+      confirmText: t('enroll.cancelYes'),
+      cancelText: t('enroll.cancelNo'),
       onConfirm: () => dispatch('CANCEL'),
     });
   }
 }
 
-function errorNote(e, ...actions) {
-  const offline = e.code === 'OFFLINE';
-  return h('div', { class: `banner banner--${offline ? 'warn' : 'error'}` },
-    icon('info'),
-    h('span', { class: 'banner__text' }, errText(e)),
-    ...actions);
-}
+const errorNote = (e, ...actions) => message(errTone(e), errText(e), ...actions);
 
 function row(k, v) {
   return h('div', { class: 'def__row' },

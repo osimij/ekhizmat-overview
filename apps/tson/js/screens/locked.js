@@ -19,6 +19,7 @@
       Tab не уводит под блюр. Иначе «блокировка» обходится клавишей Tab.
    ============================================================ */
 import { h, mount, icon } from '../ui.js';
+import { errorLine } from '../fields.js';
 import { t } from '../i18n.js';
 import { dispatch, getState, ST } from '../store.js';
 import { auth } from '../mock/api.js';
@@ -58,8 +59,7 @@ export function renderLocked(host) {
     role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'locked-title',
     onSubmit: async e => {
       e.preventDefault();
-      err.textContent = '';
-      err.hidden = true;
+      errorLine(err);
       presentAtLoginScale(scaleWrap, body);
       submit.classList.add('btn--loading');
       submit.disabled = true;
@@ -67,8 +67,7 @@ export function renderLocked(host) {
         await auth.reauth(pass.input.value);
         dispatch('UNLOCK');
       } catch {
-        err.hidden = false;
-        err.textContent = t('locked.badPassword');
+        errorLine(err, t('locked.badPassword'));
         presentAtLoginScale(scaleWrap, body);
         pass.input.select();
       } finally {

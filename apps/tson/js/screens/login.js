@@ -20,7 +20,7 @@ import { t } from '../i18n.js';
 import { dispatch } from '../store.js';
 import { load, save } from '../storage.js';
 import { auth } from '../mock/api.js';
-import { otpInput, setLoading, shake } from '../fields.js';
+import { otpInput, setLoading, shake, errorLine } from '../fields.js';
 
 export function renderLogin(host) {
   let step = 0;                       // 0 креды · 1 OTP
@@ -84,12 +84,10 @@ export function renderLogin(host) {
       class: 'stack login__form login__form--credentials', novalidate: true,
       onSubmit: async e => {
         e.preventDefault();
-        err.textContent = '';
-        err.hidden = true;
+        errorLine(err);
         if (!login.input.value.trim() || !pass.input.value) {
-          err.hidden = false;
           err.id = 'login-error';
-          err.textContent = t('login.required');
+          errorLine(err, t('login.required'));
           shake(card);
           (login.input.value.trim() ? pass.input : login.input).focus();
           return;
@@ -101,11 +99,10 @@ export function renderLogin(host) {
           go(1);
         } catch (e2) {
           shake(card);
-          err.hidden = false;
           err.id = 'login-error';
-          err.textContent = e2.code === 'LOCKED_OUT'
+          errorLine(err, e2.code === 'LOCKED_OUT'
             ? t('login.lockout', { t: '00:30' })
-            : t('login.badCreds');
+            : t('login.badCreds'));
           pass.input.setAttribute('aria-invalid', 'true');
           pass.input.setAttribute('aria-describedby', 'login-error');
           pass.input.select();
@@ -147,8 +144,7 @@ export function renderLogin(host) {
     cells.el.setAttribute('aria-labelledby', 'l-otp-label');
 
     async function submitOtp(code) {
-      err.textContent = '';
-      err.hidden = true;
+      errorLine(err);
       cells.error(false);
       setLoading(submit, true);
       try {
@@ -160,9 +156,8 @@ export function renderLogin(host) {
         if (e2.code === 'LOCKED_OUT') {
           startCooldown(e2.until, err, submit);
         } else {
-          err.hidden = false;
           err.id = 'login-error';
-          err.textContent = t('login.badOtp', { n: e2.left ?? 2 });
+          errorLine(err, t('login.badOtp', { n: e2.left ?? 2 }));
           cells.clear();
         }
       } finally {
@@ -187,13 +182,11 @@ export function renderLogin(host) {
         clearInterval(cooldownTimer);
         delete submit.dataset.lockedUntil;
         submit.disabled = false;
-        err.textContent = '';
-        err.hidden = true;
+        errorLine(err);
         return;
       }
       const s = Math.ceil(left / 1000);
-      err.hidden = false;
-      err.textContent = t('login.lockout', { t: `00:${String(s).padStart(2, '0')}` });
+      errorLine(err, t('login.lockout', { t: `00:${String(s).padStart(2, '0')}` }), 'clock');
     };
     tick();
     cooldownTimer = setInterval(tick, 1000);

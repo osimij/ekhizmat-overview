@@ -9,6 +9,7 @@
   --panel: #ffffff;
   --panel-hover: #fafafa;
   --raised: #ffffff;
+  --layer: #ffffff; /* menus, popovers and toasts: what floats over a panel */
   /* Citizen home wash (Figma landing 17:4766): a sky gradient from
      --hero-light-top under the bar down to --hero-light-soft at the band's foot. */
   --hero-light-top: #d5e7ff;
@@ -210,6 +211,7 @@
   --panel: #1a1a1b;
   --panel-hover: #202022;
   --raised: #1a1a1b;
+  --layer: #242528;
   --hero: var(--hero-dark);
   --hero-soft: var(--hero-dark-soft);
   --hero-top: var(--hero-dark-top);
@@ -350,7 +352,7 @@
 }
 
 /* ЦОН · status symbols, readable text and backgrounds share a hue.
-   The red action fill carries white labels in both themes. */
+   --red-soft is the destructive button: red text on a faint red ground. */
 [data-platform='tson'] {
   --green: #009669;
   --green-ink: #007652;
@@ -358,18 +360,12 @@
   --red: #ec3453;
   --red-ink: #c3193d;
   --red-tint: #ffebef;
-  --red-fill: #d92144;
-  --red-hover: #c51639;
-  --red-press: #aa1033;
+  --red-soft: #fdeef1;
+  --red-soft-hover: #fbe3e8;
+  --red-soft-press: #f9dae0;
   --amber: #d85d00;
   --amber-ink: #ad4700;
   --amber-tint: #fff0df;
-  --h-green-bg: var(--green-tint);
-  --h-green-fg: var(--green-ink);
-  --h-rose-bg: var(--red-tint);
-  --h-rose-fg: var(--red-ink);
-  --h-amber-bg: var(--amber-tint);
-  --h-amber-fg: var(--amber-ink);
 }
 [data-theme='dark'] [data-platform='tson'] {
   --green: #28dca2;
@@ -378,6 +374,9 @@
   --red: #ff5975;
   --red-ink: #ff879b;
   --red-tint: #421923;
+  --red-soft: #341f25;
+  --red-soft-hover: #41232b;
+  --red-soft-press: #4e2832;
   --amber: #ff943b;
   --amber-ink: #ffad64;
   --amber-tint: #402513;

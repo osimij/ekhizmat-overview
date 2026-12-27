@@ -204,7 +204,7 @@ test('Authentication gates follow the responsive Figma composition across platfo
 
     if (platform === 'tson') {
       const chrome = await page.evaluate(() => {
-        const prefs = document.querySelector('#topbar > .btn');
+        const prefs = document.querySelector('#topbar .topbar__controls > .btn');
         const switcher = document.querySelector('[data-shared-platform-switcher]');
         const probe = document.createElement('span');
         probe.style.color = 'var(--ink-2)';
@@ -625,50 +625,27 @@ test('TSON session catalog, citizen data, form, documents, and result remain rea
   const recentList = page.locator('.s-idle__recent-list');
   await expect(recentList.locator('.status-icon')).toHaveCount(10);
   await expect(recentList.locator('.s-idle__recent-row:not(.s-idle__recent-row--empty)')).toHaveCount(10);
-  await expect(recentList.locator('.s-idle__recent-row--empty')).toHaveCount(5);
+  await expect(recentList.locator('.s-idle__recent-row:visible')).toHaveCount(5);
   const recentLayout = await recentList.evaluate((el) => {
-    const rows = [...el.querySelectorAll('.s-idle__recent-row')].map((row) => row.getBoundingClientRect());
+    const rows = [...el.querySelectorAll('.s-idle__recent-row')].map((row) => row.getBoundingClientRect()).filter((row) => row.width);
     const list = el.getBoundingClientRect();
-    const kpis = document.querySelector('.s-idle__kpis')?.getBoundingClientRect();
-    const panelEl = el.closest('.s-idle__recent');
-    const panel = panelEl?.getBoundingClientRect();
-    const panelCs = panelEl ? getComputedStyle(panelEl) : null;
-    const rowCs = getComputedStyle(el.querySelector('.s-idle__recent-row'));
-    const mark = el.querySelector('.status-icon');
-    const padTop = panelCs ? parseFloat(panelCs.paddingTop) : 0;
-    const padBottom = panelCs ? parseFloat(panelCs.paddingBottom) : 0;
-    const rowPad = parseFloat(rowCs.paddingBottom);
+    const kpis = document.querySelector('.s-idle__kpis').getBoundingClientRect();
+    const panel = el.closest('.s-idle__recent').getBoundingClientRect();
     return {
       columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
-      twoColumns: Math.abs(rows[0].top - rows[5].top) < 2,
-      stacked: rows[1].top > rows[0].bottom - 1,
-      secondColumnCloser: rows[5].left < list.left + list.width / 2,
-      thirdEmpty: rows[10].left >= rows[5].right - 1 && rows[10].width > 0,
-      continuousRule: Math.abs(rows[0].right - rows[5].left) < 2
-        && Math.abs(rows[5].right - rows[10].left) < 2
-        && Math.abs(rows[0].left - list.left) < 2
-        && Math.abs(rows[10].right - list.right) < 2
-        && Math.abs(rows[0].bottom - rows[5].bottom) < 2
-        && Math.abs(rows[5].bottom - rows[10].bottom) < 2,
-      // KPI row on top, the recent panel under it at the same width.
-      belowKpis: kpis && panel ? panel.top >= kpis.bottom : false,
-      sameWidthAsKpis: kpis && panel ? Math.abs(kpis.width - panel.width) < 2 : false,
-      markFill: mark ? getComputedStyle(mark).backgroundColor : null,
-      padBottomLtTop: padBottom < padTop,
-      padBalancesTop: Math.abs(rowPad + padBottom - padTop) < 1,
+      // One row on a low window: every number stands whole inside its column.
+      oneRow: rows.every((row) => Math.abs(row.top - rows[0].top) < 1),
+      fillsWidth: Math.abs(rows[0].left - list.left) < 2 && Math.abs(rows.at(-1).right - list.right) < 2,
+      numbersFit: [...el.querySelectorAll('.s-idle__recent-row')].every((row) => row.scrollWidth <= row.clientWidth),
+      belowKpis: panel.top >= kpis.bottom,
+      sameWidthAsKpis: Math.abs(kpis.width - panel.width) < 2,
+      markFill: getComputedStyle(el.querySelector('.status-icon')).backgroundColor,
     };
   });
-  expect(recentLayout.columns).toBe(3);
-  expect(recentLayout.twoColumns).toBe(true);
-  expect(recentLayout.stacked).toBe(true);
-  expect(recentLayout.secondColumnCloser).toBe(true);
-  expect(recentLayout.thirdEmpty).toBe(true);
-  expect(recentLayout.continuousRule).toBe(true);
-  expect(recentLayout.belowKpis).toBe(true);
-  expect(recentLayout.sameWidthAsKpis).toBe(true);
-  expect(recentLayout.markFill).toMatch(/^(transparent|rgba?\(0,\s*0,\s*0,\s*0\))$/);
-  expect(recentLayout.padBottomLtTop).toBe(true);
-  expect(recentLayout.padBalancesTop).toBe(true);
+  expect(recentLayout).toEqual({
+    columns: 5, oneRow: true, fillsWidth: true, numbersFit: true, belowKpis: true, sameWidthAsKpis: true,
+    markFill: expect.stringMatching(/^(transparent|rgba?\(0,\s*0,\s*0,\s*0\))$/),
+  });
 
   const kpiCentered = await page.locator('.s-idle__kpis .kpi').first().evaluate((el) => {
     const value = el.querySelector('.kpi__value')?.getBoundingClientRect();
@@ -704,7 +681,9 @@ test('TSON session catalog, citizen data, form, documents, and result remain rea
   await demo.getByRole('button', { name: 'Закрыть', exact: true }).click();
   await expectPageFits(page);
 
-  await page.locator('.sessionbar__who').click();
+  await page.locator('.topbar__visit--open').click();
+  await expectLayerFits(page, page.locator('.citizen'));
+  await page.locator('.citizen .btn').click();
   await expect(page.locator('.s-data')).toBeVisible();
   await expectPageFits(page);
   await page.locator('.s-data__head .btn').click();
@@ -737,4 +716,55 @@ test('TSON session catalog, citizen data, form, documents, and result remain rea
   await confirmation.locator('.modal__foot .btn--primary').click();
   await expect(page.locator('.s-result')).toBeVisible();
   await expectPageFits(page);
+});
+
+/* Every document shape keeps its distance on the scanner glass (2026-12-28: a
+   passport once filled the glass and touched its own thumbnails), and the
+   tilted outline of the glass is never cut by the frame. */
+test('ЦОН documents of every shape stand clear of the glass edges and thumbnails', async ({ page }) => {
+  const boxes = () => page.evaluate(() => {
+    const box = s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+    return { glass: box('.s-docs .scanner'), page: box('.s-docs .scanner__page'), plate: box('.s-docs .scanner__plate'), thumb: box('.s-docs__rail .thumb') };
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const size of [{ width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    for (const state of ['docs-scanned', 'docs-passport', 'docs-photo', 'docs-empty', 'docs-passport:0']) {
+      const [id, item] = state.split(':');
+      await page.goto(`/tson/?state=${id}`);
+      await expect(page.locator('html')).toHaveAttribute('data-state', 'ready');
+      if (item) {
+        // The same passport before the scan: it lies tilted, with the outline.
+        await page.locator('.s-docs .btn--danger').click();
+        await page.locator('.ekh-dialog .btn--danger').click();
+        await page.locator('.s-docs .btn--danger').click();
+        await page.locator('.ekh-dialog .btn--danger').click();
+        await expect(page.locator('.s-docs .scanner')).toHaveAttribute('data-state', 'empty');
+      }
+      const at = `${state} at ${size.width}`;
+      const { glass, page: sheet, plate, thumb } = await boxes();
+      for (const gap of [sheet.l - glass.l, glass.r - sheet.r, sheet.t - glass.t, glass.b - sheet.b]) expect(gap, at).toBeGreaterThanOrEqual(24);
+      if (thumb) expect(sheet.l - thumb.r, `${at}: thumbnails`).toBeGreaterThanOrEqual(24);
+      else for (const gap of [plate.l - glass.l, glass.r - plate.r, plate.t - glass.t, glass.b - plate.b]) expect(gap, `${at}: outline`).toBeGreaterThanOrEqual(16);
+    }
+  }
+});
+
+test('ЦОН toasts leave the header free', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [state, control] of [['docs-photo', '.topbar__finish'], ['shift', '.s-idle__register'], ['shift', '.s-idle__tools'], ['center', '.dashboard-controls']]) {
+    await page.goto(`/tson/?state=${state}`);
+    await expect(page.locator('html')).toHaveAttribute('data-state', 'ready');
+    const clash = await page.evaluate((sel) => {
+      const region = document.getElementById('toasts');
+      const el = document.createElement('div');
+      el.className = 'ekh-toast'; el.style.minHeight = '64px'; el.style.transition = 'none'; el.textContent = 'Приём A028 завершён';
+      region.append(el);
+      const a = el.getBoundingClientRect(), b = document.querySelector(sel).getBoundingClientRect();
+      const bar = document.getElementById('topbar').getBoundingClientRect();
+      el.remove();
+      return { header: a.top < bar.bottom, control: a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom };
+    }, control);
+    expect(clash, state).toEqual({ header: false, control: false });
+  }
 });

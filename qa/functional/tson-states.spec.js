@@ -58,7 +58,7 @@ test('TSON demo panel opens from its button and on any keyboard layout', async (
 test('TSON state on view stands still until it is touched', async ({ page }) => {
   await open(page, 'time-warning');
   await settled(page);
-  const timer = page.locator('.sessionbar__timer');
+  const timer = page.locator('.topbar__timer');
   const stopped = await timer.textContent();
   await page.waitForTimeout(1500);
   await expect(timer).toHaveText(stopped);
