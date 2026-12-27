@@ -14,10 +14,9 @@ Life-event cards (the pictures on life-situation cards) have their own guide: re
 
 The citizen portal's `apps/citizen/services-data.js` is generated from it by `scripts/build-citizen-services.py`; never edit it by hand. Older service lists in the repo (`admin/src/mocks/nsi/`, `legacy/`) predate it. Where they disagree, the catalogue wins; tell the user about the difference before changing a live screen.
 
-## Git: never commit `spatial/`
+## Git: shared working tree
 
-`spatial/` is the user's separate repository (the WebGL blur editor, github.com/osimij/spatial), checked out here only so `npm run art:hero` can read `spatial/dist`. **Never stage or commit it**: not its files, not a new submodule pointer, whatever the request says ("commit everything", "the current state of the project"). `.gitmodules` sets `ignore = all` so `git status` and `git diff` stay quiet about it; that is not permission to add it.
+Other agent sessions edit this working tree at the same time.
 
 - Stage explicit paths (`git add <files>` or `git add --pathspec-from-file=<list>`), never `git add -A`, `git add .` or `git commit -a`.
-- Before every commit, `git diff --cached --name-only` must not list `spatial`; if it does, `git restore --staged spatial`.
-- Other agent sessions edit this working tree at the same time: never `git stash`, `git checkout -- .` or `git reset --hard`.
+- Never `git stash`, `git checkout -- .` or `git reset --hard`.
